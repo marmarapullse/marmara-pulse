@@ -83,3 +83,12 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   assert.match(sse.headers['content-type'], /text\/event-stream/);
   assert.ok(sse.buf.startsWith('retry: 3000'));
 });
+
+test('station waveform SSE fallback is emitted and consumed only when WebSocket is stale', () => {
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(server, /broadcast\('station_waveform', packet\)/);
+  assert.match(html, /addEventListener\('station_waveform'/);
+  assert.match(html, /stationLastWsWaveAt>12000/);
+  assert.match(html, /lastPacketKey/);
+});
