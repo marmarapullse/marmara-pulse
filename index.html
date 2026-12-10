@@ -1341,10 +1341,10 @@ function paintStationMap() {
   stationLayer.clearLayers();
   stationRecords.forEach(st=>{
     if(!Number.isFinite(st.lat)||!Number.isFinite(st.lon))return;
-    const state=stationStates.get(st.id),live=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
-    const col=hit?'#fbbf24':live?'#34d399':st.network==='KO'?'#60a5fa':st.network==='GF'?'#f59e0b':st.network==='AFAD'?'#2dd4bf':st.network==='MAG'?'#c084fc':'#94a3b8';
-    const marker=L.circleMarker([st.lat,st.lon],{radius:hit?8:live?6:5,color:col,fillColor:col,fillOpacity:.9,weight:1.6,className:hit?'st-hit-pulse':live?'st-live-pulse':''});
-    marker.bindPopup(`<b>${esc(st.id)}</b><br>${esc(st.displayName||stationCleanName(st.name,st.code))}<br>${st.stationKind==='geomagnetic'?'Jeomanyetik gözlemevi':st.stationKind==='accelerometer'?'İvmeölçer':st.stationKind==='seismic'?'Sismik istasyon':'FDSN istasyonu'}<br>${st.lat.toFixed(4)}°K · ${st.lon.toFixed(4)}°D<br><small>${live?`Son 10 sn içinde SeedLink verisi · ${Math.max(0,Math.round((Date.now()-state.sampleTimestamp)/1000))} sn`:state?.source==='fdsn-archive'?'Gecikmeli arşiv · erken uyarıda kullanılmaz':state?.source==='seedlink'?'SeedLink verisi eski':st.recordType==='reference'?`Kaynak: ${esc(st.catalogSource)} · canlılık doğrulanmadı`:'İstasyon konumu · canlılık doğrulanmadı'}</small>`);
+    const state=stationStates.get(st.id),recent=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),live=recent&&!state.delayed,delayed=recent&&!!state.delayed,hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
+    const col=hit?'#fbbf24':live?'#34d399':delayed?'#fb923c':st.network==='KO'?'#60a5fa':st.network==='GF'?'#f59e0b':st.network==='AFAD'?'#2dd4bf':st.network==='MAG'?'#c084fc':'#94a3b8';
+    const marker=L.circleMarker([st.lat,st.lon],{radius:hit?8:live?6:delayed?6:5,color:col,fillColor:col,fillOpacity:.9,weight:1.6,className:hit?'st-hit-pulse':live?'st-live-pulse':''});
+    marker.bindPopup(`<b>${esc(st.id)}</b><br>${esc(st.displayName||stationCleanName(st.name,st.code))}<br>${st.stationKind==='geomagnetic'?'Jeomanyetik gözlemevi':st.stationKind==='accelerometer'?'İvmeölçer':st.stationKind==='seismic'?'Sismik istasyon':'FDSN istasyonu'}<br>${st.lat.toFixed(4)}°K · ${st.lon.toFixed(4)}°D<br><small>${live?`Son 30 sn içinde SeedLink verisi · örnek yaşı ${Math.max(0,Math.round((Date.now()-state.sampleTimestamp)/1000))} sn`:delayed?`Gecikmeli SeedLink · ${Math.max(0,Math.round((Date.now()-state.sampleTimestamp)/1000))} sn · yalnız görüntüleme`:state?.source==='fdsn-archive'?'Gecikmeli arşiv · erken uyarıda kullanılmaz':state?.source==='seedlink'?'SeedLink verisi eski':st.recordType==='reference'?`Kaynak: ${esc(st.catalogSource)} · canlılık doğrulanmadı`:'İstasyon konumu · canlılık doğrulanmadı'}</small>`);
     marker.addTo(stationLayer);
   });
   for(const [id,st] of stationStates)if(st.simulated&&st.lat!=null&&!stationRecords.some(x=>x.id===id)){
@@ -1367,8 +1367,8 @@ function renderStationList() {
   const network=String($('stationNetwork')?.value||''),statusFilter=String($('stationStatusFilter')?.value||'');
   const filtered=stationRecords.filter(st=>{
     const hay=`${st.id} ${st.code} ${st.displayName||st.name||''} ${st.network}`.toLocaleLowerCase('tr-TR');
-    const state=stationStates.get(st.id),live=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
-    const statusOk=!statusFilter||(statusFilter==='live'&&live)||(statusFilter==='candidate'&&hit)||(statusFilter==='metadata'&&!live&&!hit);
+    const state=stationStates.get(st.id),recent=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),live=recent&&!state.delayed,delayed=recent&&!!state.delayed,hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
+    const statusOk=!statusFilter||(statusFilter==='live'&&recent)||(statusFilter==='candidate'&&hit)||(statusFilter==='metadata'&&!recent&&!hit);
     return (!search||hay.includes(search))&&(!network||st.network===network)&&statusOk;
   });
   const networks=[...new Set(stationRecords.map(st=>st.network))].sort();
@@ -1381,8 +1381,8 @@ function renderStationList() {
   if(!filtered.length){host.innerHTML='<div class="empty">Arama veya ağ filtresine uygun etkin istasyon bulunamadı.</div>';paintStationMap();return;}
   const shown=stationListExpanded?filtered:filtered.slice(0,STATION_LIST_PAGE_SIZE);
   host.innerHTML=shown.map(st=>{
-    const state=stationStates.get(st.id),live=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
-    return `<div class="station-row" data-station="${esc(st.id)}"><span class="station-led ${hit?'hit':live?'live':''}"></span><span class="st-code">${esc(st.network)} · ${esc(st.code)}</span><div class="st-main"><b>${esc(st.displayName||stationCleanName(st.name,st.code))}</b><small>${st.lat.toFixed(3)}°K · ${st.lon.toFixed(3)}°D · ${esc(st.catalogSource||'Canlı FDSN')}</small></div><div class="st-state">${hit?'Tetik adayı':live?'Canlı veri':state?.source==='fdsn-archive'?'Arşiv':state?.source==='seedlink'?'Veri eski':st.recordType==='reference'?'Referans konum':'Konum kaydı'}</div></div>`;
+    const state=stationStates.get(st.id),recent=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),live=recent&&!state.delayed,delayed=recent&&!!state.delayed,hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
+    return `<div class="station-row" data-station="${esc(st.id)}"><span class="station-led ${hit?'hit':live?'live':delayed?'delayed':''}"></span><span class="st-code">${esc(st.network)} · ${esc(st.code)}</span><div class="st-main"><b>${esc(st.displayName||stationCleanName(st.name,st.code))}</b><small>${st.lat.toFixed(3)}°K · ${st.lon.toFixed(3)}°D · ${esc(st.catalogSource||'Canlı FDSN')}</small></div><div class="st-state">${hit?'Tetik adayı':live?'Canlı veri':delayed?'Gecikmeli akış · görüntüleme':state?.source==='fdsn-archive'?'Arşiv':state?.source==='seedlink'?'Veri eski':st.recordType==='reference'?'Referans konum':'Konum kaydı'}</div></div>`;
   }).join('')+(filtered.length>STATION_LIST_PAGE_SIZE? `<button class="btn ghost station-more" id="stationMore" type="button">${stationListExpanded?'Daha az göster':`Diğer ${filtered.length-STATION_LIST_PAGE_SIZE} istasyonu göster`}</button>`:'');
   host.onclick=e=>{
     if(e.target.closest('#stationMore')){stationListExpanded=!stationListExpanded;renderStationList();return;}
