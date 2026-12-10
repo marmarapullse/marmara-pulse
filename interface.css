@@ -413,3 +413,206 @@ code,pre{color:#a9e8d9}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* === MARMARA PULSE / CONTROL ROOM V2 ===
+   Visual system: seismic operations console, animated status language,
+   clear information hierarchy. No application logic or data semantics changed. */
+:root{
+  --bg:#050b13;--bg-soft:#091421;--panel:#0c1b2b;--panel-2:#10243a;
+  --panel-glass:rgba(10,24,39,.94);--line:rgba(129,166,197,.17);--line-strong:rgba(129,166,197,.3);
+  --text:#e9f3fb;--muted:#91a9bc;--muted-2:#637e94;
+  --accent:#46e4c2;--accent-2:#1bb997;--blue:#5bb9ff;--amber:#ffc36b;--red:#ff6879;--violet:#b8a0ff;
+  --radius:15px;--radius-sm:10px;--shadow:0 18px 50px rgba(0,0,0,.32);
+}
+html{background:#050b13}
+body{
+ background:
+  radial-gradient(900px 540px at 78% -15%,rgba(35,203,174,.10),transparent 66%),
+  radial-gradient(680px 520px at -18% 38%,rgba(42,127,202,.10),transparent 62%),
+  linear-gradient(180deg,#050b13 0%,#071321 55%,#050b13 100%);
+ background-attachment:fixed;
+}
+#top{background:rgba(4,11,19,.94);border-bottom-color:rgba(70,228,194,.17);box-shadow:0 8px 30px rgba(0,0,0,.2)}
+#top .in{min-height:70px}
+.brand h1{font-size:13px;letter-spacing:2.6px}
+.brand .logo{filter:drop-shadow(0 0 12px rgba(70,228,194,.32))}
+#deskNav{border-color:rgba(129,166,197,.12);background:rgba(255,255,255,.018)}
+#deskNav button{font-size:10px;letter-spacing:.25px;padding:9px 12px}
+#deskNav button.on{box-shadow:0 0 22px rgba(70,228,194,.22)}
+.badge{box-shadow:inset 0 0 16px rgba(70,228,194,.04)}
+#main{padding-top:22px}
+.view{animation:controlRoomEnter .42s cubic-bezier(.2,.75,.25,1) both}
+@keyframes controlRoomEnter{from{opacity:0;transform:translateY(12px) scale(.995)}to{opacity:1;transform:none}}
+
+/* Live page becomes an actual multi-panel operations dashboard. */
+#v-canli{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ grid-template-areas:"hero hero" "stats stats" "ops ops" "analysis region" "near near" "map map" "hist hist" "table table" "logs logs";
+ gap:13px;align-items:start;
+}
+#v-canli>.command-hero{grid-area:hero}
+#v-canli>.stats{grid-area:stats}
+#v-canli>.ops-strip{grid-area:ops}
+#v-canli>#analysis{grid-area:analysis;margin:0}
+#v-canli>#regionPulse{grid-area:region;margin:0}
+#v-canli>#near{grid-area:near;margin:0}
+#v-canli>.grid2{grid-area:map;margin:0}
+#v-canli>#hist{grid-area:hist;margin:0}
+#v-canli>.panel:nth-of-type(9){grid-area:table}
+#v-canli>details{grid-area:logs}
+.command-hero{
+ min-height:220px;grid-template-columns:minmax(0,1.45fr) minmax(300px,.72fr);
+ gap:34px;padding:28px 32px;border-radius:19px;
+ border-color:rgba(70,228,194,.25);
+ background:
+  linear-gradient(112deg,rgba(9,34,48,.98),rgba(9,24,40,.97) 58%,rgba(10,28,45,.96)),
+  radial-gradient(circle at 82% 50%,rgba(70,228,194,.12),transparent 35%);
+ box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);
+}
+.command-hero:before{
+ width:360px;height:360px;right:24%;top:-220px;border-color:rgba(70,228,194,.22);
+ box-shadow:0 0 0 34px rgba(70,228,194,.035),0 0 0 70px rgba(70,228,194,.025),0 0 0 108px rgba(70,228,194,.016);
+ animation:radarDrift 18s linear infinite;
+}
+@keyframes radarDrift{to{transform:rotate(360deg)}}
+.command-kicker{font-size:9px;letter-spacing:2.4px}
+.command-hero h2{max-width:650px;font-size:clamp(27px,3vw,39px);letter-spacing:-1.3px}
+.command-hero p{max-width:690px;color:#a9c0d1;font-size:12px;line-height:1.75}
+.command-state{
+ position:relative;overflow:hidden;min-height:130px;padding:19px 20px;
+ border-color:rgba(70,228,194,.22);
+ background:linear-gradient(145deg,rgba(4,19,31,.92),rgba(9,28,43,.88));
+}
+.command-state:after{
+ content:"";position:absolute;left:0;right:0;top:0;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(70,228,194,.75),transparent);
+ animation:scanLine 4s ease-in-out infinite;
+}
+@keyframes scanLine{0%,100%{transform:translateX(-45%);opacity:.25}50%{transform:translateX(45%);opacity:1}}
+.command-led{animation:statusPulse 1.8s ease-in-out infinite}
+@keyframes statusPulse{0%,100%{box-shadow:0 0 0 4px rgba(246,189,98,.1),0 0 0 0 rgba(246,189,98,0)}50%{box-shadow:0 0 0 5px rgba(246,189,98,.14),0 0 0 11px rgba(246,189,98,0)}}
+.command-state .command-mini span{background:rgba(255,255,255,.035);border-color:rgba(129,166,197,.2)}
+.stats{gap:10px;margin:0}
+.stat{min-height:88px;padding:16px 18px;border-radius:13px;background:linear-gradient(145deg,rgba(13,31,49,.98),rgba(8,22,36,.98));transition:transform .22s,border-color .22s,box-shadow .22s}
+.stat:hover{transform:translateY(-3px);border-color:rgba(70,228,194,.32);box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.stat:before{top:14px;bottom:14px;width:2px;box-shadow:0 0 12px currentColor}
+.stat b{font-size:25px;letter-spacing:-1px}
+.stat span{font-size:10px;letter-spacing:.3px}
+.ops-strip{margin:0;border-radius:13px;background:rgba(70,228,194,.14);gap:1px}
+.ops-cell{padding:12px 16px;background:rgba(8,22,36,.98)}
+.ops-cell b{font-size:12px;letter-spacing:.25px}
+.ops-cell small{font-size:9px;letter-spacing:.25px}
+.panel,.card{border-color:rgba(129,166,197,.16);background:linear-gradient(155deg,rgba(12,28,45,.97),rgba(8,20,34,.97));box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.panel>.ph,.panel>.top{padding:14px 17px;border-bottom:1px solid rgba(129,166,197,.11);background:rgba(255,255,255,.018)}
+#analysis,#regionPulse,#near{padding:17px 18px}
+#analysis .top,.panel>.top{margin-bottom:10px}
+#analysis p{font-size:11px}
+#analysis .lvl{letter-spacing:.6px}
+.module-grid{gap:8px}
+.module-stat{background:rgba(255,255,255,.025);border-color:var(--line)}
+#near .row{gap:8px}
+#near #nnote,#near #sstat{font-size:10px;line-height:1.65;color:var(--muted)}
+#v-canli .grid2{grid-template-columns:minmax(0,1.7fr) minmax(300px,.78fr);gap:13px}
+#v-canli .mapbox{min-height:440px;border-radius:15px;border-color:rgba(91,185,255,.22);box-shadow:0 15px 45px rgba(0,0,0,.24)}
+#v-canli .map{height:440px}
+#v-canli .panel>.ph{min-height:54px}
+#list{max-height:440px;overflow:auto}
+#hist{overflow:hidden}
+#hist .seq-player{margin:14px;padding:14px;border:1px solid rgba(91,185,255,.2);border-radius:13px;background:linear-gradient(135deg,rgba(7,25,42,.96),rgba(10,20,37,.96))}
+.seq-canvas{border:1px solid rgba(91,185,255,.18);border-radius:10px;background:radial-gradient(ellipse at 50% 100%,rgba(36,111,161,.15),transparent 70%),#06111e}
+#v-canli>details{padding:0 15px}
+#v-canli>details summary{padding:13px 0}
+
+/* Animated quake markers and map instrumentation. */
+.ripple{position:relative;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid var(--c,#46e4c2);border-radius:50%;background:color-mix(in srgb,var(--c,#46e4c2) 28%,transparent);box-shadow:0 0 15px var(--c,#46e4c2)}
+.ripple:before,.ripple:after{content:"";position:absolute;inset:-3px;border:1px solid var(--c,#46e4c2);border-radius:50%;animation:quakeRing 2.4s ease-out infinite}
+.ripple:after{animation-delay:1.2s}
+@keyframes quakeRing{0%{transform:scale(.5);opacity:.9}100%{transform:scale(5.5);opacity:0}}
+.leaflet-container{background:#071421}
+.leaflet-control-zoom a{background:rgba(8,24,39,.95)!important;color:#d9f3f3!important;border-color:rgba(129,166,197,.25)!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{box-shadow:0 12px 30px rgba(0,0,0,.35)!important}
+.mchip{box-shadow:0 5px 16px rgba(0,0,0,.25)}
+
+/* Station operations page: instrumentation, waveform and network status. */
+.station-hero,.module-hero{
+ position:relative;overflow:hidden;border-radius:18px;border-color:rgba(91,185,255,.22);
+ background:linear-gradient(115deg,rgba(10,31,50,.98),rgba(9,23,40,.96) 65%,rgba(12,35,49,.96));
+ box-shadow:0 15px 42px rgba(0,0,0,.22);
+}
+.station-hero:after,.module-hero:after{
+ content:"";position:absolute;pointer-events:none;right:-100px;top:-180px;width:380px;height:380px;border:1px solid rgba(91,185,255,.15);border-radius:50%;
+ box-shadow:0 0 0 35px rgba(91,185,255,.025),0 0 0 75px rgba(91,185,255,.02);
+}
+.pulse-mast{position:relative;z-index:1;border-color:rgba(91,185,255,.22);background:rgba(91,185,255,.055)}
+.pulse-orb{position:relative;box-shadow:0 0 0 1px rgba(91,185,255,.22),0 0 24px rgba(91,185,255,.15)}
+.pulse-orb:before{content:"";position:absolute;inset:-6px;border:1px solid rgba(91,185,255,.4);border-radius:50%;animation:orbPing 2.2s ease-out infinite}
+@keyframes orbPing{0%{transform:scale(.7);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+.pulse-bars i{box-shadow:0 0 9px rgba(91,185,255,.35)}
+.st-metric{background:rgba(4,16,28,.52);border-color:rgba(91,185,255,.14)}
+.st-metric b{font-size:21px}
+.station-layout{gap:13px}
+.station-panel{border-radius:15px}
+.station-map-wrap{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.st-wave,.seq-canvas,#koeriTraceCanvas{background:linear-gradient(180deg,rgba(5,16,28,.98),rgba(7,24,39,.98));border:1px solid rgba(91,185,255,.16);border-radius:12px}
+.st-stage>div{position:relative;overflow:hidden;background:rgba(255,255,255,.025);transition:border-color .2s,background .2s}
+.st-stage>div:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blue);opacity:.6}
+.st-status{background:rgba(4,17,29,.65)}
+.st-log{border-color:rgba(91,185,255,.16);background:#061321;color:#a8d8ee}
+.lab-badge,.chip,.lvl{letter-spacing:.55px}
+.btn,.ibtn,.mfab{transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.btn:hover,.ibtn:hover,.mfab:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.2)}
+.btn.pri{box-shadow:0 0 18px rgba(70,228,194,.12)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background-color:#081827!important;border-color:rgba(129,166,197,.23)!important}
+input::placeholder{color:#68849a}
+table{border-collapse:separate;border-spacing:0}
+th{background:#0d2134;color:#8fb4ca;letter-spacing:.5px;text-transform:uppercase;font-size:9px}
+td,th{border-bottom:1px solid rgba(129,166,197,.11)}
+tr:hover td{background:rgba(70,228,194,.035)}
+#tabbar{border-top-color:rgba(70,228,194,.2);background:rgba(4,11,19,.96)}
+#tabbar button.on{color:var(--accent)}
+#menu,#sheet,#welcome .box{background:#0b1b2b;border-color:rgba(129,166,197,.24)}
+#toast{background:#10283a;border-color:rgba(70,228,194,.28)}
+#alert{filter:drop-shadow(0 12px 30px rgba(0,0,0,.35))}
+@media(min-width:1100px){
+ #v-canli{gap:14px}
+ #v-canli .command-hero{padding:30px 36px}
+ #v-canli .grid2{grid-template-columns:minmax(0,1.75fr) minmax(340px,.75fr)}
+}
+@media(max-width:900px){
+ #v-canli{grid-template-columns:1fr;grid-template-areas:"hero" "stats" "ops" "analysis" "region" "near" "map" "hist" "table" "logs"}
+ #v-canli .grid2{grid-template-columns:1fr}
+ #v-canli .map{height:380px}
+}
+@media(max-width:600px){
+ #top .in{min-height:60px}
+ #main{padding-top:12px}
+ #v-canli{gap:9px}
+ .command-hero{padding:18px 17px;gap:13px;min-height:0}
+ .command-hero h2{font-size:24px}
+ .command-hero p{font-size:10px;line-height:1.65}
+ .command-mini{margin-top:12px}
+ .command-state{min-height:0;padding:13px}
+ .command-state small{font-size:9px}
+ .stats{gap:6px}
+ .stat{min-height:76px;padding:12px 10px}
+ .stat b{font-size:20px}
+ .stat span{font-size:8px}
+ .ops-cell{padding:10px 9px}
+ #analysis,#regionPulse,#near{padding:13px}
+ #v-canli .map{height:330px}
+ #v-canli .mapbox{min-height:330px}
+ #list{max-height:360px}
+ .station-hero,.module-hero{padding:17px}
+ .st-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .st-metric{padding:10px}
+ .st-metric b{font-size:18px}
+ .pulse-mast{gap:9px;padding:10px}
+ .pulse-copy small{font-size:9px}
+ .pulse-bars{gap:2px}
+ .panel>.ph,.panel>.top{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
