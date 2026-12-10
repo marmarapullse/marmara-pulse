@@ -70,3 +70,20 @@ test('scenario catalog has responsive visual cards and simulation actions', () =
   assert.match(html, /data-pre=/);
   assert.match(html, /data-open=/);
 });
+
+test('station map has a third fallback, stable dimensions and resize recovery', () => {
+  assert.match(html, /server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Street_Map/);
+  assert.match(html, /stationTileTimer/);
+  assert.match(html, /ResizeObserver/);
+  const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
+  assert.match(css, /#stationMap\.station-map\{[^}]*height:390px/);
+  assert.match(css, /\.station-map-wrap\{[^}]*min-height:390px/);
+});
+
+test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA triggers', () => {
+  assert.match(html, /const delayed=msg\.source==='seedlink'/);
+  assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
+  assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
+  assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
+  assert.match(html, /Son 30 sn veri gelen istasyon/);
+});
