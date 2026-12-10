@@ -98,6 +98,6 @@ test('soil workspace presents a clear sequence and site-scale building simulatio
 });
 test('soil map is presented before the analysis cards with responsive hierarchy', () => {
   assert.match(css, /#v-zemin>\.zgrid\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(css, /#v-zemin \.zleft\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\))/);
+  assert.ok(css.includes('#v-zemin .zleft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'));
   assert.match(css, /@media\(max-width:760px\)/);
 });
