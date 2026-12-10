@@ -746,3 +746,5 @@ tr:hover td{background:rgba(70,228,194,.035)}
 #stationMap.station-map{display:block;position:relative;width:100%;height:390px;min-height:390px;max-width:100%;z-index:0;background:#0b1928}
 #stationMap.leaflet-container{font-family:inherit;outline:0}
 .station-map-state{z-index:500;pointer-events:none;max-width:calc(100% - 24px)}
+
+.station-led.delayed{background:#fb923c;box-shadow:0 0 0 3px rgba(251,146,60,.13)}
