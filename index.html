@@ -1124,6 +1124,14 @@ function startStream() {
     streamPrimed = true;
     logMessage('Deprem veri havuzu yüklendi: ' + quakes.length + ' kayıt');
   });
+  es.addEventListener('station_waveform', e => {
+    touch();
+    try {
+      const packet=JSON.parse(e.data);
+      // WebSocket ana taşıma yoludur. Paket 12 sn içinde WS üzerinden gelmediyse SSE yedeği devreye girer.
+      if(packet.type==='waveform'&&(!stationSocket||stationSocket.readyState!==WebSocket.OPEN||Date.now()-stationLastWsWaveAt>12000))handleStationMessage(packet);
+    } catch(err) { stationLog('SSE istasyon paketi çözümlenemedi: '+err.message); }
+  });
   es.addEventListener('quake', e => {
     touch(); const q = JSON.parse(e.data);
     const at = quakes.findIndex(x => x.id === q.id);
@@ -1278,7 +1286,7 @@ function mergeStationReferences(dynamicRecords=[]){
 }
 stationRecords.push(...mergeStationReferences());
 stationRecords.forEach(x=>stationById.set(x.id,x));
-let stationMap = null, stationLayer = null, stationSocket = null, stationReconnectTimer = 0, stationWatchdogTimer = 0, stationReconnectDelay = 2000, stationLastPacket = 0, stationCandidateKey = '', stationDemoTimer = 0, stationWaveValues = [], stationManualDisconnect = false;
+let stationMap = null, stationLayer = null, stationSocket = null, stationReconnectTimer = 0, stationWatchdogTimer = 0, stationReconnectDelay = 2000, stationLastPacket = 0, stationLastWsWaveAt = 0, stationCandidateKey = '', stationDemoTimer = 0, stationWaveValues = [], stationManualDisconnect = false;
 let stationMapAutoFitDone = false, stationTileFallback = 0, stationTileTimer = 0, stationTileLoaded = false, stationListExpanded = false, stationLastWaveAt = 0;
 const STATION_LIST_PAGE_SIZE = 24;
 function stationMapStatus(message){const el=$('stationMapState');if(el)el.textContent=message;}
@@ -1500,7 +1508,7 @@ function connectStationStream() {
     ws.onmessage=e=>{
       if(stationSocket!==ws)return;
       stationLastPacket=Date.now();
-      try{handleStationMessage(JSON.parse(e.data));}catch(err){stationLog('Paket çözümlenemedi: '+err.message);}
+      try{const message=JSON.parse(e.data);if(message.type==='waveform')stationLastWsWaveAt=Date.now();handleStationMessage(message);}catch(err){stationLog('Paket çözümlenemedi: '+err.message);}
     };
     ws.onerror=()=>{
       if(stationSocket===ws)stationConnectionState('Köprü bağlantısında hata; otomatik yeniden bağlanma devrede.','warn');
@@ -1568,6 +1576,7 @@ function processStationWaveform(msg) {
   const fs=Number(msg.sampleRate),now=parseStationTime(msg.timestamp);
   if(!Number.isFinite(fs)||fs<20||fs>500||!Number.isFinite(now)||now>Date.now()+5000||Date.now()-now>5*60*1000){stationLog(`Zaman/örnekleme doğrulaması başarısız: ${id}; paket reddedildi.`);return;}
   const sampleEndAt=now+(samples.length-1)/fs*1000,seedAgeMs=Date.now()-sampleEndAt;
+  const packetKey=`${now}:${samples.length}:${fs}`;if(state.lastPacketKey===packetKey)return;state.lastPacketKey=packetKey;
   // Gecikmiş ama kalibre edilmiş SeedLink dalgasını ekranda göster; tetik analizine sokma.
   const delayed=msg.source==='seedlink'&&(msg.delayed===true||!Number.isFinite(seedAgeMs)||seedAgeMs< -5000||seedAgeMs>15000||Number(msg.dataAgeMs)>15000);
   if(msg.calibrated!==true||msg.responseCorrected!==true){stationLog(`Kalibrasyon veya alet yanıtı düzeltmesi doğrulanmadı: ${id}; tetik hesabına alınmadı.`);return;}
