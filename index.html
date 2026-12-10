@@ -2658,71 +2658,81 @@ function drawSim(p) {
 
 /* ---------- Mahalle ölçeğinde yapı davranışı görselleştirmesi ---------- */
 function drawBuildingScene(progress=simP) {
-  const cv=$('buildingScene');if(!cv)return;
+  const cv=$('buildingScene'); if(!cv) return;
   const W=960,H=440,d=Math.min(2,window.devicePixelRatio||1);
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
-  const c=cv.getContext('2d');if(!c)return;c.setTransform(d,0,0,d,0,0);
+  const c=cv.getContext('2d'); if(!c) return; c.setTransform(d,0,0,d,0,0);
   const R=Z.res,B=Z.bld||{nf:5,fh:3,B:12,found:'radye'};
   const nf=clamp(Math.round(Number(B.nf)||5),1,18),pga=R?Math.max(0,Number(R.sc.pga)||0):0;
-  const q=ramp(clamp(progress,0,1)),active=progress>0&&progress<1;
-  const t=progress*10,amp=clamp(Math.sqrt(pga)*17,1.4,10)*(Z.site?.amp?clamp(Number(Z.site.amp),.8,1.8):1);
-  const ground=Math.sin(t*18)*amp*.24*(active?1:0);
-  const sky=c.createLinearGradient(0,0,0,310);sky.addColorStop(0,'#102c48');sky.addColorStop(.62,'#1b4260');sky.addColorStop(1,'#31566a');c.fillStyle=sky;c.fillRect(0,0,W,H);
-  // distant skyline and atmospheric depth
-  for(let k=0;k<18;k++){const x=k*59-20,bh=45+(rnd(k+44)*75);c.fillStyle='rgba(8,20,34,.42)';c.fillRect(x,286-bh,42,bh);for(let y=300-bh;y<280;y+=13)for(let xx=x+7;xx<x+36;xx+=12){c.fillStyle='rgba(165,203,218,.13)';c.fillRect(xx,y,4,5);}}
-  // ground plane and road
-  c.fillStyle='#426b53';c.fillRect(0,292+ground,W,H-292);
-  c.fillStyle='#344b59';c.fillRect(0,350+ground*.4,W,90);
-  c.fillStyle='rgba(224,231,235,.48)';c.setLineDash([28,22]);c.lineWidth=2;c.beginPath();c.moveTo(0,394+ground*.4);c.lineTo(W,394+ground*.4);c.stroke();c.setLineDash([]);
-  c.fillStyle='#b6a78a';c.fillRect(0,284+ground,W,13);
-  // trees / street furniture
-  for(const x of [75,245,730,885]){const sway=active?Math.sin(t*18+x)*amp*.55:0;c.strokeStyle='#4b4035';c.lineWidth=7;c.beginPath();c.moveTo(x,290+ground);c.lineTo(x+sway,244+ground);c.stroke();c.fillStyle='#3d8068';c.beginPath();c.arc(x+sway,229+ground,24,0,Math.PI*2);c.fill();c.fillStyle='rgba(143,199,161,.25)';c.beginPath();c.arc(x+sway-7,221+ground,11,0,Math.PI*2);c.fill();}
-  const drawBlock=(x,base,w,floors,depth,color,phase,isMain=false)=>{
-    const fh=clamp(150/floors,20,33),height=fh*floors,dx=depth*.52,dy=-depth*.28;
-    const swayAt=f=>active?Math.sin(t*20+phase)*amp*Math.pow(f/Math.max(1,floors),1.55)*(isMain?1:.52):0;
-    const bx=x+ground*.35;
-    // foundation shadow and plinth
-    c.fillStyle='rgba(3,12,20,.28)';c.beginPath();c.ellipse(bx+w*.5,base+8,w*.78,13,0,0,Math.PI*2);c.fill();
-    // side face
-    c.fillStyle=isMain?'#536e83':'#465c68';c.beginPath();c.moveTo(bx+w,base-height+swayAt(floors));c.lineTo(bx+w+dx,base-height+dy+swayAt(floors));c.lineTo(bx+w+dx,base+dy);c.lineTo(bx+w,base);c.closePath();c.fill();
-    // roof
-    c.fillStyle=isMain?'#a9bac3':'#738a92';c.beginPath();c.moveTo(bx,base-height+swayAt(floors));c.lineTo(bx+dx,base-height+dy+swayAt(floors));c.lineTo(bx+w+dx,base-height+dy+swayAt(floors));c.lineTo(bx+w,base-height+swayAt(floors));c.closePath();c.fill();
-    for(let f=0;f<floors;f++){
-      const y0=base-(f+1)*fh+swayAt(f+1),y1=base-f*fh+swayAt(f),shade=f%2===0?1:.92;
-      c.fillStyle=isMain?(f%2?'#d8e3e8':'#e5edf0'):(f%2?'#b2c1c4':'#c5d1ce');c.fillRect(bx+swayAt(f),y0,w,fh-1);
-      c.fillStyle=isMain?'#819eae':'#718d91';c.fillRect(bx+w-5+swayAt(f),y0,5,fh-1);
-      // windows
-      const cols=isMain?4:3,ww=(w-22)/cols;
-      for(let j=0;j<cols;j++){const wx=bx+10+j*ww+swayAt(f);c.fillStyle=(f+j)%4===0?'#e4c98b':'#35586c';c.fillRect(wx,y0+6,Math.max(7,ww-9),Math.max(8,fh-13));c.fillStyle='rgba(255,255,255,.16)';c.fillRect(wx+2,y0+8,2,Math.max(4,fh-17));}
-      if(isMain){c.fillStyle='#9eb2bc';c.fillRect(bx+4+swayAt(f),y0+fh-4,w-8,3);c.strokeStyle='rgba(49,73,86,.6)';c.lineWidth=1.2;c.beginPath();c.moveTo(bx+swayAt(f),y1);c.lineTo(bx+w+swayAt(f),y1);c.stroke();}
-      c.fillStyle='rgba(20,38,49,.13)';c.fillRect(bx+swayAt(f),y1-1,w,1);
-    }
-    // balcony and entrance details
-    if(isMain){for(let f=0;f<floors;f++){const y=base-(f+.7)*fh+swayAt(f+1);c.fillStyle='#9aadb6';c.fillRect(bx+w*.68+swayAt(f),y,w*.25,4);c.strokeStyle='#637f8d';c.beginPath();c.moveTo(bx+w*.68+swayAt(f),y-5);c.lineTo(bx+w*.93+swayAt(f),y-5);c.stroke();}}
-    c.fillStyle='#334d5b';c.fillRect(bx+w*.43,base-23,18,23);
-    c.fillStyle='#b4c6cc';c.fillRect(bx+w*.44,base-22,7,20);
-    c.fillStyle=isMain?'#b75e4d':'#596f78';c.fillRect(bx-4,base-height-5,w+8,7);
-    // side windows on the visible side
-    for(let f=0;f<floors;f++){const yy=base-(f+.7)*fh+dy+swayAt(f+1);c.fillStyle='#29495a';c.fillRect(bx+w+5,yy,Math.max(5,dx-9),8);}
-    if(isMain){c.fillStyle='rgba(6,20,31,.82)';c.fillRect(bx-4,base-height-42,w+dx+12,25);c.fillStyle='#eaf4f7';c.font='700 11px system-ui';c.fillText('SEÇİLİ YAPI · '+nf+' KAT',bx+5,base-height-26);}
-  };
-  // adjacent structures move less than the selected structure
-  drawBlock(130,292+ground,112,4,34,'#b8c6c9',1,false);
-  drawBlock(292,292+ground,92,3,28,'#b8c6c9',2,false);
-  drawBlock(585,292+ground,112,5,34,'#b8c6c9',3,false);
-  drawBlock(770,292+ground,104,3,30,'#b8c6c9',4,false);
-  const mainW=clamp(118+(Number(B.B)||12)*3.5,145,205);
-  drawBlock(390,292+ground,mainW,nf,48,'#e4edf0',.25,true);
-  // floor-height response guide
-  c.strokeStyle='rgba(126,220,215,.35)';c.setLineDash([4,6]);c.beginPath();c.moveTo(388,298);c.lineTo(388,292-nf*clamp(150/nf,20,33)-12);c.stroke();c.setLineDash([]);
-  // bottom status strip
-  c.fillStyle='rgba(5,15,26,.82)';c.fillRect(18,18,244,48);c.fillStyle='#8ed8d2';c.font='800 10px system-ui';c.fillText('MAHALLE ÖLÇEĞİNDE TEMSİLİ MODEL',30,36);c.fillStyle='#edf5f7';c.font='600 12px system-ui';c.fillText(R?'SENARYO HAREKETİ GÖSTERİLİYOR':'ÖNİZLEME · SENARYO BEKLENİYOR',30,54);
-  c.fillStyle='rgba(5,15,26,.82)';c.fillRect(W-220,18,202,48);c.fillStyle='#a9bfcb';c.font='600 10px system-ui';c.fillText('GÖRSELLEŞTİRME GENLİĞİ',W-206,36);c.fillStyle='#fff';c.font='700 13px system-ui';c.fillText(active?'SARSINTI AKTİF':progress>=1?'SENARYO SONU':'HAZIR',W-206,54);
-  const phase=!R?'Senaryo bekliyor':progress<.18?'Başlangıç':progress<.72?'Sarsıntı':progress<.9?'Azalma':'Son durum';
+  const p=clamp(Number(progress)||0,0,1),active=p>0&&p<1,t=p*10;
+  const amp=clamp(Math.sqrt(pga)*13,1.2,8)*(Z.site?.amp?clamp(Number(Z.site.amp),.8,1.8):1);
+  const wave=active?Math.sin(t*18):0,baseY=278;
+  const frontX=348,frontW=236,depthX=62,depthY=-37;
+  const floorH=clamp(188/nf,10,25),buildingH=floorH*nf;
+  const sway=f=>active?wave*amp*Math.pow(f/Math.max(1,nf),1.55):0;
+  const poly=(pts,fill,stroke)=>{c.beginPath();pts.forEach((pt,i)=>i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}};
+  const line=(x1,y1,x2,y2,color='#8ca2ad',w=1)=>{c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=w;c.stroke();};
+  // Atmospheric architectural plate
+  const sky=c.createLinearGradient(0,0,0,baseY);sky.addColorStop(0,'#0b1d31');sky.addColorStop(.7,'#18364b');sky.addColorStop(1,'#345565');c.fillStyle=sky;c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(147,190,205,.10)';c.beginPath();c.arc(790,82,54,0,Math.PI*2);c.fill();
+  // Distant neighborhood, deliberately subdued
+  for(let k=0;k<15;k++){const x=k*70-15,bh=34+rnd(k+91)*66;c.fillStyle='rgba(7,19,31,.48)';c.fillRect(x,baseY-10-bh,46,bh);for(let yy=baseY-6-bh;yy<baseY-18;yy+=13)for(let xx=x+8;xx<x+39;xx+=13){c.fillStyle='rgba(167,204,214,.16)';c.fillRect(xx,yy,5,5);}}
+  // Ground plane and exposed soil profile
+  c.fillStyle='#426b59';c.fillRect(0,baseY,W,H-baseY);
+  c.fillStyle='#b7a17a';c.fillRect(0,baseY,W,9);
+  const layers=[{y:baseY+9,h:44,color:'#8b755b',name:'DOLGU / ÜST ZEMİN'},{y:baseY+53,h:48,color:'#b18b62',name:'KUM - SİLT'},{y:baseY+101,h:52,color:'#806d59',name:'DAHA SIKI TABAKA'}];
+  layers.forEach((l,i)=>{c.fillStyle=l.color;c.fillRect(0,l.y,W,l.h);c.fillStyle='rgba(26,31,33,.18)';for(let n=0;n<95;n++){const x=rnd(n+i*91)*W,y=l.y+5+rnd(n+300+i)*Math.max(2,l.h-10);c.fillRect(x,y,2+(n%4),1.4);}line(0,l.y,W,l.y,'rgba(29,37,40,.35)');});
+  // Street / site edge
+  c.fillStyle='#263d49';c.fillRect(0,baseY+14,frontX-60,26);c.fillRect(frontX+frontW+depthX+28,baseY+14,960-frontX-frontW-depthX-28,26);
+  c.strokeStyle='rgba(240,225,180,.55)';c.setLineDash([18,14]);line(0,baseY+27,frontX-60,baseY+27,'rgba(240,225,180,.55)',1.5);line(frontX+frontW+depthX+28,baseY+27,960,baseY+27,'rgba(240,225,180,.55)',1.5);c.setLineDash([]);
+  // Foundation shadow, footing and piles / raft
+  c.fillStyle='rgba(2,10,18,.35)';c.beginPath();c.ellipse(frontX+frontW*.58,baseY+17,185,25,0,0,Math.PI*2);c.fill();
+  const fx=frontX-15,fy=baseY+9,fw=frontW+depthX+30;
+  poly([[fx,fy],[fx+fw,fy+depthY*.35],[fx+fw,fy+24+depthY*.35],[fx,fy+24]],'#718694','#c2d0d6');
+  poly([[fx,fy],[fx+depthX,fy+depthY],[fx+fw,fy+depthY*.35],[fx+fw-depthX,fy+depthY*.65]],'#9eabb2','#d1dadd');
+  const found=B.found||'radye';
+  if(found==='kazik'){
+    for(let n=0;n<6;n++){const x=fx+22+n*(fw-44)/5; c.fillStyle='#b9c5c8';c.fillRect(x,fy+18,7,100);line(x+3,fy+22,x+3,fy+116,'#647987',1);}
+  } else if(found==='tekil'){
+    for(let n=0;n<5;n++){const x=fx+18+n*(fw-36)/4;c.fillStyle='#c3cdd0';c.fillRect(x,fy+16,28,12);c.fillRect(x+9,fy+27,10,38);}
+  } else {
+    c.fillStyle='#c4d0d3';c.fillRect(fx+10,fy+17,fw-20,14);
+  }
+  // Structural cutaway: slabs, columns, core and facade, with story-dependent drift
+  const topY=baseY-buildingH;
+  const shiftAt=f=>sway(f);
+  // rear/side volume first
+  poly([[frontX+frontW,topY+shiftAt(nf)],[frontX+frontW+depthX,topY+depthY+shiftAt(nf)],[frontX+frontW+depthX,baseY+depthY],[frontX+frontW,baseY]],'#627d8b','#b4c6cc');
+  poly([[frontX,topY+shiftAt(nf)],[frontX+depthX,topY+depthY+shiftAt(nf)],[frontX+frontW+depthX,topY+depthY+shiftAt(nf)],[frontX+frontW,topY+shiftAt(nf)]],'#d7e2e5','#f1f6f6');
+  for(let f=0;f<nf;f++){
+    const y0=baseY-(f+1)*floorH+shiftAt(f+1),y1=baseY-f*floorH+shiftAt(f);
+    const x0=frontX+shiftAt(f),x1=frontX+frontW+shiftAt(f);
+    // side slab and front slab
+    poly([[x1,y0],[x1+depthX,y0+depthY],[x1+depthX,y1+depthY],[x1,y1]],'#91a6af','#526c7b');
+    poly([[x0,y0],[x1,y0],[x1,y0+4],[x0,y0+4]],f%2?'#c5d3d7':'#e2eaeb','#8ca2ad');
+    // Front structural frame
+    for(let col=0;col<5;col++){const xx=x0+col*frontW/4;c.fillStyle='#8ba3af';c.fillRect(xx-3,y0+4,6,floorH-4);}
+    // Shear wall / elevator core, visible through the cutaway
+    c.fillStyle='#78919e';c.fillRect(x0+frontW*.42+shiftAt(f),y0+5,frontW*.16,floorH-5);
+    // Window bays on the right half, open structural bays on left
+    for(let col=0;col<3;col++){const xx=x0+frontW*.65+col*frontW*.095;c.fillStyle='#29495d';c.fillRect(xx,y0+7,frontW*.065,Math.max(3,floorH-12));c.fillStyle='rgba(221,239,242,.24)';c.fillRect(xx+2,y0+8,2,Math.max(2,floorH-15));}
+    line(x0,y1,x1,y1,'rgba(45,68,81,.65)',1);
+    if(f===0){c.fillStyle='#b5c7cd';c.fillRect(x0+frontW*.12,y1-20,frontW*.18,20);c.fillStyle='#324e60';c.fillRect(x0+frontW*.17,y1-18,frontW*.08,18);}
+  }
+  // roof cap and visible side structural frame
+  poly([[frontX,topY+shiftAt(nf)],[frontX+frontW,topY+shiftAt(nf)],[frontX+frontW+depthX,topY+depthY+shiftAt(nf)],[frontX+depthX,topY+depthY+shiftAt(nf)]],'#a9bdc5','#e4edef');
+  for(let f=0;f<nf;f++){const y0=baseY-(f+1)*floorH+shiftAt(f+1),y1=baseY-f*floorH+shiftAt(f);line(frontX+frontW+shiftAt(f),y1,frontX+frontW+depthX+shiftAt(f),y1+depthY,'rgba(215,229,232,.58)',1.5);}
+  // Drift indicator, restrained and tied to the scenario motion
+  if(active){c.strokeStyle='rgba(120,230,220,.85)';c.setLineDash([5,5]);line(frontX+frontW+depthX+25,baseY-4,frontX+frontW+depthX+25,topY-4,'rgba(120,230,220,.65)',1.2);c.setLineDash([]);}
+  // Scale labels and clean annotation rails
+  c.fillStyle='rgba(4,16,28,.78)';c.fillRect(22,20,248,58);c.fillStyle='#80d7d0';c.font='800 10px system-ui';c.fillText('YAPI DAVRANIŞI · ŞEMATİK KESİT',36,40);c.fillStyle='#edf5f6';c.font='600 12px system-ui';c.fillText(nf+' KAT  /  '+String(found).toUpperCase()+' TEMEL',36,60);
+  c.fillStyle='rgba(4,16,28,.78)';c.fillRect(W-234,20,212,58);c.fillStyle='#a8c0ca';c.font='600 10px system-ui';c.fillText('SENARYO PGA',W-218,40);c.fillStyle='#fff';c.font='700 15px system-ui';c.fillText(R?(pga*1000).toFixed(1)+' mg':'VERİ BEKLENİYOR',W-218,61);
+  c.fillStyle='rgba(4,16,28,.78)';c.fillRect(22,H-34,330,22);c.fillStyle='#c4d6dc';c.font='600 10px system-ui';c.fillText('TAŞIYICI ÇERÇEVE  ·  DÖŞEME  ·  TEMEL  ·  ZEMİN TABAKALARI',32,H-19);
+  const phase=!R?'Senaryo bekliyor':p<.18?'Başlangıç':p<.72?'Sarsıntı':p<.9?'Azalma':'Son durum';
   const state=$('buildingSceneState');if(state)state.textContent=active?'SARSINTI AKTİF':R?'SENARYO HAZIR':'HAZIR';
   const pgaEl=$('buildingScenePga');if(pgaEl)pgaEl.textContent='PGA '+(R?(pga*1000).toFixed(1)+' mg':'—');
   const floorsEl=$('sceneFloors');if(floorsEl)floorsEl.textContent=nf+' kat';
-  const foundationEl=$('sceneFoundation');if(foundationEl)foundationEl.textContent=({radye:'Radye',kazik:'Kazıklı',surekli:'Sürekli temel',tekil:'Tekil temel'}[B.found]||'Belirtilmedi');
+  const foundationEl=$('sceneFoundation');if(foundationEl)foundationEl.textContent=({radye:'Radye',kazik:'Kazıklı',surekli:'Sürekli temel',tekil:'Tekil temel'}[found]||'Belirtilmedi');
   const amplificationEl=$('sceneAmplification');if(amplificationEl)amplificationEl.textContent=R?(R.soilAmp?Number(R.soilAmp).toFixed(2)+'×':'Senaryo içi'):'—';
   const phaseEl=$('scenePhase');if(phaseEl)phaseEl.textContent=phase;
 }
