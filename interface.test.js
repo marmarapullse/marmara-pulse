@@ -1,0 +1,44 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
+
+test('custom command dashboard and accessible live status are present', () => {
+  for (const id of ['commandLed','commandStateText','commandStateDetail','commandLiveCount','commandTriggerCount']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /Marmara’yı istasyonlardan izle/);
+  assert.match(html, /İZNİK · ÖZEL İZLEME/);
+});
+
+test('sound and vibration are opt-in and have manual test controls', () => {
+  assert.match(html, /soundEnabled:false,vibrationEnabled:false/);
+  assert.match(html, /id="mpCatalogSound" type="checkbox"/);
+  assert.match(html, /id="mpAlertVibration" type="checkbox"/);
+  assert.match(html, /id="alertSoundTest"/);
+  assert.match(html, /id="alertVibrateTest"/);
+  assert.match(html, /if \(!mpAlertPrefs\.soundEnabled\) return/);
+});
+
+test('research trigger candidates cannot be represented as a verified public alarm', () => {
+  assert.match(html, /bu doğrulanmış deprem veya uyarı değildir/i);
+  assert.match(html, /P-dalgası seçici henüz devrede değil|P-dalgası doğrulaması/i);
+  assert.match(html, /otomatik erken uyarı, siren veya acil durum bildirimi üretmez/i);
+});
+
+test('delayed SeedLink frames are excluded from live trigger analysis', () => {
+  assert.match(html, /msg\.delayed===true/);
+  assert.match(html, /seedAgeMs>15000/);
+  assert.match(html, /state\.sampleTimestamp=sampleEndAt/);
+});
+
+test('siren is separate, opt-in, and accepts only a fully verified warning packet', () => {
+  assert.match(html, /id="mpVerifiedSiren" type="checkbox"/);
+  assert.match(html, /id="alertSirenTest"/);
+  assert.match(html, /verifiedSirenEnabled:false/);
+  assert.match(html, /msg\.publicWarningAuthorized===true/);
+  assert.match(html, /msg\.pPhaseDetected===true/);
+  assert.match(html, /msg\.eventLocationVerified===true/);
+  assert.match(html, /ids\.length>=4/);
+  assert.match(html, /function handleVerifiedPublicWarning/);
+});

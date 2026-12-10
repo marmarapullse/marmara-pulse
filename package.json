@@ -1,0 +1,19 @@
+{
+  "name": "marmara-pulse-kandilli-eida",
+  "version": "2.2.3-marmara-core",
+  "private": true,
+  "description": "Marmara Pulse Marmara-focused seismic monitoring core with custom responsive interface",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test *.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "seisplotjs": "3.2.7",
+    "@xmldom/xmldom": "^0.8.10"
+  }
+}
