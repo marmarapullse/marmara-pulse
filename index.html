@@ -1307,6 +1307,7 @@ function initStationMap(force=false) {
     const primary=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors',crossOrigin:true});
     const fallback=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors · © CARTO'});
     const backup=L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abc',attribution:'© OpenStreetMap contributors · HOT'});
+    const tertiary=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri · Sources: Esri, HERE, Garmin, OpenStreetMap contributors'});
     const mapInstance=stationMap;
     const useFallback=(failed,next,label)=>{
       if(stationMap!==mapInstance||stationTileFallback>=next||stationTileLoaded)return;
@@ -1314,16 +1315,18 @@ function initStationMap(force=false) {
       try{
         if(stationTileTimer)clearTimeout(stationTileTimer);
         if(mapInstance.hasLayer(failed))mapInstance.removeLayer(failed);
-        const target=next===1?fallback:backup;
+        const target=next===1?fallback:next===2?backup:tertiary;
         target.once('load',()=>{if(stationMap!==mapInstance)return;stationTileLoaded=true;if(stationTileTimer)clearTimeout(stationTileTimer);stationTileTimer=0;stationMapStatus('Harita katmanları yüklendi · '+stationRecords.length+' istasyon konumu');});
         target.addTo(mapInstance);
         stationMapStatus(label);
-        stationTileTimer=setTimeout(()=>{if(stationMap===mapInstance&&!stationTileLoaded&&next===1)useFallback(fallback,2,'İkinci harita kaynağı deneniyor…');},6500);
+        stationTileTimer=setTimeout(()=>{if(stationMap!==mapInstance||stationTileLoaded)return;if(next===1)useFallback(fallback,2,'İkinci harita kaynağı deneniyor…');else if(next===2)useFallback(backup,3,'Üçüncü harita kaynağı deneniyor…');else stationMapStatus('Harita sağlayıcılarına erişilemiyor. Ağ/VPN/içerik engelleyici ayarını kontrol edip yeniden deneyin.');},6500);
       }catch(error){stationMapStatus('Harita katmanı değiştirilemedi: '+(error.message||'bağlantı hatası'));}
     };
     primary.once('load',()=>{if(stationMap!==mapInstance)return;stationTileLoaded=true;if(stationTileTimer)clearTimeout(stationTileTimer);stationTileTimer=0;stationMapStatus('Harita yüklendi · istasyon konumları hazırlanıyor');});
     primary.on('tileerror',()=>useFallback(primary,1,'Standart harita yanıt vermedi · alternatif harita deneniyor'));
     fallback.on('tileerror',()=>useFallback(fallback,2,'Alternatif harita yanıt vermedi · yedek harita deneniyor'));
+    backup.on('tileerror',()=>useFallback(backup,3,'Yedek harita yanıt vermedi · Esri haritası deneniyor'));
+    tertiary.on('tileerror',()=>{if(stationMap===mapInstance&&!stationTileLoaded)stationMapStatus('Harita sağlayıcıları yanıt vermedi. Ağ bağlantısını kontrol edip yeniden deneyin.');});
     primary.addTo(stationMap);
     stationTileTimer=setTimeout(()=>{if(!stationTileLoaded)useFallback(primary,1,'Harita karoları gecikti · alternatif harita deneniyor');},6500);
     stationMap.on('load',()=>{if(stationMap===mapInstance)stationMapStatus(stationRecords.length?stationRecords.length+' istasyon konumu gösteriliyor':'Marmara haritası hazır · referans istasyon konumları gösteriliyor');});
