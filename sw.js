@@ -1,0 +1,41 @@
+'use strict';
+const CACHE='marmara-pulse-shell-v1';
+const SHELL=['/','/interface.css'];
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    await Promise.allSettled(SHELL.map(url=>cache.add(new Request(url,{cache:'reload'}))));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin)return;
+  // Never cache live catalogs, station metadata, waveforms, health or SSE/API responses.
+  if(url.pathname.startsWith('/kandilli/')||url.pathname==='/stream'||url.pathname==='/health'||
+     url.pathname==='/station-health'||url.pathname==='/early-warning-health'||
+     url.pathname==='/sources'||url.pathname==='/history'||url.pathname==='/config')return;
+  if(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/interface.css'){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      try{
+        const response=await fetch(request);
+        if(response.ok)cache.put(request,response.clone());
+        return response;
+      }catch(error){
+        const cached=await cache.match(request);
+        if(cached)return cached;
+        throw error;
+      }
+    })());
+  }
+});
