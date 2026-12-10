@@ -1453,7 +1453,7 @@ async function refreshStationBridgeHealth(){
     const r=await fetch('/station-health',{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)throw Error(`HTTP ${r.status}`);
     const h=await r.json(),sl=h.seedLink||{},age=sl.lastDataAt?Date.now()-Number(sl.lastDataAt):Infinity;
-    if(age>=0&&age<30000){stationConnectionState(`GERÇEK SEEDLINK VERİSİ ALINIYOR · ${sl.calibratedPackets||0} kalibre paket · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
+    if(age>=0&&age<30000){stationConnectionState(`GERÇEK SEEDLINK VERİSİ ALINIYOR · ${sl.calibratedPackets||0} kalibre paket · ${h.connectedClients||0} tarayıcı bağlantısı · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
     else if(sl.connected){stationConnectionState(`SeedLink sunucusuna bağlantı var; Türkiye istasyonlarından doğrulanmış dalga paketi bekleniyor. Alınan paket: ${sl.packets||0}.`,'warn');}
     else if(h.lastDataAt&&Date.now()-Number(h.lastDataAt)>=0&&Date.now()-Number(h.lastDataAt)<30000){stationConnectionState('Gerçek ve kalibre edilmiş gecikmeli arşiv verisi alınıyor. SeedLink sürekli akışı doğrulanmadı.','warn');}
     else stationConnectionState(`Gerçek istasyon verisi henüz alınmadı. ${sl.lastError||'Sunucu bağlantı kurmayı deniyor.'}`,'warn');
@@ -1462,7 +1462,7 @@ async function refreshStationBridgeHealth(){
 function scheduleStationReconnect(reason='') {
   if(stationManualDisconnect||document.hidden||stationReconnectTimer)return;
   const delay=stationReconnectDelay;
-  stationReconnectDelay=Math.min(30000,Math.round(stationReconnectDelay*1.8));
+  stationReconnectDelay=Math.min(12000,Math.round(stationReconnectDelay*1.6));
   stationReconnectTimer=setTimeout(()=>{
     stationReconnectTimer=0;
     if(!stationManualDisconnect&&!document.hidden&&(!stationSocket||stationSocket.readyState===WebSocket.CLOSED))connectStationStream();
@@ -1537,7 +1537,7 @@ function waveformToG(samples,unit) {
 function handleStationMessage(msg) {
   if(!msg||typeof msg!=='object')return;
   if(msg.type==='status'){stationConnectionState(String(msg.message||msg.status||'Köprü durum mesajı alındı.'),msg.ok?'ok':'warn');return;}
-  if(msg.type==='bridge_heartbeat'){stationLastPacket=Date.now();return;}
+  if(msg.type==='bridge_heartbeat'){stationLastPacket=Date.now();if(msg.providerConnected===true){if(!stationLastWaveAt||Date.now()-stationLastWaveAt>20000)stationConnectionState('SeedLink sağlayıcısı son 30 saniyede gerçek dalga verisi aldı; tarayıcı dalga paketi bekliyor.','ok');}else stationConnectionState('WebSocket köprüsü açık; SeedLink tarafından son 30 saniyede yeni dalga paketi doğrulanmadı.','warn');return;}
   if(msg.type==='waveform') {processStationWaveform(msg);return;}
   if(msg.type==='trigger') {processServerTrigger(msg);return;}
   if(msg.type==='station_candidate') {
@@ -1589,7 +1589,7 @@ function processStationWaveform(msg) {
   const baselineReady=!delayed&&long.length===nLta;const ratio=baselineReady?sta/Math.max(lta,1e-8):0;
   state.pga=pga;state.ratio=ratio;state.calibrated=msg.calibrated===true&&msg.responseCorrected===true;
   stationStates.set(id,state);stationLastPacket=Date.now();stationLastWaveAt=Date.now();
-  stationWaveValues=(delayed?vals:state.buffer).slice(-900);$('stWaveBadge').textContent=delayed?'GECİKMELİ · GÖRÜNTÜLEME':state.calibrated?'KALİBRE EDİLMİŞ':'HAM / KALİBRASYONSUZ';
+  stationWaveValues=(delayed?vals:state.buffer).slice(-900);stationConnectionState(`${delayed?'GECİKMELİ DALGA · YALNIZ GÖRÜNTÜLEME':'GERÇEK SEEDLINK DALGA PAKETİ'} · ${id} · ${Math.max(0,Math.round(seedAgeMs/1000))} sn veri yaşı` ,delayed?'warn':'ok');$('stWaveBadge').textContent=delayed?'GECİKMELİ · GÖRÜNTÜLEME':state.calibrated?'KALİBRE EDİLMİŞ':'HAM / KALİBRASYONSUZ';
   $('stWaveCaption').textContent=`${id} · ${fs} Hz · ${msg.unit||'birim belirtilmedi'} · örnek gecikmesi ${Math.max(0,Math.round(seedAgeMs/1000))} sn${delayed?' · tetik analizine alınmadı':''} · STA/LTA ${ratio.toFixed(2)}`;
   $('stPga').textContent=`PGA ${(pga).toFixed(4)} g`;
   $('stStageA').className='done';$('stStageB').className=state.calibrated?'active':'';$('stStageC').className='';
