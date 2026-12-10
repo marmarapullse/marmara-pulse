@@ -239,7 +239,9 @@
    <div class="card">
      <div class="kicker">Zemin sıvılaşma ve bina hasarı</div>
      <h2 style="margin:6px 0 8px;font-size:1.3rem">Bulunduğunuz yerin zemini ve binanız depreme nasıl dayanır?</h2>
-     <div class="callout warn"><b>Ön değerlendirme — mühendislik raporu değildir.</b> İlçe ön sınıfları, DEM eğimi ve genel jeoloji bilgileri parsel sondajı/Vs30 ölçümü değildir. SPT/CPT, yeraltı suyu ve aletli saha verisi olmadan LPI, PGA ve bina hasar yüzdeleri yalnızca senaryo/öğretici tahmindir. Kırmızı fay çizgileri şematiktir; MTA 2026 resmî geometri yerine geçmez.</div>
+     <p class="zintro-copy">Önce konumunu seç. Ardından zemin koşullarını, yapı özelliklerini ve seçtiğin deprem senaryosunu aynı ekranda incele. Her sonuç, hangi veriden geldiğiyle birlikte gösterilir.</p>
+     <div class="zsteps"><span><b>01</b> Konum</span><i></i><span><b>02</b> Zemin</span><i></i><span><b>03</b> Yapı</span><i></i><span><b>04</b> Senaryo</span></div>
+     <div class="callout warn"><b>Ön değerlendirme — mühendislik raporu değildir.</b> İlçe ön sınıfları, DEM eğimi ve genel jeoloji bilgileri parsel sondajı/Vs30 ölçümü değildir. SPT/CPT, yeraltı suyu ve aletli saha verisi olmadan LPI, PGA ve bina hasar yüzdeleri yalnızca senaryo/öğretici tahmindir. Kırmızı fay çizgileri şematiktir; resmî parsel veya fay etüdü yerine geçmez.</div>
    </div>
 
    <div class="card" id="c-loc">
@@ -324,8 +326,15 @@
      <h2><span class="n">5</span>Sonuç <span class="sp"></span><button class="q" data-q="lpi" aria-label="Açıklama">?</button></h2>
      <div id="resBox"><div class="empty">Konum seçince sonuçlar burada görünür.</div></div>
      <div class="simwrap" style="margin-top:14px"><canvas id="sim" width="640" height="400"></canvas></div>
-     <div class="simctl"><button class="btn pri" id="simPlay"><svg><use href="#i-play"/></svg>Depremi oynat</button><input id="simSeek" type="range" min="0" max="1000" value="0" aria-label="Zaman"></div>
-     <p class="tiny mut" style="margin-top:6px">Kesit ölçekli değildir; düşey hareket ve eğim görünürlük için büyütülmüştür.</p>
+     <div class="simctl"><button class="btn pri" id="simPlay"><svg><use href="#i-play"/></svg>Zemin ve site simülasyonunu oynat</button><input id="simSeek" type="range" min="0" max="1000" value="0" aria-label="Simülasyon zaman çizgisi"></div>
+     <p class="tiny mut" style="margin-top:6px">Zemin kesiti: düşey hareket ve tabaka kalınlıkları görünürlük için ölçeklendirilmiştir.</p>
+     <div class="building-experience">
+       <div class="building-experience-head"><div><span class="kicker">YAPI DAVRANIŞI · GÖRSEL MODEL</span><h3>Mahalle ölçeğinde sarsıntı</h3><p>Seçtiğin kat sayısı ve deprem senaryosuna göre ana bina ile çevresindeki yapıların göreli hareketini izle.</p></div><span class="scene-live" id="buildingSceneState">HAZIR</span></div>
+       <div class="building-scene-frame"><canvas id="buildingScene" width="960" height="440" role="img" aria-label="Deprem senaryosunda bina ve çevresindeki yapıların temsili sallanma animasyonu"></canvas><div class="scene-corner"><span>YAPI SİMÜLASYONU</span><b id="buildingScenePga">PGA —</b></div></div>
+       <div class="building-scene-legend"><span><i class="legend-dot main"></i>Seçili yapı</span><span><i class="legend-dot neighbor"></i>Çevre yapılar</span><span><i class="legend-dot ground"></i>Zemin hareketi</span></div>
+       <div class="building-scene-metrics"><div><small>Kat sayısı</small><b id="sceneFloors">—</b></div><div><small>Temel türü</small><b id="sceneFoundation">—</b></div><div><small>Zemin büyütmesi</small><b id="sceneAmplification">—</b></div><div><small>Model aşaması</small><b id="scenePhase">Bekliyor</b></div></div>
+       <p class="scene-disclaimer">Bu animasyon fiziksel saha ölçümü veya mühendislik analiz yazılımı değildir. Hareketler öğretici amaçla görsel olarak büyütülür; gerçek binanın hasarını, dayanımını ya da güvenliğini belirlemez.</p>
+     </div>
    </div>
 
    <div class="card" id="c-etut"><h2>Zemin etüdü ve güvenlik</h2><div id="etutBox"></div></div>
@@ -2575,7 +2584,7 @@ function playSim() {
   simRaf = requestAnimationFrame(step);
 }
 function drawSim(p) {
-  simP = p; const cv = $('sim'); if (!cv) return; const W = 640, H = 400, d = Math.min(2.5, devicePixelRatio || 1);
+  simP = p; drawBuildingScene(p); const cv = $('sim'); if (!cv) return; const W = 640, H = 400, d = Math.min(2.5, devicePixelRatio || 1);
   if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; }
   const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
   const R = Z.res; const G = 150, sc = 9;
@@ -2635,6 +2644,78 @@ function drawSim(p) {
   const msg = p === 0 ? 'Deprem öncesi' : p < .2 ? '1. Sarsıntı başlıyor' : p < .5 ? (R.lc >= 1 ? '2. Su basıncı artıyor' : '2. Sarsıntı sürüyor') : p < .85 ? (R.Hliq > 0 ? '3. Sıvılaşma: bina batıyor' : '3. Belirgin sıvılaşma beklenmiyor') : '4. Deprem sonrası durum';
   c.fillStyle = 'rgba(10,15,27,.85)'; c.fillRect(W / 2 - 110, H - 30, 220, 22); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(msg, W / 2, H - 15);
   c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.95)'; c.font = '700 13px system-ui'; c.fillText(`Batma: ${(R.S * q * 100).toFixed(0)} cm`, W - 12, G - 28); c.fillText(`Eğim: ${(R.tilt * q).toFixed(1)}°`, W - 12, G - 11);
+}
+
+
+/* ---------- Mahalle ölçeğinde yapı davranışı görselleştirmesi ---------- */
+function drawBuildingScene(progress=simP) {
+  const cv=$('buildingScene');if(!cv)return;
+  const W=960,H=440,d=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const c=cv.getContext('2d');if(!c)return;c.setTransform(d,0,0,d,0,0);
+  const R=Z.res,B=Z.bld||{nf:5,fh:3,B:12,found:'radye'};
+  const nf=clamp(Math.round(Number(B.nf)||5),1,18),pga=R?Math.max(0,Number(R.sc.pga)||0):0;
+  const q=ramp(clamp(progress,0,1)),active=progress>0&&progress<1;
+  const t=progress*10,amp=clamp(Math.sqrt(pga)*17,1.4,10)*(Z.site?.amp?clamp(Number(Z.site.amp),.8,1.8):1);
+  const ground=Math.sin(t*18)*amp*.24*(active?1:0);
+  const sky=c.createLinearGradient(0,0,0,310);sky.addColorStop(0,'#102c48');sky.addColorStop(.62,'#1b4260');sky.addColorStop(1,'#31566a');c.fillStyle=sky;c.fillRect(0,0,W,H);
+  // distant skyline and atmospheric depth
+  for(let k=0;k<18;k++){const x=k*59-20,bh=45+(rnd(k+44)*75);c.fillStyle='rgba(8,20,34,.42)';c.fillRect(x,286-bh,42,bh);for(let y=300-bh;y<280;y+=13)for(let xx=x+7;xx<x+36;xx+=12){c.fillStyle='rgba(165,203,218,.13)';c.fillRect(xx,y,4,5);}}
+  // ground plane and road
+  c.fillStyle='#426b53';c.fillRect(0,292+ground,W,H-292);
+  c.fillStyle='#344b59';c.fillRect(0,350+ground*.4,W,90);
+  c.fillStyle='rgba(224,231,235,.48)';c.setLineDash([28,22]);c.lineWidth=2;c.beginPath();c.moveTo(0,394+ground*.4);c.lineTo(W,394+ground*.4);c.stroke();c.setLineDash([]);
+  c.fillStyle='#b6a78a';c.fillRect(0,284+ground,W,13);
+  // trees / street furniture
+  for(const x of [75,245,730,885]){const sway=active?Math.sin(t*18+x)*amp*.55:0;c.strokeStyle='#4b4035';c.lineWidth=7;c.beginPath();c.moveTo(x,290+ground);c.lineTo(x+sway,244+ground);c.stroke();c.fillStyle='#3d8068';c.beginPath();c.arc(x+sway,229+ground,24,0,Math.PI*2);c.fill();c.fillStyle='rgba(143,199,161,.25)';c.beginPath();c.arc(x+sway-7,221+ground,11,0,Math.PI*2);c.fill();}
+  const drawBlock=(x,base,w,floors,depth,color,phase,isMain=false)=>{
+    const fh=clamp(150/floors,20,33),height=fh*floors,dx=depth*.52,dy=-depth*.28;
+    const swayAt=f=>active?Math.sin(t*20+phase)*amp*Math.pow(f/Math.max(1,floors),1.55)*(isMain?1:.52):0;
+    const bx=x+ground*.35;
+    // foundation shadow and plinth
+    c.fillStyle='rgba(3,12,20,.28)';c.beginPath();c.ellipse(bx+w*.5,base+8,w*.78,13,0,0,Math.PI*2);c.fill();
+    // side face
+    c.fillStyle=isMain?'#536e83':'#465c68';c.beginPath();c.moveTo(bx+w,base-height+swayAt(floors));c.lineTo(bx+w+dx,base-height+dy+swayAt(floors));c.lineTo(bx+w+dx,base+dy);c.lineTo(bx+w,base);c.closePath();c.fill();
+    // roof
+    c.fillStyle=isMain?'#a9bac3':'#738a92';c.beginPath();c.moveTo(bx,base-height+swayAt(floors));c.lineTo(bx+dx,base-height+dy+swayAt(floors));c.lineTo(bx+w+dx,base-height+dy+swayAt(floors));c.lineTo(bx+w,base-height+swayAt(floors));c.closePath();c.fill();
+    for(let f=0;f<floors;f++){
+      const y0=base-(f+1)*fh+swayAt(f+1),y1=base-f*fh+swayAt(f),shade=f%2===0?1:.92;
+      c.fillStyle=isMain?(f%2?'#d8e3e8':'#e5edf0'):(f%2?'#b2c1c4':'#c5d1ce');c.fillRect(bx+swayAt(f),y0,w,fh-1);
+      c.fillStyle=isMain?'#819eae':'#718d91';c.fillRect(bx+w-5+swayAt(f),y0,5,fh-1);
+      // windows
+      const cols=isMain?4:3,ww=(w-22)/cols;
+      for(let j=0;j<cols;j++){const wx=bx+10+j*ww+swayAt(f);c.fillStyle=(f+j)%4===0?'#e4c98b':'#35586c';c.fillRect(wx,y0+6,Math.max(7,ww-9),Math.max(8,fh-13));c.fillStyle='rgba(255,255,255,.16)';c.fillRect(wx+2,y0+8,2,Math.max(4,fh-17));}
+      if(isMain){c.fillStyle='#9eb2bc';c.fillRect(bx+4+swayAt(f),y0+fh-4,w-8,3);c.strokeStyle='rgba(49,73,86,.6)';c.lineWidth=1.2;c.beginPath();c.moveTo(bx+swayAt(f),y1);c.lineTo(bx+w+swayAt(f),y1);c.stroke();}
+      c.fillStyle='rgba(20,38,49,.13)';c.fillRect(bx+swayAt(f),y1-1,w,1);
+    }
+    // balcony and entrance details
+    if(isMain){for(let f=0;f<floors;f++){const y=base-(f+.7)*fh+swayAt(f+1);c.fillStyle='#9aadb6';c.fillRect(bx+w*.68+swayAt(f),y,w*.25,4);c.strokeStyle='#637f8d';c.beginPath();c.moveTo(bx+w*.68+swayAt(f),y-5);c.lineTo(bx+w*.93+swayAt(f),y-5);c.stroke();}}
+    c.fillStyle='#334d5b';c.fillRect(bx+w*.43,base-23,18,23);
+    c.fillStyle='#b4c6cc';c.fillRect(bx+w*.44,base-22,7,20);
+    c.fillStyle=isMain?'#b75e4d':'#596f78';c.fillRect(bx-4,base-height-5,w+8,7);
+    // side windows on the visible side
+    for(let f=0;f<floors;f++){const yy=base-(f+.7)*fh+dy+swayAt(f+1);c.fillStyle='#29495a';c.fillRect(bx+w+5,yy,Math.max(5,dx-9),8);}
+    if(isMain){c.fillStyle='rgba(6,20,31,.82)';c.fillRect(bx-4,base-height-42,w+dx+12,25);c.fillStyle='#eaf4f7';c.font='700 11px system-ui';c.fillText('SEÇİLİ YAPI · '+nf+' KAT',bx+5,base-height-26);}
+  };
+  // adjacent structures move less than the selected structure
+  drawBlock(130,292+ground,112,4,34,'#b8c6c9',1,false);
+  drawBlock(292,292+ground,92,3,28,'#b8c6c9',2,false);
+  drawBlock(585,292+ground,112,5,34,'#b8c6c9',3,false);
+  drawBlock(770,292+ground,104,3,30,'#b8c6c9',4,false);
+  const mainW=clamp(118+(Number(B.B)||12)*3.5,145,205);
+  drawBlock(390,292+ground,mainW,nf,48,'#e4edf0',.25,true);
+  // floor-height response guide
+  c.strokeStyle='rgba(126,220,215,.35)';c.setLineDash([4,6]);c.beginPath();c.moveTo(388,298);c.lineTo(388,292-nf*clamp(150/nf,20,33)-12);c.stroke();c.setLineDash([]);
+  // bottom status strip
+  c.fillStyle='rgba(5,15,26,.82)';c.fillRect(18,18,244,48);c.fillStyle='#8ed8d2';c.font='800 10px system-ui';c.fillText('MAHALLE ÖLÇEĞİNDE TEMSİLİ MODEL',30,36);c.fillStyle='#edf5f7';c.font='600 12px system-ui';c.fillText(R?'SENARYO HAREKETİ GÖSTERİLİYOR':'ÖNİZLEME · SENARYO BEKLENİYOR',30,54);
+  c.fillStyle='rgba(5,15,26,.82)';c.fillRect(W-220,18,202,48);c.fillStyle='#a9bfcb';c.font='600 10px system-ui';c.fillText('GÖRSELLEŞTİRME GENLİĞİ',W-206,36);c.fillStyle='#fff';c.font='700 13px system-ui';c.fillText(active?'SARSINTI AKTİF':progress>=1?'SENARYO SONU':'HAZIR',W-206,54);
+  const phase=!R?'Senaryo bekliyor':progress<.18?'Başlangıç':progress<.72?'Sarsıntı':progress<.9?'Azalma':'Son durum';
+  const state=$('buildingSceneState');if(state)state.textContent=active?'SARSINTI AKTİF':R?'SENARYO HAZIR':'HAZIR';
+  const pgaEl=$('buildingScenePga');if(pgaEl)pgaEl.textContent='PGA '+(R?(pga*1000).toFixed(1)+' mg':'—');
+  const floorsEl=$('sceneFloors');if(floorsEl)floorsEl.textContent=nf+' kat';
+  const foundationEl=$('sceneFoundation');if(foundationEl)foundationEl.textContent=({radye:'Radye',kazik:'Kazıklı',surekli:'Sürekli temel',tekil:'Tekil temel'}[B.found]||'Belirtilmedi');
+  const amplificationEl=$('sceneAmplification');if(amplificationEl)amplificationEl.textContent=R?(R.soilAmp?Number(R.soilAmp).toFixed(2)+'×':'Senaryo içi'):'—';
+  const phaseEl=$('scenePhase');if(phaseEl)phaseEl.textContent=phase;
 }
 
 /* =====================================================================
