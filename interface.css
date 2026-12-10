@@ -616,3 +616,127 @@ tr:hover td{background:rgba(70,228,194,.035)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* === SOIL / BUILDING EXPERIENCE — FIELD WORKSPACE === */
+#v-zemin>.zgrid{
+  display:grid;grid-template-columns:minmax(360px,.92fr) minmax(0,1.08fr);
+  gap:18px;align-items:start;max-width:1480px;margin-inline:auto!important
+}
+#v-zemin .zleft{min-width:0;display:grid;gap:14px}
+#v-zemin .zleft>.card{margin:0;padding:clamp(15px,1.6vw,22px);position:relative;overflow:hidden}
+#v-zemin .zleft>.card:first-child{
+  background:radial-gradient(ellipse at 92% 0,rgba(76,225,194,.13),transparent 48%),linear-gradient(135deg,#10283b,#0b1a2b);
+  border-color:rgba(83,211,191,.25)
+}
+#v-zemin .zleft>.card:first-child:after{
+  content:"GROUND / STRUCTURE LAB";display:block;margin-top:13px;color:#7e9caf;
+  font-size:9px;font-weight:900;letter-spacing:1.8px
+}
+#v-zemin .zleft>.card:nth-child(2),
+#v-zemin .zleft>.card:nth-child(3),
+#v-zemin .zleft>.card:nth-child(4),
+#v-zemin .zleft>.card:nth-child(5){box-shadow:0 12px 34px rgba(0,0,0,.18)}
+#v-zemin .zleft>.card h2{font-size:14px;letter-spacing:.15px}
+#v-zemin .zleft>.card h2 .n{
+  width:29px;height:29px;border-radius:10px;
+  background:linear-gradient(145deg,rgba(70,228,194,.22),rgba(91,185,255,.1));
+  box-shadow:inset 0 0 0 1px rgba(70,228,194,.18)
+}
+#v-zemin .zmapcol{position:sticky;top:86px;min-width:0}
+#v-zemin .zmapcol .mapbox{
+  height:min(76vh,780px);min-height:570px;border-radius:20px;
+  border-color:rgba(91,185,255,.25);
+  box-shadow:0 22px 60px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.025)
+}
+#v-zemin .map.m-zemin{height:100%;min-height:570px}
+#v-zemin #zChips{max-width:calc(100% - 20px);padding:7px;border:1px solid rgba(130,180,210,.2);border-radius:15px;background:rgba(5,14,24,.78);backdrop-filter:blur(14px)}
+#v-zemin #zChips .mchip{font-size:10px;padding:8px 11px}
+#v-zemin #zChips .mchip.on{box-shadow:0 0 18px rgba(70,228,194,.2)}
+#v-zemin #zFit{width:44px;height:44px;border-radius:14px;box-shadow:0 8px 25px rgba(0,0,0,.28)}
+#v-zemin .loc-now{padding:12px 14px;border:1px solid rgba(91,185,255,.18);border-radius:13px;background:rgba(91,185,255,.055)}
+#v-zemin .adv{border:1px solid var(--line);border-radius:12px;background:rgba(3,13,23,.22)}
+#v-zemin .adv>summary{padding:12px 14px;font-size:11px;font-weight:800}
+#v-zemin .adv>div{padding:0 14px 14px}
+#v-zemin .field>label{font-size:10px;font-weight:750;color:#b9cad8}
+#v-zemin input,#v-zemin select{border-radius:10px}
+#v-zemin .simwrap{border-color:rgba(91,185,255,.24);box-shadow:inset 0 0 35px rgba(91,185,255,.035)}
+#v-zemin #sim{min-height:210px}
+#v-zemin .simctl{display:flex;align-items:center;gap:12px;padding:10px 2px 0}
+#v-zemin .simctl input{flex:1}
+#v-zemin #c-res{background:linear-gradient(145deg,rgba(13,34,51,.98),rgba(8,21,34,.98))}
+#v-zemin #c-etut,#v-zemin #c-feel,#v-zemin #c-tips,#v-zemin #c-var,#v-zemin #c-reg{background:rgba(10,25,40,.78)}
+#v-zemin .callout.warn{line-height:1.7}
+#v-zemin .lt{width:100%;min-width:500px}
+#v-zemin .scroll{overflow:auto;max-width:100%}
+
+/* Scenario catalog: visual cards, clear status, useful actions */
+#v-katalog #catBox{max-width:1320px}
+#v-katalog #catBox>.row:first-child{
+  padding:22px 24px;margin-bottom:16px;border:1px solid rgba(70,228,194,.2);
+  border-radius:19px;background:radial-gradient(ellipse at 85% 0,rgba(70,228,194,.13),transparent 45%),linear-gradient(120deg,#10283b,#0a1929)
+}
+#v-katalog #catBox>.row:first-child h2{font-size:clamp(21px,3vw,30px);letter-spacing:-.7px}
+#v-katalog .seg{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px;padding:6px;border:1px solid var(--line);border-radius:14px;background:rgba(4,14,24,.65)}
+#v-katalog .seg button{padding:10px 15px;border-radius:10px;color:var(--muted);font-weight:800;font-size:11px;transition:background .2s,color .2s,transform .2s}
+#v-katalog .seg button.on{background:rgba(70,228,194,.14);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(70,228,194,.22)}
+#v-katalog .cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#v-katalog .cc{
+  position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px;
+  border:1px solid rgba(129,166,197,.19);border-radius:17px;
+  background:linear-gradient(150deg,rgba(17,39,58,.96),rgba(8,22,36,.96));
+  box-shadow:0 12px 35px rgba(0,0,0,.17);
+  transition:transform .22s,border-color .22s,box-shadow .22s
+}
+#v-katalog .cc:hover{transform:translateY(-3px);border-color:rgba(70,228,194,.38);box-shadow:0 18px 42px rgba(0,0,0,.26)}
+#v-katalog .cc.sel{border-color:var(--accent);box-shadow:0 0 0 1px rgba(70,228,194,.18),0 16px 40px rgba(0,0,0,.22)}
+#v-katalog .cc h3{font-size:15px;line-height:1.35}
+#v-katalog .cc .mini{height:116px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(129,166,197,.14);border-radius:13px;background:radial-gradient(ellipse at 50% 100%,rgba(70,228,194,.12),transparent 68%),#081522}
+#v-katalog .cc .mini svg{width:100%;height:100%;max-height:112px}
+#v-katalog .cc .meta{display:flex;flex-wrap:wrap;gap:6px}
+#v-katalog .cc .acts{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+#v-katalog .cc .acts .btn{flex:1}
+#v-katalog .cc .pick{position:absolute;right:12px;top:12px;z-index:2;width:30px;height:30px;border:1px solid var(--line-strong);border-radius:9px;background:#10243a;color:var(--accent);font-weight:900}
+#v-katalog .cc .small{line-height:1.6}
+#v-katalog #histArchiveCanvas{border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.2)}
+#v-katalog #catBox>.card.empty{padding:34px 20px;border-style:dashed;background:rgba(12,27,43,.58)}
+#v-katalog #catBox>.card.empty .row{flex-wrap:wrap}
+
+/* Station map: stable sizing, map controls and live/reference distinction */
+.station-map-wrap{min-height:390px;overflow:hidden;border-radius:0 0 13px 13px;background:
+  radial-gradient(circle at 50% 50%,rgba(44,123,155,.15),transparent 60%),
+  linear-gradient(rgba(91,185,255,.045) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(91,185,255,.045) 1px,transparent 1px),#081522;
+  background-size:auto,32px 32px,32px 32px,auto}
+.station-map{height:430px;min-height:340px;width:100%;background:transparent}
+.station-map .leaflet-tile{filter:saturate(.82) brightness(.88)}
+.station-map .leaflet-control-attribution{background:rgba(4,13,22,.76)!important;color:#91a9bc!important}
+.station-map .leaflet-control-attribution a{color:#70c8e7!important}
+.station-map .leaflet-control-zoom a{width:32px!important;height:32px!important;line-height:32px!important}
+.station-map-state{z-index:650;max-width:calc(100% - 24px);line-height:1.45;box-shadow:0 5px 18px rgba(0,0,0,.24)}
+.st-live-pulse{animation:stationGlow 1.7s ease-in-out infinite}
+.st-hit-pulse{animation:stationHit .8s ease-in-out infinite}
+@keyframes stationGlow{50%{stroke-width:3;fill-opacity:.42}}
+@keyframes stationHit{50%{stroke-width:4;fill-opacity:.2}}
+#v-istasyon .station-panel{overflow:hidden;border-radius:17px}
+#v-istasyon .station-map-tools .btn{border-radius:9px}
+#v-istasyon .station-map-legend{gap:10px 15px}
+#v-istasyon .station-row{transition:background .18s,border-color .18s}
+#v-istasyon .station-row:hover{background:rgba(91,185,255,.07)}
+@media(max-width:980px){
+ #v-zemin>.zgrid{grid-template-columns:1fr}
+ #v-zemin .zmapcol{position:relative;top:auto;grid-row:1}
+ #v-zemin .zmapcol .mapbox{height:54vh;min-height:380px}
+ #v-zemin .map.m-zemin{min-height:380px}
+}
+@media(max-width:650px){
+ #v-zemin>.zgrid{gap:12px}
+ #v-zemin .zleft{gap:11px}
+ #v-zemin .zleft>.card{padding:14px}
+ #v-zemin .zmapcol .mapbox{height:48vh;min-height:330px}
+ #v-zemin .map.m-zemin{min-height:330px}
+ #v-katalog .cat{grid-template-columns:1fr}
+ #v-katalog #catBox>.row:first-child{padding:16px}
+ #v-katalog .cc{padding:14px}
+ .station-map{height:340px}
+}
