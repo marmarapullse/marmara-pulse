@@ -87,3 +87,17 @@ test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA
   assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
   assert.match(html, /Son 30 sn veri gelen istasyon/);
 });
+
+test('soil workspace presents a clear sequence and site-scale building simulation', () => {
+  assert.match(html, /zsteps/);
+  assert.match(html, /id="buildingScene"/);
+  assert.match(html, /function drawBuildingScene\(/);
+  assert.match(html, /Mahalle ölçeğinde sarsıntı/);
+  assert.match(html, /Seçili yapı/);
+  assert.match(html, /mühendislik analizi yazılımı değildir/);
+});
+test('soil map is presented before the analysis cards with responsive hierarchy', () => {
+  assert.match(css, /#v-zemin>\.zgrid\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /#v-zemin \.zleft\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\))/);
+  assert.match(css, /@media\(max-width:760px\)/);
+});
