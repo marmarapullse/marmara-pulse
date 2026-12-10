@@ -740,3 +740,9 @@ tr:hover td{background:rgba(70,228,194,.035)}
  #v-katalog .cc{padding:14px}
  .station-map{height:340px}
 }
+
+/* İstasyon haritası: gizli sekmeden görünür sekmeye geçişte de gerçek ölçü korunsun. */
+.station-map-wrap{position:relative;display:block;width:100%;height:390px;min-height:390px;overflow:hidden;isolation:isolate}
+#stationMap.station-map{display:block;position:relative;width:100%;height:390px;min-height:390px;max-width:100%;z-index:0;background:#0b1928}
+#stationMap.leaflet-container{font-family:inherit;outline:0}
+.station-map-state{z-index:500;pointer-events:none;max-width:calc(100% - 24px)}
