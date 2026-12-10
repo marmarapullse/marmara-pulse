@@ -1166,6 +1166,7 @@ async function flushSeedLinkBuffers() {
           if (result.error) throw new Error(result.error);
           const packet = { ...frame, unit: 'g', source: 'seedlink', delayed: result.delayed === true, dataAgeMs: result.dataAgeMs ?? Math.max(0, Date.now() - result.packet.endTime), samples: result.packet.samplesG };
           const payload = JSON.stringify(packet);
+          broadcast('station_waveform', packet); // EventSource fallback keeps the browser feed alive on mobile networks.
           for (const client of stationWss.clients) {
             if (client.readyState === WebSocket.OPEN) {
               if (client.bufferedAmount > 2 * 1024 * 1024) { client.close(1013, 'client too slow'); continue; }
