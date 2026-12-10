@@ -61,6 +61,9 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   const sw = await get(`${base}/sw.js`);
   assert.equal(sw.status, 200);
   assert.equal(sw.headers['service-worker-allowed'], '/');
+  assert.match(sw.headers['content-type'], /application\/javascript/);
+  assert.match(sw.body.toString(), /self\.addEventListener\('fetch'/);
+  assert.match(sw.body.toString(), /Never cache live catalogs, station metadata, waveforms/);
   assert.equal((await get(`${base}/favicon.ico`)).status, 204);
 
   const cfg = JSON.parse((await get(`${base}/config`)).body.toString());

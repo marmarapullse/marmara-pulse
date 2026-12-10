@@ -42,3 +42,48 @@ test('siren is separate, opt-in, and accepts only a fully verified warning packe
   assert.match(html, /ids\.length>=4/);
   assert.match(html, /function handleVerifiedPublicWarning/);
 });
+
+test('soil and building workspace has responsive map-first layout and simulation surfaces', () => {
+  const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
+  assert.match(css, /#v-zemin>\.zgrid\s*\{[\s\S]*?grid-template-columns/);
+  assert.match(css, /#v-zemin \.zmapcol \.mapbox/);
+  assert.match(css, /#v-zemin #sim/);
+  assert.match(html, /id="zmap"/);
+  assert.match(html, /id="simPlay"/);
+  assert.match(html, /id="simSeek"/);
+  assert.match(html, /id="bNf"/);
+});
+
+test('station map has multiple tile-provider fallbacks and preserves source-qualified station markers', () => {
+  assert.match(html, /tile\.openstreetmap\.org/);
+  assert.match(html, /basemaps\.cartocdn\.com/);
+  assert.match(html, /tile\.openstreetmap\.fr\/hot/);
+  assert.match(html, /stationRecords\.forEach\(st=>/);
+  assert.match(html, /canlılık doğrulanmadı/);
+  assert.match(html, /Harita karoları gecikti/);
+});
+
+test('scenario catalog has responsive visual cards and simulation actions', () => {
+  const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
+  assert.match(css, /#v-katalog \.cat\{display:grid/);
+  assert.match(css, /#v-katalog \.cc:hover/);
+  assert.match(html, /data-pre=/);
+  assert.match(html, /data-open=/);
+});
+
+test('station map has a third fallback, stable dimensions and resize recovery', () => {
+  assert.match(html, /server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Street_Map/);
+  assert.match(html, /stationTileTimer/);
+  assert.match(html, /ResizeObserver/);
+  const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
+  assert.match(css, /#stationMap\.station-map\{[^}]*height:390px/);
+  assert.match(css, /\.station-map-wrap\{[^}]*min-height:390px/);
+});
+
+test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA triggers', () => {
+  assert.match(html, /const delayed=msg\.source==='seedlink'/);
+  assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
+  assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
+  assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
+  assert.match(html, /Son 30 sn veri gelen istasyon/);
+});

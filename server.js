@@ -32,7 +32,7 @@ const PORT = process.env.PORT || 3000;
 const STATION_INGEST_TOKEN = process.env.STATION_INGEST_TOKEN || '';
 const SEEDLINK_URL = process.env.SEEDLINK_URL || 'wss://rtserve.earthscope.org/seedlink';
 // Flush complete MiniSEED records promptly; configurable for constrained hosts.
-const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(50, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 100));
+const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(25, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 50));
 const STATION_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const stationEngine = new StationEngine(); // SeedLink-only state used by early-warning readiness
 const archiveStationEngine = new StationEngine(); // delayed archive data is isolated from live state
@@ -1222,7 +1222,7 @@ async function flushSeedLinkBuffers() {
         }
       }
     };
-    const workerCount = Math.min(4, eligible.length);
+    const workerCount = Math.min(8, eligible.length);
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
   } finally {
     seedLinkFlushBusy = false;
