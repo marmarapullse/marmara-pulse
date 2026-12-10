@@ -1301,18 +1301,31 @@ function initStationMap(force=false) {
     stationLayer=L.layerGroup().addTo(stationMap);
     // API anahtarı isteyen ArcGIS/Esri katmanı kullanılmaz.
     // Üçüncü taraf katman hatalarında anahtarsız OSM sağlayıcılarına geç.
-    const primary=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors · © CARTO'});
-    const fallback=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+    // Tile provider fallback: API anahtarı gerektirmeyen kaynakları sırayla dene.
+    // Önce standart OSM; CARTO/HOT yedekleri yalnızca karo hatasında devreye girer.
+    const primary=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors',crossOrigin:true});
+    const fallback=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors · © CARTO'});
     const backup=L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abc',attribution:'© OpenStreetMap contributors · HOT'});
+    let stationTileTimer=0,stationTileLoaded=false;
     const useFallback=(failed,next,label)=>{
-      if(!stationMap||stationTileFallback>=next)return;
+      if(!stationMap||stationTileFallback>=next||stationTileLoaded)return;
       stationTileFallback=next;
-      try{if(stationMap.hasLayer(failed))stationMap.removeLayer(failed);next===1?fallback.addTo(stationMap):backup.addTo(stationMap);stationMapStatus(label);}catch(error){stationMapStatus('Harita katmanı değiştirilemedi: '+(error.message||'bağlantı hatası'));}
+      try{
+        if(stationTileTimer)clearTimeout(stationTileTimer);
+        if(stationMap.hasLayer(failed))stationMap.removeLayer(failed);
+        const target=next===1?fallback:backup;
+        target.once('load',()=>{stationTileLoaded=true;stationMapStatus('Harita katmanları yüklendi · '+stationRecords.length+' istasyon konumu');});
+        target.addTo(stationMap);
+        stationMapStatus(label);
+        stationTileTimer=setTimeout(()=>{if(!stationTileLoaded&&next===1)useFallback(fallback,2,'İkinci harita kaynağı deneniyor…');},6500);
+      }catch(error){stationMapStatus('Harita katmanı değiştirilemedi: '+(error.message||'bağlantı hatası'));}
     };
-    primary.on('tileerror',()=>useFallback(primary,1,'Ana harita yanıt vermedi; OpenStreetMap katmanına geçildi'));
-    fallback.on('tileerror',()=>useFallback(fallback,2,'İkinci harita kaynağı yanıt vermedi; yedek OSM katmanına geçildi'));
+    primary.once('load',()=>{stationTileLoaded=true;if(stationTileTimer)clearTimeout(stationTileTimer);});
+    primary.on('tileerror',()=>useFallback(primary,1,'Standart harita yanıt vermedi · alternatif harita deneniyor'));
+    fallback.on('tileerror',()=>useFallback(fallback,2,'Alternatif harita yanıt vermedi · yedek harita deneniyor'));
     primary.addTo(stationMap);
-    stationMap.on('load',()=>stationMapStatus(stationRecords.length?stationRecords.length+' istasyon konumu gösteriliyor':'Marmara haritası hazır · istasyon metaverisi bekleniyor'));
+    stationTileTimer=setTimeout(()=>{if(!stationTileLoaded)useFallback(primary,1,'Harita karoları gecikti · alternatif harita deneniyor');},6500);
+    stationMap.on('load',()=>stationMapStatus(stationRecords.length?stationRecords.length+' istasyon konumu gösteriliyor':'Marmara haritası hazır · referans istasyon konumları gösteriliyor'));
     setTimeout(()=>stationMap&&stationMap.invalidateSize({animate:false}),100);
     setTimeout(()=>stationMap&&stationMap.invalidateSize({animate:false}),450);
     paintStationMap();
