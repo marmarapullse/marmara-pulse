@@ -216,10 +216,44 @@ async function pollAFAD() {
   }
   updateOverallStatus();
 }
-async function pollKandilli(){
- if(kandilliBusy)return;kandilliBusy=true;
- try{const params=new URLSearchParams({skip:'0',limit:'100'});const response=await fetch(KANDILLI+'?'+params,{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json','User-Agent':'MarmaraPulse/1.0 earthquake-monitor'}});if(!response.ok)throw new Error('Kandilli adaptörü HTTP '+response.status);const body=await response.json();if(body.status!==true||!Array.isArray(body.result))throw new Error('Kandilli adaptörü beklenen result dizisini döndürmedi');const parsed=normalizeMany(body.result,normalizeKandilli);if(body.result.length&&!parsed.records.length)throw new Error('Kandilli '+body.result.length+' kayıt gönderdi ancak hiçbiri çözümlenemedi');ingest(parsed.records,'kandilli');catalogPrimed.kandilli=true;sourceStatus.kandilli={ok:true,lastOk:Date.now(),error:null,skipped:parsed.skipped,records:parsed.records.length,received:body.result.length,provider:'Kandilli verisi · topluluk API aracısı'};}
- catch(error){sourceStatus.kandilli={...sourceStatus.kandilli,ok:false,error:error.message};console.error('[Kandilli katalog]',error.message);}finally{kandilliBusy=false;}updateOverallStatus();
+let kandilliLastErrorLogAt = 0;
+async function pollKandilli() {
+  if (kandilliBusy) return;
+  kandilliBusy = true;
+  try {
+    const params = new URLSearchParams({ skip: '0', limit: '100' });
+    const response = await fetch(KANDILLI + '?' + params, {
+      signal: AbortSignal.timeout(12000),
+      headers: { Accept: 'application/json', 'User-Agent': 'MarmaraPulse/1.0 earthquake-monitor' }
+    });
+    if (!response.ok) throw new Error('Kandilli adaptörü HTTP ' + response.status);
+    const body = await response.json();
+    if (body.status !== true || !Array.isArray(body.result)) throw new Error('Kandilli adaptörü beklenen result dizisini döndürmedi');
+    const parsed = normalizeMany(body.result, normalizeKandilli);
+    if (body.result.length && !parsed.records.length) {
+      throw new Error('Kandilli ' + body.result.length + ' kayıt gönderdi ancak hiçbiri çözümlenemedi. Örnek neden: ' + (parsed.errors[0] || 'bilinmeyen alan hatası'));
+    }
+    ingest(parsed.records, 'kandilli');
+    catalogPrimed.kandilli = true;
+    sourceStatus.kandilli = {
+      ok: true, lastOk: Date.now(), error: null, skipped: parsed.skipped,
+      records: parsed.records.length, received: body.result.length,
+      provider: 'Kandilli verisi · topluluk API aracısı'
+    };
+    if (parsed.skipped && Date.now() - kandilliLastErrorLogAt > 60000) {
+      kandilliLastErrorLogAt = Date.now();
+      console.warn('[Kandilli katalog]', parsed.skipped + '/' + body.result.length + ' kayıt atlandı; örnek neden: ' + (parsed.errors[0] || 'bilinmeyen alan hatası'));
+    }
+  } catch (error) {
+    sourceStatus.kandilli = { ...sourceStatus.kandilli, ok: false, error: error.message };
+    if (Date.now() - kandilliLastErrorLogAt > 60000) {
+      kandilliLastErrorLogAt = Date.now();
+      console.error('[Kandilli katalog]', error.message);
+    }
+  } finally {
+    kandilliBusy = false;
+  }
+  updateOverallStatus();
 }
 
 async function pollEMSC() {
