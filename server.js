@@ -13,7 +13,7 @@ const { SeedLinkChannelSelector } = require('./seedlink-channel');
 const { isStaleWaveformError } = require('./seedlink-errors');
 const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
-const { QuakeStore, normalizeAFAD, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
+const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
 const zlib = require('zlib');
@@ -39,10 +39,13 @@ const archiveStationEngine = new StationEngine(); // delayed archive data is iso
 const externalStationEngine = new StationEngine(); // authenticated external ingest is isolated from SeedLink
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''; // Google Cloud Console OAuth Web Client ID
 const AFAD_POLL_MS = 10000;  // AFAD servisi 10 sn'den sık sorguda yeni kayıt sağlamaz.
+const KANDILLI_POLL_MS = 30000; // Kandilli topluluk adaptörünün 30 sn önbellek aralığı.
 const EMSC_POLL_MS = 30000;  // EMSC REST yedeği; asıl düşük gecikmeli kaynak EMSC WebSocket'tir
 const EMSC_WS_URL = process.env.EMSC_WS_URL || 'wss://www.seismicportal.eu/standing_order/websocket';
 const SEEDLINK_NETWORKS = ['KO', 'IJ', 'TL', 'TU', '6G_2013'];
 const AFAD = 'https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter';
+// Kandilli catalog adapter (third-party/community service; not an official Kandilli API).
+const KANDILLI = 'https://api.orhanaydogdu.com.tr/deprem/kandilli/live';
 const EMSC = 'https://www.seismicportal.eu/fdsnws/event/1/query';
 // Kandilli KOERI EIDA: arşiv dalga verisi (MiniSEED); sürekli canlı yayın değildir.
 const KOERI_BASE = 'https://eida.koeri.boun.edu.tr';
@@ -73,7 +76,7 @@ const TURKEY = { minLat: 35.5, maxLat: 42.5, minLon: 25.5, maxLon: 45.0 };
 const quakeStore = new QuakeStore(); // kaynaklar arası birleştirme, revizyon ve 24 saat budama
 const clients = new Set();
 let status = { ok: false, lastOk: null, error: 'Henüz bağlanılmadı', sources: { afad: { ok: false }, emsc: { ok: false } } };
-const sourceStatus = { afad: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, emsc: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' } };
+const sourceStatus = { afad: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, kandilli: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, emsc: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' } };
 
 
 // --- Sensör modu: şarjdaki cihazlardan gelen sarsıntı tetiklemeleri ---
@@ -159,9 +162,9 @@ const broadcast = (type, data) => {
   }
 };
 
-const catalogPrimed = { afad: false, emsc: false };
+const catalogPrimed = { afad: false, kandilli: false, emsc: false };
 const emscRealtime = { connected: false, connectedAt: null, lastMessageAt: null, messages: 0, error: null, reconnects: 0 };
-let afadBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
+let afadBusy = false, kandilliBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
 function ingest(records, source) {
   const now = Date.now();
   const { fresh, updated } = quakeStore.ingest(records, now);
@@ -174,12 +177,9 @@ function ingest(records, source) {
   for (const q of updated) broadcast('update', q);
 }
 function updateOverallStatus() {
-  const afad = sourceStatus.afad, emsc = sourceStatus.emsc;
-  const emscOk = emsc.ok || emscRealtime.connected;
-  const any = afad.ok || emscOk;
-  status = { ok: any, lastOk: Math.max(afad.lastOk || 0, emsc.lastOk || 0, emscRealtime.lastMessageAt || 0) || null,
-    error: any ? null : `AFAD: ${afad.error || 'kapalı'}; EMSC: ${emsc.error || 'kapalı'}`,
-    sources: { afad: { ...afad }, emsc: { ...emsc, ok: emscOk, realtime: emscRealtime.connected } } };
+  const afad=sourceStatus.afad,kandilli=sourceStatus.kandilli,emsc=sourceStatus.emsc;
+  const emscOk=emsc.ok||emscRealtime.connected,any=afad.ok||kandilli.ok||emscOk;
+  status={ok:any,lastOk:Math.max(afad.lastOk||0,kandilli.lastOk||0,emsc.lastOk||0,emscRealtime.lastMessageAt||0)||null,error:any?null:`AFAD: ${afad.error||'kapalı'}; Kandilli: ${kandilli.error||'kapalı'}; EMSC: ${emsc.error||'kapalı'}`,sources:{afad:{...afad},kandilli:{...kandilli},emsc:{...emsc,ok:emscOk,realtime:emscRealtime.connected}}};
   broadcast('status', status);
 }
 async function pollAFAD() {
@@ -216,6 +216,12 @@ async function pollAFAD() {
   }
   updateOverallStatus();
 }
+async function pollKandilli(){
+ if(kandilliBusy)return;kandilliBusy=true;
+ try{const params=new URLSearchParams({skip:'0',limit:'100'});const response=await fetch(KANDILLI+'?'+params,{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json','User-Agent':'MarmaraPulse/1.0 earthquake-monitor'}});if(!response.ok)throw new Error('Kandilli adaptörü HTTP '+response.status);const body=await response.json();if(body.status!==true||!Array.isArray(body.result))throw new Error('Kandilli adaptörü beklenen result dizisini döndürmedi');const parsed=normalizeMany(body.result,normalizeKandilli);if(body.result.length&&!parsed.records.length)throw new Error('Kandilli '+body.result.length+' kayıt gönderdi ancak hiçbiri çözümlenemedi');ingest(parsed.records,'kandilli');catalogPrimed.kandilli=true;sourceStatus.kandilli={ok:true,lastOk:Date.now(),error:null,skipped:parsed.skipped,records:parsed.records.length,received:body.result.length,provider:'Kandilli verisi · topluluk API aracısı'};}
+ catch(error){sourceStatus.kandilli={...sourceStatus.kandilli,ok:false,error:error.message};console.error('[Kandilli katalog]',error.message);}finally{kandilliBusy=false;}updateOverallStatus();
+}
+
 async function pollEMSC() {
   if (emscBusy) return; emscBusy = true;
   try {
@@ -738,7 +744,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.url === '/config' && req.method === 'GET') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
-  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Türkiye', bounds: TURKEY, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'Türkiye geneli olay kataloglarıdır; AFAD son 24 saatte en fazla 1000 kayıt döndürür. Olay kataloğu ham istasyon dalga biçimi değildir.' });
+  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Türkiye', bounds: TURKEY, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'AFAD resmî katalog; Kandilli katalog verisi topluluk API aracısı üzerinden; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' });
   if (req.url === '/auth/google' && req.method === 'POST') {
     let body = ''; req.on('data', c => { body += c; if (body.length > 12000) req.destroy(); });
     req.on('end', async () => {
@@ -1248,10 +1254,11 @@ process.on('uncaughtException', error => console.error('[uncaughtException]', er
 server.listen(PORT, () => console.log(`MARMARA PULSE: http://localhost:${PORT} · station WS /ws/stations`));
 try { getStatic('index.html'); getStatic('sw.js'); } catch (error) { console.warn('[static] ön yükleme yapılamadı:', error.message); }
 if (process.env.MARMARA_TEST_MODE !== '1') {
-  pollAFAD(); pollEMSC();
+  pollAFAD(); pollKandilli(); pollEMSC();
   startEmscRealtime();
   startSeedLinkBackground();
   setInterval(pollAFAD, AFAD_POLL_MS);
+  setInterval(pollKandilli, KANDILLI_POLL_MS);
   setInterval(pollEMSC, EMSC_POLL_MS);
   // Adlandırılmış kalp atışı: istemci EventSource yarı-açık bağlantıyı (mobil/proxy) tespit edebilsin.
   setInterval(() => broadcast('hb', { t: Date.now() }), 15000);
