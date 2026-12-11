@@ -129,7 +129,7 @@ test('feature center is reachable from desktop and mobile navigation and has hon
 test('feature filters use current catalog records and never present AI or store publication as active', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /function renderFeatureFilters\(\)/);
-  assert.match(html, /const list=quakes\.filter/);
+  assert.match(html, /const source=\[\.\.\.new Map/);
   assert.match(html, /Henüz App Store veya Google Play mağaza yayını iddia edilmemektedir/);
   assert.match(html, /Otomatik AI yorumlayıcı henüz bağlı değil/);
   assert.match(html, /mapLayers\.fault=true/);
