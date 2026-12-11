@@ -113,3 +113,24 @@ test('verified public warning notifications are deduplicated and silent at the o
   assert.match(handler, /handledVerifiedWarningIds\.has\(warningId\)/);
   assert.match(handler, /silent:true,renotify:false/);
 });
+
+test('feature center is reachable from desktop and mobile navigation and has honest source boundaries', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
+  assert.match(html, /id="v-kesfet"/);
+  assert.match(html, /const TABS = \['canli',[^;]*'kesfet'/);
+  assert.match(html, /data-go="kesfet"/);
+  assert.match(html, /featureApplyFilters/);
+  assert.match(html, /USGS kalitesinde,[^<]*ShakeMap[^<]*şu an bu uygulamaya bağlı değil/);
+  assert.match(html, /1999'dan itibaren/);
+  assert.match(css, /\.feature-list-grid/);
+});
+
+test('feature filters use current catalog records and never present AI or store publication as active', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /function renderFeatureFilters\(\)/);
+  assert.match(html, /const list=quakes\.filter/);
+  assert.match(html, /Henüz App Store veya Google Play mağaza yayını iddia edilmemektedir/);
+  assert.match(html, /Otomatik AI yorumlayıcı henüz bağlı değil/);
+  assert.match(html, /mapLayers\.fault=true/);
+});
