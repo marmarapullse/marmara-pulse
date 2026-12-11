@@ -38,9 +38,7 @@ const stationEngine = new StationEngine(); // SeedLink-only state used by early-
 const archiveStationEngine = new StationEngine(); // delayed archive data is isolated from live state
 const externalStationEngine = new StationEngine(); // authenticated external ingest is isolated from SeedLink
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''; // Google Cloud Console OAuth Web Client ID
-const AFAD_POLL_MS = 6000;   // AFAD katalog sorgusu (örtüşmesiz, küçük pencere; ilk sorgu hariç)
-const AFAD_FULL_REFRESH_MS = 30 * 60 * 1000; // revizyonları yakalamak için periyodik 24 saatlik tam sorgu
-const AFAD_INCREMENTAL_MS = 90 * 60 * 1000;
+const AFAD_POLL_MS = 10000;  // AFAD servisi 10 sn'den sık sorguda yeni kayıt sağlamaz.
 const EMSC_POLL_MS = 30000;  // EMSC REST yedeği; asıl düşük gecikmeli kaynak EMSC WebSocket'tir
 const EMSC_WS_URL = process.env.EMSC_WS_URL || 'wss://www.seismicportal.eu/standing_order/websocket';
 const SEEDLINK_NETWORKS = ['KO', 'IJ', 'TL', 'TU', '6G_2013'];
@@ -163,7 +161,7 @@ const broadcast = (type, data) => {
 
 const catalogPrimed = { afad: false, emsc: false };
 const emscRealtime = { connected: false, connectedAt: null, lastMessageAt: null, messages: 0, error: null, reconnects: 0 };
-let afadBusy = false, afadLastFullAt = 0, emscBusy = false;
+let afadBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
 function ingest(records, source) {
   const now = Date.now();
   const { fresh, updated } = quakeStore.ingest(records, now);
@@ -185,24 +183,37 @@ function updateOverallStatus() {
   broadcast('status', status);
 }
 async function pollAFAD() {
-  if (afadBusy) return; afadBusy = true;
+  if (afadBusy) return;
+  afadBusy = true;
   try {
-    const now = new Date();
-    const full = !catalogPrimed.afad || Date.now() - afadLastFullAt > AFAD_FULL_REFRESH_MS;
-    const params = new URLSearchParams({ start: fmt(new Date(now - (full ? 24 * 3600e3 : AFAD_INCREMENTAL_MS))), end: fmt(new Date(+now + 3600e3)), orderby: 'timedesc', limit: '1000' });
-    const r = await fetch(`${AFAD}?${params}`, { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } });
+    // AFAD'ın güncel sözleşmesi son 1000 olayı varsayılan olarak yeniden eskiye verir.
+    // start/end filtreleri, sunucunun uyku sonrası yeniden açıldığı anlarda veya API
+    // sözleşmesi değiştiğinde gereksiz boş/eksik pencere riskini artırmasın diye kullanılmaz.
+    const params = new URLSearchParams({ limit: '1000', orderby: 'timedesc', format: 'json' });
+    const r = await fetch(`${AFAD}?${params}`, {
+      signal: AbortSignal.timeout(12000),
+      headers: { Accept: 'application/json' }
+    });
     if (!r.ok) throw new Error('AFAD HTTP ' + r.status);
     const body = await r.json();
-    if (!Array.isArray(body)) throw new Error('AFAD yanıt biçimi beklenmiyor');
-    // Tek bozuk satır tüm sorguyu çöpe atmasın.
+    if (!Array.isArray(body)) throw new Error('AFAD yanıtı dizi biçiminde değil');
     const { records, skipped } = normalizeMany(body, normalizeAFAD);
-    if (body.length && !records.length) throw new Error('AFAD kayıtlarının hiçbiri çözümlenemedi');
+    if (body.length && !records.length) throw new Error(`AFAD ${body.length} kayıt gönderdi ancak hiçbiri çözümlenemedi`);
     ingest(records, 'afad');
-    if (full) afadLastFullAt = Date.now();
     catalogPrimed.afad = true;
-    sourceStatus.afad = { ok: true, lastOk: Date.now(), error: null, skipped, records: records.length };
-  } catch (err) { sourceStatus.afad = { ...sourceStatus.afad, ok: false, error: err.message }; }
-  finally { afadBusy = false; }
+    sourceStatus.afad = {
+      ok: true, lastOk: Date.now(), error: null,
+      skipped, records: records.length, received: body.length
+    };
+  } catch (err) {
+    sourceStatus.afad = { ...sourceStatus.afad, ok: false, error: err.message };
+    if (Date.now() - afadLastErrorLogAt > 60000) {
+      afadLastErrorLogAt = Date.now();
+      console.error('[AFAD katalog]', err.message);
+    }
+  } finally {
+    afadBusy = false;
+  }
   updateOverallStatus();
 }
 async function pollEMSC() {
