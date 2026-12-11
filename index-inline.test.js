@@ -142,3 +142,13 @@ test('historical date filters include USGS history records and feature controls 
   assert.match(html, /toast\('Şematik fay katmanı açıldı'\)/);
   assert.match(html, /renderFeatureHistory\(\)/);
 });
+
+test('live home map has a non-interactive ambient radar animation independent of earthquake events', () => {
+ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'interface.css'),'utf8');
+ assert.match(html, /class="map-radar-overlay"/);
+ assert.match(css, /@keyframes mapRadarSweep/);
+ assert.match(css, /pointer-events:none/);
+ assert.match(css, /prefers-reduced-motion:reduce/);
+ assert.match(css, /mapRadarPing/);
+});
