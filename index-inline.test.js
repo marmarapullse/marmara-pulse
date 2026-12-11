@@ -42,3 +42,29 @@ test('service worker cache key is versioned and CSS query strings share an offli
   assert.match(sw, /cache\.put\(cacheKey,response\.clone\(\)\)/);
   assert.match(sw, /cache\.match\(cacheKey\)/);
 });
+
+
+test('experimental phone-sensor clusters never trigger the audible/system quake notification path', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const warnHandler = html.match(/es\\.addEventListener\\('warn',[\\s\\S]*?\\n  es\\.onerror/);
+  assert.ok(warnHandler, 'experimental warning handler must exist');
+  assert.doesNotMatch(warnHandler[0], /notify\\(/, 'experimental sensor cluster must not call the audible notification function');
+  assert.match(warnHandler[0], /toast\\(/, 'experimental cluster should remain visible in-app');
+  const notify = html.match(/function notify\\(title, body\\) \\{[\\s\\S]*?\\n\\}/);
+  assert.ok(notify, 'nearby notification handler must exist');
+  assert.match(notify[0], /silent:\\s*true/, 'Android system notification must not play an OS ringtone');
+  assert.match(notify[0], /renotify:\\s*false/, 'repeated notifications must not re-alert');
+  const newQuake = html.match(/function handleNewQuake\\(q\\) \\{[\\s\\S]*?\\n\\}/);
+  assert.ok(newQuake);
+  assert.match(newQuake[0], /nearAlerted/);
+  assert.match(newQuake[0], /if \\(!nearAlerted\\) beep\\(\\)/, 'one event must not beep twice');
+});
+
+test('live earthquake list starts with nationwide scope and mobile tabs remain touch-scrollable', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
+  assert.match(html, /let quakes = \\[\\], scope = 'all'/);
+  assert.match(html, /<button id="t-all" class="on">Türkiye<\\/button>/);
+  assert.match(css, /#tabbar\\{[^}]*overflow-x:auto[^}]*touch-action:pan-x/s);
+  assert.match(css, /#tabbar button\\{flex:0 0 72px/);
+});
