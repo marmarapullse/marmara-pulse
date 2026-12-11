@@ -176,6 +176,13 @@ function ingest(records, source) {
   }
   for (const q of updated) broadcast('update', q);
 }
+const catalogLogAt = new Map();
+function logCatalogPoll(source, accepted, received, skipped = 0) {
+  const now = Date.now(), last = catalogLogAt.get(source) || 0;
+  if (now - last < 60000) return;
+  catalogLogAt.set(source, now);
+  console.info(`[Katalog ${source}] received=${received} normalized=${accepted} skipped=${skipped} pool=${quakeStore.values().length}`);
+}
 function updateOverallStatus() {
   const afad=sourceStatus.afad,kandilli=sourceStatus.kandilli,emsc=sourceStatus.emsc;
   const emscOk=emsc.ok||emscRealtime.connected,any=afad.ok||kandilli.ok||emscOk;
@@ -200,6 +207,7 @@ async function pollAFAD() {
     const { records, skipped } = normalizeMany(body, normalizeAFAD);
     if (body.length && !records.length) throw new Error(`AFAD ${body.length} kayıt gönderdi ancak hiçbiri çözümlenemedi`);
     ingest(records, 'afad');
+    logCatalogPoll('AFAD', records.length, body.length, skipped);
     catalogPrimed.afad = true;
     sourceStatus.afad = {
       ok: true, lastOk: Date.now(), error: null,
@@ -234,6 +242,7 @@ async function pollKandilli() {
       throw new Error('Kandilli ' + body.result.length + ' kayıt gönderdi ancak hiçbiri çözümlenemedi. Örnek neden: ' + (parsed.errors[0] || 'bilinmeyen alan hatası'));
     }
     ingest(parsed.records, 'kandilli');
+    logCatalogPoll('Kandilli', parsed.records.length, body.result.length, parsed.skipped);
     catalogPrimed.kandilli = true;
     sourceStatus.kandilli = {
       ok: true, lastOk: Date.now(), error: null, skipped: parsed.skipped,
@@ -268,6 +277,7 @@ async function pollEMSC() {
     if (!Array.isArray(body.features)) throw new Error('EMSC yanıt biçimi beklenmiyor');
     const { records, skipped } = normalizeMany(body.features, normalizeEMSC);
     ingest(records, 'emsc');
+    logCatalogPoll('EMSC', records.length, body.features.length, skipped);
     catalogPrimed.emsc = true;
     sourceStatus.emsc = { ok: true, lastOk: Date.now(), error: null, skipped, records: records.length };
   } catch (err) { sourceStatus.emsc = { ...sourceStatus.emsc, ok: false, error: err.message }; }
