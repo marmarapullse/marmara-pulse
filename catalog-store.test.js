@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeAFAD, normalizeEMSC, normalizeEMSCRealtime, normalizeMany, QuakeStore } = require('./catalog-store');
+const { normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany, QuakeStore } = require('./catalog-store');
 
 const TEST_NOW = Date.parse('2026-12-07T11:00:00Z');
 const afadRow = (over = {}) => ({ eventID: '111', date: '2026-12-07T10:00:00', latitude: '40.80', longitude: '29.00', depth: '8.5', magnitude: '4.1', location: 'Marmara Denizi', province: 'İstanbul', ...over });
@@ -78,4 +78,41 @@ test('two distinct events from the same source close in time and space are NOT m
   const emsc = store.ingest([normalizeEMSC(emscFeature({ mag: 3.1 }))], TEST_NOW);
   assert.equal(emsc.fresh.length, 0);
   assert.equal(store.values().length, 2);
+});
+
+
+test('Kandilli documented live payload normalises date, GeoJSON coordinates and source identity', () => {
+  const row = {
+    earthquake_id: '9YpwFOUfikFUq', provider: 'kandilli',
+    title: 'CULHALAR-SIMAV (KUTAHYA)', date: '2026.12.11 06:08:39',
+    mag: 0.8, depth: 16,
+    geojson: { type: 'Point', coordinates: [29.0, 40.8] }
+  };
+  const q = normalizeKandilli(row);
+  assert.equal(q.id, 'KANDILLI:9YpwFOUfikFUq');
+  assert.equal(q.time, '2026-12-11T03:08:39.000Z');
+  assert.equal(q.lat, 40.8);
+  assert.equal(q.lon, 29);
+  assert.equal(q.mag, 0.8);
+  assert.equal(q.depth, 16);
+  assert.equal(q.source, 'KANDILLI');
+});
+
+test('Kandilli normaliser accepts ISO timestamps, direct coordinates and numeric aliases', () => {
+  const q = normalizeKandilli({
+    id: 'k-2', date_time: '2026-12-11T03:08:39Z',
+    latitude: '40.9', longitude: '29.1', depth_km: '-7.5', magnitude: '2.4'
+  });
+  assert.equal(q.time, '2026-12-11T03:08:39.000Z');
+  assert.equal(q.lat, 40.9);
+  assert.equal(q.lon, 29.1);
+  assert.equal(q.depth, 7.5);
+  assert.equal(q.mag, 2.4);
+});
+
+test('catalog normalisation reports sample causes when source rows are skipped', () => {
+  const result = normalizeMany([{ date: 'bad', mag: 'x' }], normalizeKandilli);
+  assert.equal(result.records.length, 0);
+  assert.equal(result.skipped, 1);
+  assert.match(result.errors[0], /tarih|koordinat|büyüklük|derinlik/i);
 });
