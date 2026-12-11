@@ -13,7 +13,7 @@
 <title>Marmara Pulse · Sismik İzleme Merkezi</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="/interface.css?v=3">
+<link rel="stylesheet" href="/interface.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -3258,7 +3258,7 @@ function init() {
   if (Z.site) { renderLoc(); }
   renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
   const hs = location.hash.slice(1); go(TABS.includes(hs) ? hs : 'canli', true);
-  if (!store.get('mp_onboarded') && !session) showWelcome();
+  // İlk açılışta tam ekran karşılama penceresi gösterilmez; ana arayüz doğrudan kullanılabilir.
   matchMedia('(prefers-reduced-motion:reduce)');
 }
 try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div class="callout bad" style="margin:16px">Başlatma hatası: ' + esc(e.message) + '</div>'); }
