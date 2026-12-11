@@ -134,3 +134,11 @@ test('feature filters use current catalog records and never present AI or store 
   assert.match(html, /Otomatik AI yorumlayıcı henüz bağlı değil/);
   assert.match(html, /mapLayers\.fault=true/);
 });
+
+test('historical date filters include USGS history records and feature controls use app toast feedback', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /featureDatePreset/);
+  assert.match(html, /const source=\[\.\.\.new Map\(\[\.\.\.hist,\.\.\.quakes\]/);
+  assert.match(html, /toast\('Şematik fay katmanı açıldı'\)/);
+  assert.match(html, /renderFeatureHistory\(\)/);
+});
