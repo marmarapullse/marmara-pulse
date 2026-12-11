@@ -75,3 +75,41 @@ test('live earthquake list starts with nationwide scope and mobile tabs remain t
   assert.ok(css.includes('touch-action:pan-x'));
   assert.ok(css.includes('#tabbar button{flex:0 0 72px'));
 });
+
+
+test('reconnecting catalog snapshots never replay animations or notifications', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const start = html.indexOf("es.addEventListener('snapshot'");
+  const end = html.indexOf("es.addEventListener('station_waveform'", start);
+  const snapshot = html.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(snapshot, /notifiedQuakeIds\.add\(q\.id\)/);
+  assert.doesNotMatch(snapshot, /handleNewQuake|ripple\(|focusLiveQuake|notify\(/);
+  const updateStart = html.indexOf("es.addEventListener('update'");
+  const updateEnd = html.indexOf("es.addEventListener('status'", updateStart);
+  const update = html.slice(updateStart, updateEnd);
+  assert.doesNotMatch(update, /handleNewQuake|checkNear\(/);
+});
+
+test('stale quake events cannot start live animations or alerts and station stream starts only on its tab', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const handlerStart = html.indexOf('function handleNewQuake(q)');
+  const handlerEnd = html.indexOf('function scheduleStreamReconnect', handlerStart);
+  const handler = html.slice(handlerStart, handlerEnd);
+  assert.match(handler, /eventAge > 10\*60\*1000/);
+  const initStart = html.indexOf('function init()');
+  const initEnd = html.indexOf('/* ---------- Başlat ---------- */', initStart);
+  const init = html.slice(initStart, initEnd);
+  assert.doesNotMatch(init, /initStationModule\(\)/);
+  assert.match(html, /if \(tab === 'istasyon'\) \{ initStationModule\(\)/);
+});
+
+test('verified public warning notifications are deduplicated and silent at the operating-system level', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /const handledVerifiedWarningIds = new Set\(\)/);
+  const start = html.indexOf('function handleVerifiedPublicWarning(msg)');
+  const end = html.indexOf('let bannerTimer', start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /handledVerifiedWarningIds\.has\(warningId\)/);
+  assert.match(handler, /silent:true,renotify:false/);
+});
