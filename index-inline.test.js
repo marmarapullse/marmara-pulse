@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v3/);
+  assert.match(sw, /marmara-pulse-shell-v4/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
   assert.match(sw, /cache\.put\(cacheKey,response\.clone\(\)\)/);
   assert.match(sw, /cache\.match\(cacheKey\)/);
