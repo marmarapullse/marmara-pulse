@@ -109,7 +109,7 @@
       <div class="mapui br"><button class="mfab" id="mapHome" aria-label="Marmara'ya dön"><svg><use href="#i-target"/></svg></button></div>
     </div>
     <div class="panel">
-      <div class="ph"><span>Canlı akış</span><span class="tabs"><button id="t-mar" class="on">Marmara</button><button id="t-all">Türkiye</button></span></div>
+      <div class="ph"><span>Canlı akış</span><span class="tabs"><button id="t-mar">Marmara</button><button id="t-all" class="on">Türkiye</button></span></div>
       <div id="list"></div>
     </div>
   </div>
@@ -822,7 +822,7 @@ function segLen(sg) { let s = 0; for (let i = 1; i < sg.ll.length; i++) s += kmD
    3) CANLI AKIŞ (AFAD) — sunucudan SSE
    ===================================================================== */
 const MARMARA = { s: 39.9, n: 41.6, w: 26.0, e: 30.7 };
-let quakes = [], scope = 'mar', lastOk = null, audioCtx = null;
+let quakes = [], scope = 'all', lastOk = null, audioCtx = null;
 const inMar = q => q.lat >= MARMARA.s && q.lat <= MARMARA.n && q.lon >= MARMARA.w && q.lon <= MARMARA.e;
 const color = m => m >= 5 ? '#ef4444' : m >= 4 ? '#f59e0b' : m >= 3 ? '#fde047' : '#10b981';
 
@@ -830,7 +830,7 @@ let map = null, layer = null, faultLayer = null, distLayer = null, markers = {},
 const mapLayers = { eq: true, fault: false, soil: false };
 function initLiveMap() {
   if (!HAS_L) { $('map').innerHTML = '<div class="empty">Harita kitaplığı yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div>'; return; }
-  map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false }).setView([40.7, 28.6], 8);
+  map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false }).setView([39, 35], 6);
   mapBase = makeBase(map, $('mapChips'));
   layer = L.layerGroup().addTo(map); faultLayer = L.layerGroup(); distLayer = L.layerGroup();
   drawFaults(faultLayer);
@@ -1007,12 +1007,14 @@ function nearStatus() {
 }
 function notify(title, body) {
   beep(); flash(); const a = $('alert'); a.textContent = title + ' — ' + body; a.style.display = 'block'; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => a.style.display = 'none', 20000);
+  // Android sistem bildirimi kendi zilini çalmasın; ses yalnızca uygulamadaki açık ses tercihinden gelsin.
   if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker)
-    navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, tag: 'quake', renotify: true, ...(mpAlertPrefs.vibrationEnabled?{vibrate:[140,90,140]}:{}) })).catch(() => { });
+    navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, tag: 'marmara-pulse-nearby', silent: true, renotify: false, ...(mpAlertPrefs.vibrationEnabled?{vibrate:[140,90,140]}:{}) })).catch(() => { });
 }
 function checkNear(q) {
-  if (!home) return; const d = kmD(q.lat, q.lon, home.lat, home.lon);
-  if (q.mag >= prefs.mag && d <= prefs.dist) notify('Yakınında deprem: M ' + q.mag.toFixed(1), q.place + ' · konumuna ' + Math.round(d) + ' km');
+  if (!home) return false; const d = kmD(q.lat, q.lon, home.lat, home.lon);
+  if (q.mag >= prefs.mag && d <= prefs.dist) { notify('Yakınında deprem: M ' + q.mag.toFixed(1), q.place + ' · konumuna ' + Math.round(d) + ' km'); return true; }
+  return false;
 }
 $('p-mag').value = String(prefs.mag); $('p-dist').value = String(prefs.dist);
 $('p-mag').onchange = e => { prefs.mag = +e.target.value; save(); };
@@ -1129,10 +1131,10 @@ function handleNewQuake(q) {
   if (!q || notifiedQuakeIds.has(q.id)) return;
   notifiedQuakeIds.add(q.id);
   if (notifiedQuakeIds.size > 3000) notifiedQuakeIds.delete(notifiedQuakeIds.values().next().value);
-  checkNear(q); ripple(q); focusLiveQuake(q);
+  const nearAlerted = checkNear(q); ripple(q); focusLiveQuake(q);
   const lat = Number.isFinite(q.latencySec) ? ` (sunucu ${q.latencySec} sn gecikmeyle yakaladı)` : '';
   logMessage('YENİ DEPREM: M ' + q.mag.toFixed(1) + ' ' + q.place + lat);
-  if (q.mag >= 4 && (scope === 'all' || inMar(q))) { banner(q); beep(); }
+  if (q.mag >= 4 && (scope === 'all' || inMar(q))) { banner(q); if (!nearAlerted) beep(); }
 }
 function scheduleStreamReconnect(reason) {
   if (streamTimer) return;
@@ -1191,7 +1193,7 @@ function startStream() {
     streamStatusOk = s.ok;
   });
   es.addEventListener('sensor', e => { touch(); const x = JSON.parse(e.data); $('sstat').textContent = 'Sensör tetiklemesi: ' + x.devices + ' cihaz (uyarı için ' + x.need + ' gerekli).'; });
-  es.addEventListener('warn', e => { touch(); const w = JSON.parse(e.data); notify('DENEYSEL: sarsıntı algılandı', w.devices + ' cihaz aynı anda tetiklendi. Resmî uyarı değildir, AFAD\'ı kontrol et.'); });
+  es.addEventListener('warn', e => { touch(); const w = JSON.parse(e.data); const message = 'Deneysel sensör kümesi: ' + w.devices + ' cihaz. Bu doğrulanmış deprem veya resmî uyarı değildir.'; $('sstat').textContent = message; logMessage(message); toast(message); });
   es.onerror = () => {
     $('badge').classList.add('off'); $('bt').textContent = 'Bağlantı koptu, yeniden bağlanıyor';
     // CLOSED: tarayıcı vazgeçti (HTTP hatası/sunucu yeniden başlıyor) → kendimiz yeniden bağlan. CONNECTING: tarayıcı kendisi dener.
