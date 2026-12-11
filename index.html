@@ -462,7 +462,7 @@
     <div class="feature-grid">
       <article class="feature-card"><span class="feature-icon">◉</span><h3>Depremleri canlı izle</h3><p>AFAD, Kandilli ve EMSC katalog kayıtlarını aynı akışta görüntüleyin; yeni olaylarda haritanın odağı ve olay dalgası güncellenir.</p><button class="btn ghost" data-feature-go="canli">Canlı haritaya git →</button></article>
       <article class="feature-card"><span class="feature-icon">⌁</span><h3>İstasyon dalga akışı</h3><p>Gerçek istasyon paketlerini, istasyon envanterini ve araştırma tetik adaylarını birbirinden ayrı takip edin.</p><button class="btn ghost" data-feature-go="istasyon">İstasyon ağı →</button></article>
-      <article class="feature-card"><span class="feature-icon">▦</span><h3>Özet İstatistikler</h3><p>Mevcut katalog havuzundaki olay sayısı, en büyük büyüklük ve büyüklük aralıklarının dağılımı.</p><a href="#feature-summary" class="feature-anchor">İstatistik tablosu ↓</a></article>
+      <article class="feature-card"><span class="feature-icon">▦</span><h3>Özet İstatistikler</h3><p>Mevcut katalog havuzundaki olay sayısı, en büyük büyüklük ve büyüklük aralıklarının dağılımı.</p><a href="#featureSummary" class="feature-anchor">İstatistik tablosu ↓</a></article>
     </div>
     <div id="featureSummary" class="feature-summary" aria-live="polite"></div>
   </section>
@@ -501,6 +501,7 @@
   <section class="panel feature-section" id="feature-date-filter">
     <div class="ph"><span>Tarih Seçimi ve Gelişmiş Filtreleme</span><small class="mut">Katalog ve tarihsel kayıtlar</small></div>
     <div class="feature-filter-grid">
+      <label>Hızlı tarih<input id="featureDatePreset" type="button" value="14.05.2026"></label>
       <label>Başlangıç tarihi<input id="featureFrom" type="date"></label>
       <label>Bitiş tarihi<input id="featureTo" type="date"></label>
       <label>En az büyüklük<select id="featureMinMag"><option value="0">Tümü</option><option value="2.5">M2.5+</option><option value="3">M3+</option><option value="4">M4+</option><option value="5">M5+</option></select></label>
@@ -1192,7 +1193,7 @@ $('b-sim').onclick = async () => { const ok = await sendTrigger(); if (ok) $('ss
 /* Anadolu sekansları */
 let hist = [], hmin = 6, histMarker = null;
 async function loadHist() {
-  try { const r = await fetch('/history'); if (!r.ok) throw 0; hist = await r.json(); renderHist(); logMessage('Anadolu sekansları yüklendi: ' + hist.length + ' deprem'); }
+  try { const r = await fetch('/history'); if (!r.ok) throw 0; hist = await r.json(); renderHist(); if($('featureAftershockList'))renderFeatureHistory(); if($('featureFilterRows'))renderFeatureFilters(); logMessage('Anadolu sekansları yüklendi: ' + hist.length + ' deprem'); }
   catch { $('hbody').innerHTML = '<div class="empty">Geçmiş veriler alınamadı. Birkaç dakika sonra sayfayı yenile.</div>'; }
 }
 function renderHist() {
@@ -3356,7 +3357,8 @@ function renderFeatureFilters(){
  const to=$('featureTo')?.value?Date.parse($('featureTo').value+'T23:59:59.999'): Infinity;
  const mag=+$('featureMinMag')?.value||0,depth=+$('featureMaxDepth')?.value||Infinity;
  const place=($('featurePlace')?.value||'').trim().toLocaleLowerCase('tr-TR');
- const list=quakes.filter(q=>{const t=Date.parse(q.time);return Number.isFinite(t)&&t>=from&&t<=to&&q.mag>=mag&&q.depth<=depth&&(!place||(q.place||'').toLocaleLowerCase('tr-TR').includes(place));}).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,100);
+ const source=[...new Map([...hist,...quakes].map(q=>[String(q.id),q])).values()];
+ const list=source.filter(q=>{const t=Date.parse(q.time);return Number.isFinite(t)&&t>=from&&t<=to&&q.mag>=mag&&q.depth<=depth&&(!place||(q.place||'').toLocaleLowerCase('tr-TR').includes(place));}).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,100);
  $('featureFilterCount').textContent=list.length+' kayıt gösteriliyor · en fazla 100 satır';
  body.innerHTML=list.length?list.map(q=>'<tr><td>'+new Date(q.time).toLocaleString('tr-TR')+'</td><td>'+esc(q.place)+'</td><td>'+Number(q.depth).toFixed(1)+' km</td><td><b>M '+Number(q.mag).toFixed(1)+'</b></td></tr>').join(''):'<tr><td colspan="4">Bu filtrelerde mevcut katalog kaydı bulunamadı.</td></tr>';
 }
@@ -3367,10 +3369,11 @@ function renderFeatureHistory(){
  stats.innerHTML='<div><small>USGS tarihsel sorgusu</small><b>'+rows.length+' olay</b></div><div><small>Artçı özeti bulunan</small><b>'+withAfter.length+' ana şok</b></div><div><small>Kapsam başlangıcı</small><b>'+(rows.length?Math.min(...rows.map(e=>new Date(e.time).getUTCFullYear())):'—')+'</b></div>';
  list.innerHTML=rows.length?rows.slice(0,12).map(e=>'<div class="feature-event-row"><div><b>'+new Date(e.time).toLocaleDateString('tr-TR')+' · M '+Number(e.mag).toFixed(1)+'</b><small>'+esc(e.place||'Konum bilgisi yok')+'</small></div><div class="feature-event-count">'+(Number.isFinite(+e.after)?'<b>'+Number(e.after).toLocaleString('tr-TR')+'</b><small>30 günde M4+ artçı</small>:'<small>Artçı sayısı yok</small>')+'</div></div>').join(''):'<div class="empty small">USGS tarihsel kayıtları henüz yüklenmedi.</div>';
 }
+$('featureDatePreset')?.addEventListener('click',()=>{$('featureFrom').value='2026-05-14';$('featureTo').value='2026-05-14';renderFeatureFilters();});
 $('featureApplyFilters')?.addEventListener('click',renderFeatureFilters);
 $('featureResetFilters')?.addEventListener('click',()=>{['featureFrom','featureTo','featurePlace'].forEach(id=>{if($(id))$(id).value='';});$('featureMinMag').value='0';$('featureMaxDepth').value='999';renderFeatureFilters();});
-$('featureShowFaults')?.addEventListener('click',()=>{go('canli');mapLayers.fault=true;applyLayers();$('toast').textContent='Şematik fay katmanı açıldı';});
-$('featureShowSoil')?.addEventListener('click',()=>{go('canli');mapLayers.soil=true;applyLayers();$('toast').textContent='Ön sınıflandırma zemin noktaları açıldı';});
+$('featureShowFaults')?.addEventListener('click',()=>{go('canli');mapLayers.fault=true;applyLayers();toast('Şematik fay katmanı açıldı');});
+$('featureShowSoil')?.addEventListener('click',()=>{go('canli');mapLayers.soil=true;applyLayers();toast('Ön sınıflandırma zemin noktaları açıldı');});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-feature-go]');if(b)go(b.dataset.featureGo);});
 function featureShareUrl(){return location.origin+location.pathname+'#kesfet';}
 $('featureShareTelegram')?.addEventListener('click',()=>window.open('https://t.me/share/url?url='+encodeURIComponent(featureShareUrl())+'&text='+encodeURIComponent('Marmara Pulse deprem izleme merkezi'),'_blank','noopener'));
