@@ -979,14 +979,19 @@ function isVerifiedPublicWarning(msg){
   const ids=Array.isArray(msg?.stationIds)?[...new Set(msg.stationIds.map(x=>String(x||'').trim()).filter(Boolean))]:[];
   return msg?.type==='warning'&&msg.validated===true&&msg.publicWarningAuthorized===true&&msg.pPhaseDetected===true&&msg.eventLocationVerified===true&&!!msg.source&&!!msg.algorithmVersion&&!!msg.eventId&&ids.length>=4&&Number.isFinite(Number(msg.lat))&&Number.isFinite(Number(msg.lon))&&Number(msg.lat)>=35&&Number(msg.lat)<=43&&Number(msg.lon)>=24&&Number(msg.lon)<=46;
 }
+const handledVerifiedWarningIds = new Set();
 function handleVerifiedPublicWarning(msg){
+  const warningId=String(msg?.eventId||'');
+  if(!warningId||handledVerifiedWarningIds.has(warningId))return;
+  handledVerifiedWarningIds.add(warningId);
+  if(handledVerifiedWarningIds.size>500)handledVerifiedWarningIds.delete(handledVerifiedWarningIds.values().next().value);
   const soundPlayed=playVerifiedSiren(false);
   if(mpAlertPrefs.vibrationEnabled&&navigator.vibrate)navigator.vibrate([220,100,220,100,420]);
   flash();
   const title='MARMARA PULSE · DOĞRULANMIŞ UYARI';
   const body=`${msg.stationIds.length} istasyon · ${msg.source} · ${msg.eventId}`;
   const a=$('alert');a.textContent=title+' — '+body;a.style.display='block';
-  if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'marmara-pulse-verified-warning',renotify:true})).catch(()=>{});
+  if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'marmara-pulse-verified-warning',silent:true,renotify:false})).catch(()=>{});
   stationLog(`DOĞRULANMIŞ UYARI PAKETİ: ${body}. Yerel siren ${soundPlayed?'başlatıldı':'kullanıcı izni/etkin ses yok'}.`);
 }
 let bannerTimer = 0;
@@ -1128,8 +1133,11 @@ document.querySelectorAll('#hist .tabs button').forEach(b => b.onclick = () => {
 let streamStatusOk = null, streamES = null, streamRetry = 0, streamTimer = 0, streamLastEvent = 0, streamPrimed = false;
 const notifiedQuakeIds = new Set();
 function handleNewQuake(q) {
-  if (!q || notifiedQuakeIds.has(q.id)) return;
+  if (!q || !q.id || notifiedQuakeIds.has(q.id)) return;
   notifiedQuakeIds.add(q.id);
+  // Gecikmeli katalog/backfill kayıtları yeni olaymış gibi animasyon veya bildirim üretmez.
+  const eventAt=Date.parse(q.time),eventAge=Date.now()-eventAt;
+  if(!Number.isFinite(eventAt)||eventAge < -120000 || eventAge > 10*60*1000) return;
   if (notifiedQuakeIds.size > 3000) notifiedQuakeIds.delete(notifiedQuakeIds.values().next().value);
   const nearAlerted = checkNear(q); ripple(q); focusLiveQuake(q);
   const lat = Number.isFinite(q.latencySec) ? ` (sunucu ${q.latencySec} sn gecikmeyle yakaladı)` : '';
@@ -1154,12 +1162,10 @@ function startStream() {
   es.addEventListener('snapshot', e => {
     touch();
     const incoming = JSON.parse(e.data);
-    // İlk yüklemede sessiz; yeniden bağlanmada kopukluk sırasında olan (son 15 dk) yeni depremler için uyarı üret.
-    for (const q of incoming) {
-      if (!streamPrimed || notifiedQuakeIds.has(q.id) || Date.now() - Date.parse(q.time) > 15 * 60e3) notifiedQuakeIds.add(q.id);
-    }
+    // Snapshot yalnızca veri senkronizasyonudur. İlk açılışta veya yeniden bağlantıda
+    // geçmiş kayıtlar tekrar animasyon/bildirim üretmemelidir.
+    for (const q of incoming) if(q?.id) notifiedQuakeIds.add(q.id);
     quakes = incoming; render(); setScope(scope);
-    if (streamPrimed) for (const q of incoming.slice().reverse()) handleNewQuake(q);
     streamPrimed = true;
     logMessage('Deprem veri havuzu yüklendi: ' + quakes.length + ' kayıt');
   });
@@ -1179,10 +1185,10 @@ function startStream() {
   });
   es.addEventListener('update', e => {
     touch(); const u = JSON.parse(e.data), at = quakes.findIndex(x => x.id === u.id);
-    if (at < 0) { quakes.unshift(u); render(u.id); handleNewQuake(u); return; }
+    if (at < 0) { quakes.unshift(u); render(); return; }
     const old = quakes[at]; quakes[at] = u; render();
     if (Math.abs(u.mag - old.mag) >= 0.1) logMessage(`REVİZE: ${u.place} M ${old.mag.toFixed(1)} → M ${u.mag.toFixed(1)} (${u.source})`);
-    if (old.mag < prefs.mag && u.mag >= prefs.mag) checkNear(u);
+    // Katalog revizyonu yeni deprem değildir; ikinci kez alarm/animasyon oluşturmaz.
   });
   es.addEventListener('status', e => {
     touch(); const s = JSON.parse(e.data); lastOk = s.lastOk;
@@ -3255,7 +3261,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TAB
 
 /* ---------- Başlat ---------- */
 function init() {
-  renderAvatar(); initLiveMap(); initSequencePlayer(); initStationModule(); initResearchModules(); loadHist(); startStream(); bindZemin(); loadDraft(); syncInputs();
+  renderAvatar(); initLiveMap(); initSequencePlayer(); initResearchModules(); loadHist(); startStream(); bindZemin(); loadDraft(); syncInputs();
   if (!Z.layers.length) { Z.layers = P[0].l.map(x => x.slice()); }
   if (Z.site) { renderLoc(); }
   renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
