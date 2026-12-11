@@ -27,14 +27,42 @@ function emscDepth(p, c) {
   return Math.abs(Number(c[2]));
 }
 
-// Kandilli catalog via a community-maintained REST adapter. Dates without timezone are Turkey local time.
+// Kandilli catalog via a community-maintained REST adapter. Naive timestamps are Turkey local time.
 function normalizeKandilli(e) {
- const rawTime=e.date_time||e.date||e.time||e.created_at; let time;
- if(typeof rawTime==='number')time=new Date(rawTime<1e12?rawTime*1000:rawTime);
- else{const value=String(rawTime||'').trim();const isoLike=value.replace(/^(\d{4})\.(\d{2})\.(\d{2})/,'$1-$2-$3').replace(' ','T');time=new Date(/Z$|[+-]\d\d:\d\d$/.test(isoLike)?isoLike:isoLike+'+03:00');}
- const coords=e.geojson?.coordinates||e.geometry?.coordinates||[];const lat=Number(e.latitude??e.lat??coords[1]),lon=Number(e.longitude??e.lon??coords[0]);
- const q={id:'KANDILLI:'+String(e.earthquake_id||e.event_id||e.id||(rawTime+':'+lon+':'+lat)),sourceId:String(e.earthquake_id||e.event_id||e.id||''),source:'KANDILLI',sources:['KANDILLI'],time:safeIso(time),lat,lon,depth:Number(e.depth),mag:Number(e.mag??e.magnitude),place:String(e.title||e.location||e.description||'Kandilli katalog kaydı')};
- if(!Number.isFinite(q.lat)||!Number.isFinite(q.lon)||!Number.isFinite(q.mag)||!Number.isFinite(q.depth)||!Number.isFinite(time.getTime())||q.lat< -90||q.lat>90||q.lon< -180||q.lon>180)throw new Error('Kandilli kaydında geçersiz alan');return q;
+  if (!e || typeof e !== 'object' || Array.isArray(e)) throw new Error('Kandilli kaydı nesne biçiminde değil');
+  const rawTime = e.date_time ?? e.date ?? e.time ?? e.created_at ?? e.timestamp;
+  let time;
+  if (typeof rawTime === 'number' || (typeof rawTime === 'string' && /^\d{10,13}$/.test(rawTime.trim()))) {
+    const epoch = Number(rawTime);
+    time = new Date(epoch < 1e12 ? epoch * 1000 : epoch);
+  } else {
+    const value = String(rawTime ?? '').trim();
+    if (!value) throw new Error('Kandilli kaydında tarih alanı yok');
+    const isoLike = value.replace(/^(\d{4})\.(\d{2})\.(\d{2})/, '$1-$2-$3').replace(' ', 'T');
+    const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(isoLike);
+    time = new Date(hasZone ? isoLike : isoLike + '+03:00');
+  }
+  const coords = e.geojson?.coordinates || e.geometry?.coordinates || e.coordinates
+    || e.location_properties?.epiCenter?.coordinates || [];
+  // GeoJSON coordinates follow [longitude, latitude, depth] order.
+  const lat = Number(e.latitude ?? e.lat ?? coords[1]);
+  const lon = Number(e.longitude ?? e.lon ?? coords[0]);
+  const rawDepth = e.depth ?? e.depth_km ?? e.depthKm ?? coords[2];
+  const rawMag = e.mag ?? e.magnitude ?? e.mw ?? e.ml;
+  const sourceId = e.earthquake_id ?? e.event_id ?? e.id ?? e.source_id ?? '';
+  const epicenter = e.location_properties?.epiCenter?.name;
+  const city = e.location_properties?.closestCity?.name;
+  const q = {
+    id: 'KANDILLI:' + String(sourceId || (rawTime + ':' + lon + ':' + lat + ':' + rawMag)),
+    sourceId: String(sourceId), source: 'KANDILLI', sources: ['KANDILLI'],
+    time: safeIso(time), lat, lon, depth: Math.abs(Number(rawDepth)), mag: Number(rawMag),
+    place: String(e.title || e.location || e.description || epicenter || city || 'Kandilli katalog kaydı')
+  };
+  if (!Number.isFinite(time.getTime())) throw new Error('Kandilli kaydında tarih çözümlenemedi');
+  if (!Number.isFinite(q.lat) || !Number.isFinite(q.lon) || q.lat < -90 || q.lat > 90 || q.lon < -180 || q.lon > 180) throw new Error('Kandilli kaydında koordinat eksik veya geçersiz');
+  if (!Number.isFinite(q.mag)) throw new Error('Kandilli kaydında büyüklük alanı eksik veya geçersiz');
+  if (!Number.isFinite(q.depth)) throw new Error('Kandilli kaydında derinlik alanı eksik veya geçersiz');
+  return q;
 }
 
 function normalizeEMSC(f) {
@@ -64,11 +92,16 @@ function normalizeEMSCRealtime(message, bounds) {
 // One malformed catalog row must not discard the whole poll: skip it and report how many were skipped.
 function normalizeMany(list, normalizer) {
   const records = [];
+  const errors = [];
   let skipped = 0;
   for (const item of list) {
-    try { records.push(normalizer(item)); } catch { skipped++; }
+    try { records.push(normalizer(item)); }
+    catch (error) {
+      skipped++;
+      if (errors.length < 5) errors.push(error && error.message ? error.message : String(error));
+    }
   }
-  return { records, skipped };
+  return { records, skipped, errors };
 }
 
 function sameEvent(a, b) {
