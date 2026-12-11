@@ -13,7 +13,7 @@
 <title>Marmara Pulse · Sismik İzleme Merkezi</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="/interface.css?v=2">
+<link rel="stylesheet" href="/interface.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -104,7 +104,7 @@
     <p id="nnote" style="margin-top:6px">Konumun yalnızca bu cihazda saklanır, sunucuya gönderilmez. Bu bölüm AFAD katalog kaydı geldikten sonra bildirim verir; erken uyarı değildir. Gerçek istasyon tabanlı erken uyarı için İstasyon Ağı bölümündeki yetkili dalga köprüsü gerekir. Bildirimler sayfa açıkken çalışır.</p>
   </div>
   <div class="grid2">
-    <div class="mapbox"><div id="map" class="map"></div>
+    <div class="mapbox"><div class="map-hud"><span class="map-hud-live"><i></i> CANLI SİSMİK RADAR</span><span class="map-hud-coord">MARMARA · TÜRKİYE</span></div><div class="map-hud-bottom"><span><i class="map-dot map-dot-red"></i> M4+</span><span><i class="map-dot map-dot-amber"></i> M3–4</span><span><i class="map-dot map-dot-green"></i> M2.5–3</span><small>Yeni olayda harita konuma odaklanır</small></div><div id="map" class="map"></div>
       <div class="mapui tl" id="mapChips"></div>
       <div class="mapui br"><button class="mfab" id="mapHome" aria-label="Marmara'ya dön"><svg><use href="#i-target"/></svg></button></div>
     </div>
@@ -900,14 +900,33 @@ function renderAfadFeed() {
  host.innerHTML=records.length?records.map(q=>'<div class="catalog-row"><span class="mag" style="background:'+color(q.mag)+'">M '+q.mag.toFixed(1)+'</span><span class="catalog-place"><b>'+esc(q.place)+'</b><small>'+new Date(q.time).toLocaleString('tr-TR')+' · '+q.depth.toFixed(1)+' km</small></span><small class="catalog-origin">'+esc((q.sources||[q.source||'']).join(' + '))+'</small></div>').join(''):'<div class="empty small" style="padding:12px 0">Henüz katalog kaydı alınmadı. Kaynak bağlantı durumları yukarıda gösterilir.</div>';
 }
 function ripple(q) {
- if(!map||(scope==='mar'&&!inMar(q)))return;
- const html='<div class="seismic-pulse" style="--pulse-color:'+color(q.mag)+'"><span></span><span></span><span></span><b></b></div>';
- const icon=L.divIcon({className:'seismic-pulse-icon',html,iconSize:[2,2],iconAnchor:[1,1]});
- const marker=L.marker([q.lat,q.lon],{icon,interactive:false,zIndexOffset:1200}).addTo(map);
- setTimeout(()=>{if(map&&map.hasLayer(marker))map.removeLayer(marker);},7200);
- const box=$('map')?.closest('.mapbox');if(box&&q.mag>=2.5){box.classList.remove('quake-hit');void box.offsetWidth;box.classList.add('quake-hit');setTimeout(()=>box.classList.remove('quake-hit'),520);}
+ if(!map || !Number.isFinite(+q.lat) || !Number.isFinite(+q.lon) || (scope==='mar'&&!inMar(q))) return;
+ const lat=+q.lat,lon=+q.lon,mag=Number(q.mag)||2.5,stroke=color(mag),started=performance.now();
+ const maxRadius=Math.min(180000,Math.max(65000,42000*Math.pow(1.42,Math.max(0,mag-2))));
+ const rings=[0,1,2].map((n)=>L.circle([lat,lon],{
+   radius:900+n*500,color:stroke,weight:n===0?2.8:2,opacity:.95-n*.18,
+   fill:false,dashArray:n===2?'5 8':null,interactive:false,className:'quake-wave-ring'
+ }).addTo(map));
+ const epicenter=L.circleMarker([lat,lon],{radius:Math.min(13,6+mag),color:'#fff',weight:2.5,fillColor:stroke,fillOpacity:.95,interactive:false}).addTo(map);
+ const step=(now)=>{
+   const p=Math.min(1,(now-started)/7200);
+   rings.forEach((ring,i)=>{
+     const phase=(p+i*.19)%1, eased=1-Math.pow(1-phase,2.2);
+     ring.setRadius(1200+maxRadius*eased);
+     ring.setStyle({opacity:Math.max(0,.9-phase*.92),weight:Math.max(.7,2.8-phase*1.8)});
+   });
+   if(p<1) requestAnimationFrame(step);
+   else {rings.forEach(r=>map.removeLayer(r));map.removeLayer(epicenter);}
+ };
+ requestAnimationFrame(step);
+ const box=$('map')?.closest('.mapbox');
+ if(box&&mag>=2.5){box.classList.remove('quake-hit');void box.offsetWidth;box.classList.add('quake-hit');setTimeout(()=>box.classList.remove('quake-hit'),620);}
 }
-function focusLiveQuake(q){if(!map||curTab!=='canli'||(scope==='mar'&&!inMar(q))||q.mag<2.5)return;const targetZoom=Math.max(map.getZoom(),q.mag>=4.5?8:7);map.flyTo([q.lat,q.lon],Math.min(targetZoom,10),{animate:true,duration:1.35,easeLinearity:.22});}
+function focusLiveQuake(q){
+ if(!map||curTab!=='canli'||(scope==='mar'&&!inMar(q))||!Number.isFinite(+q.lat)||!Number.isFinite(+q.lon)||q.mag<2.5)return;
+ const targetZoom=q.mag>=5?9:q.mag>=4?8:Math.max(7,map.getZoom());
+ map.flyTo([+q.lat,+q.lon],Math.min(targetZoom,10),{animate:true,duration:1.8,easeLinearity:.18});
+}
 function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 6500); }
 document.addEventListener('pointerdown', () => { try { audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); } catch { } }, { once: true });
 function render(newId) {
