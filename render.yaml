@@ -2,7 +2,7 @@ services:
   - type: web
     name: marmara-pulse
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     buildCommand: npm install --no-audit --no-fund
     startCommand: npm start
