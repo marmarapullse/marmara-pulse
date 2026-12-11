@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v2';
+const CACHE='marmara-pulse-shell-v3';
 const SHELL=['/','/interface.css'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -27,12 +27,13 @@ self.addEventListener('fetch',event=>{
   if(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/interface.css'){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
+      const cacheKey=url.pathname==='/interface.css'?new Request('/interface.css'):request;
       try{
         const response=await fetch(request);
-        if(response.ok)cache.put(request,response.clone());
+        if(response.ok)cache.put(cacheKey,response.clone());
         return response;
       }catch(error){
-        const cached=await cache.match(request);
+        const cached=await cache.match(cacheKey);
         if(cached)return cached;
         throw error;
       }
