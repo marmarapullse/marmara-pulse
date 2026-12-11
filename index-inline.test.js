@@ -27,3 +27,18 @@ test('verified Marmara reference station inventory is present and clearly marked
   assert.match(html, /Bunlar canlı akış kaydı değildir/);
   assert.match(html, /recordType:'reference'/);
 });
+
+
+test('first launch does not place a full-screen welcome layer over the app controls', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /if\s*\(!store\.get\('mp_onboarded'\)\s*&&\s*!session\)\s*showWelcome\(\)/);
+  assert.match(html, /İlk açılışta tam ekran karşılama penceresi gösterilmez/);
+});
+
+test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
+  const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+  assert.match(sw, /marmara-pulse-shell-v3/);
+  assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
+  assert.match(sw, /cache\.put\(cacheKey,response\.clone\(\)\)/);
+  assert.match(sw, /cache\.match\(cacheKey\)/);
+});
