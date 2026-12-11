@@ -76,10 +76,11 @@
     <div class="ops-cell"><b id="opsLive">0</b><small>Son 30 sn dalga alan istasyon</small></div>
     <div class="ops-cell"><b id="opsCandidates">0</b><small>Araştırma tetik adayı</small></div>
   </div>
-  <div class="panel" id="afad-feed" style="margin-top:12px">
-    <div class="ph"><span>AFAD · Türkiye genelinde son depremler</span><small id="afadFeedState" class="mut">AFAD kaynağı kontrol ediliyor…</small></div>
-    <div id="afadFeedList"><div class="empty small">Resmî AFAD kayıtları bekleniyor…</div></div>
-    <p class="tiny mut" style="margin:8px 0 0">Kaynak: AFAD Deprem Dairesi resmî olay servisi. Bu liste Türkiye geneli son AFAD kayıtlarını gösterir; aşağıdaki Marmara/Türkiye harita filtresinden bağımsızdır. Katalog kaydı, canlı dalga algılaması veya erken uyarı değildir.</p>
+  <div class="panel" id="catalog-feed" style="margin-top:12px">
+    <div class="ph"><span>ULUSAL DEPREM KATALOĞU · 3 KAYNAK</span><small class="mut">Otomatik veri akışı</small></div>
+    <div id="catalogSourceStatus" class="source-health"><span data-source="afad"><i></i>AFAD · kontrol ediliyor</span><span data-source="kandilli"><i></i>Kandilli · kontrol ediliyor</span><span data-source="emsc"><i></i>EMSC · kontrol ediliyor</span></div>
+    <div id="catalogFeedList"><div class="empty small">Kaynaklardan kayıt bekleniyor…</div></div>
+    <p class="tiny mut" style="margin:8px 0 0">AFAD resmî servisinden, EMSC SeismicPortal'dan ve Kandilli verisini sunan topluluk API aracısından alınır. Aynı olay kaynaklar arasında eşleştirilir; kaynak kimlikleri korunur. Katalog kaydı canlı dalga algılama veya erken uyarı değildir.</p>
   </div>
   <div class="panel" id="analysis">
     <div class="top"><span>Marmara bölge durumu</span><span class="lvl" id="lvl">–</span></div>
@@ -890,32 +891,23 @@ function table(v) {
   $('quake-table-body').innerHTML = v.slice(0, 15).map(q => `<tr><td>${new Date(q.time).toLocaleString('tr-TR')}</td><td>${esc(q.place)}</td><td>${q.depth.toFixed(1)} km</td><td><span class="mag" style="background:${color(q.mag)}">${q.mag.toFixed(1)}</span></td></tr>`).join('') || '<tr><td colspan="4">Kayıt yok.</td></tr>';
   $('last-update').textContent = 'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR');
 }
-let afadCatalogState = null;
+let catalogSourceState = {};
 function renderAfadFeed() {
-  const host = $('afadFeedList'), state = $('afadFeedState');
-  if (!host || !state) return;
-  const records = quakes.filter(q => (Array.isArray(q.sources) && q.sources.includes('AFAD')) || q.source === 'AFAD' || String(q.id || '').startsWith('AFAD:'))
-    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 12);
-  if (afadCatalogState?.ok && afadCatalogState.lastOk) {
-    state.textContent = 'AFAD bağlantısı sağlıklı · ' + new Date(afadCatalogState.lastOk).toLocaleTimeString('tr-TR') +
-      ' · ' + (afadCatalogState.records ?? records.length) + ' kayıt alındı';
-  } else if (afadCatalogState?.error) {
-    state.textContent = 'AFAD erişim sorunu · ' + afadCatalogState.error;
-  } else {
-    state.textContent = 'AFAD kaynağı henüz doğrulanmadı';
-  }
-  host.innerHTML = records.length ? records.map(q => `
-    <div style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)">
-      <span class="mag" style="background:${color(q.mag)};text-align:center">M ${q.mag.toFixed(1)}</span>
-      <span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.place)}</b><small class="mut">${new Date(q.time).toLocaleString('tr-TR')} · ${q.depth.toFixed(1)} km</small></span>
-      <small class="mut">AFAD</small>
-    </div>`).join('') : '<div class="empty small" style="padding:12px 0">Henüz AFAD kaydı alınmadı. Kaynak durumu yukarıda gösterilir.</div>';
+ const host=$('catalogFeedList'),statusHost=$('catalogSourceStatus');if(!host||!statusHost)return;
+ const names={afad:'AFAD',kandilli:'Kandilli',emsc:'EMSC'};
+ statusHost.innerHTML=Object.entries(names).map(([key,name])=>{const s=catalogSourceState[key]||{},ok=!!s.ok,when=s.lastOk?new Date(s.lastOk).toLocaleTimeString('tr-TR'):'—',detail=ok?(s.records??0)+' kayıt · '+when+(key==='kandilli'?' · aracı servis':''):(s.error||'bağlantı bekleniyor');return '<span data-source="'+key+'" class="'+(ok?'is-ok':'is-down')+'"><i></i><b>'+name+'</b><small>'+esc(detail)+'</small></span>';}).join('');
+ const records=quakes.slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,15);
+ host.innerHTML=records.length?records.map(q=>'<div class="catalog-row"><span class="mag" style="background:'+color(q.mag)+'">M '+q.mag.toFixed(1)+'</span><span class="catalog-place"><b>'+esc(q.place)+'</b><small>'+new Date(q.time).toLocaleString('tr-TR')+' · '+q.depth.toFixed(1)+' km</small></span><small class="catalog-origin">'+esc((q.sources||[q.source||'']).join(' + '))+'</small></div>').join(''):'<div class="empty small" style="padding:12px 0">Henüz katalog kaydı alınmadı. Kaynak bağlantı durumları yukarıda gösterilir.</div>';
 }
 function ripple(q) {
-  if (!map || (scope === 'mar' && !inMar(q))) return;
-  const ic = L.divIcon({ className: '', html: '<div class="ripple" style="--c:' + color(q.mag) + '"></div>', iconSize: [0, 0] });
-  const m = L.marker([q.lat, q.lon], { icon: ic, interactive: false }).addTo(map); setTimeout(() => map.removeLayer(m), 6000);
+ if(!map||(scope==='mar'&&!inMar(q)))return;
+ const html='<div class="seismic-pulse" style="--pulse-color:'+color(q.mag)+'"><span></span><span></span><span></span><b></b></div>';
+ const icon=L.divIcon({className:'seismic-pulse-icon',html,iconSize:[2,2],iconAnchor:[1,1]});
+ const marker=L.marker([q.lat,q.lon],{icon,interactive:false,zIndexOffset:1200}).addTo(map);
+ setTimeout(()=>{if(map&&map.hasLayer(marker))map.removeLayer(marker);},7200);
+ const box=$('map')?.closest('.mapbox');if(box&&q.mag>=2.5){box.classList.remove('quake-hit');void box.offsetWidth;box.classList.add('quake-hit');setTimeout(()=>box.classList.remove('quake-hit'),520);}
 }
+function focusLiveQuake(q){if(!map||curTab!=='canli'||(scope==='mar'&&!inMar(q))||q.mag<2.5)return;const targetZoom=Math.max(map.getZoom(),q.mag>=4.5?8:7);map.flyTo([q.lat,q.lon],Math.min(targetZoom,10),{animate:true,duration:1.35,easeLinearity:.22});}
 function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 6500); }
 document.addEventListener('pointerdown', () => { try { audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); } catch { } }, { once: true });
 function render(newId) {
@@ -1118,7 +1110,7 @@ function handleNewQuake(q) {
   if (!q || notifiedQuakeIds.has(q.id)) return;
   notifiedQuakeIds.add(q.id);
   if (notifiedQuakeIds.size > 3000) notifiedQuakeIds.delete(notifiedQuakeIds.values().next().value);
-  checkNear(q); ripple(q);
+  checkNear(q); ripple(q); focusLiveQuake(q);
   const lat = Number.isFinite(q.latencySec) ? ` (sunucu ${q.latencySec} sn gecikmeyle yakaladı)` : '';
   logMessage('YENİ DEPREM: M ' + q.mag.toFixed(1) + ' ' + q.place + lat);
   if (q.mag >= 4 && (scope === 'all' || inMar(q))) { banner(q); beep(); }
@@ -1173,7 +1165,7 @@ function startStream() {
   });
   es.addEventListener('status', e => {
     touch(); const s = JSON.parse(e.data); lastOk = s.lastOk;
-    afadCatalogState = s.sources?.afad || null; renderAfadFeed();
+    catalogSourceState = s.sources || {}; renderAfadFeed();
     $('badge').classList.toggle('off', !s.ok);
     $('bt').textContent = s.ok ? 'Canlı' : 'Kaynaklar yanıt vermiyor';
     if (streamStatusOk !== s.ok) logMessage(s.ok ? 'Katalog kaynakları yeniden sağlıklı.' : 'HATA: ' + (s.error || 'AFAD/EMSC yanıt vermiyor'));
