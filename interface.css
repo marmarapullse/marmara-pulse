@@ -794,3 +794,22 @@ tr:hover td{background:rgba(70,228,194,.035)}
  .scene-corner{right:7px;bottom:7px;padding:5px 7px;font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.scene-live{animation:none!important}}
+
+/* Live seismic presentation */
+.source-health{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 14px 12px}
+.source-health>span{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);font-size:10px}
+.source-health>span i{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(246,189,98,.10)}
+.source-health>span.is-ok i{background:#4de0a0;box-shadow:0 0 0 4px rgba(77,224,160,.12)}
+.source-health>span.is-down i{background:#fa777d;box-shadow:0 0 0 4px rgba(250,119,125,.12)}
+.source-health>span b{font-size:11px;color:var(--text)}.source-health>span small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:9px}
+.catalog-row{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(65px,auto);gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.catalog-place{min-width:0}.catalog-place b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.catalog-place small,.catalog-origin{color:var(--muted);font-size:10px}.catalog-origin{text-align:right;max-width:120px;overflow-wrap:anywhere}
+.seismic-pulse-icon{background:transparent;border:0}.seismic-pulse{position:relative;width:2px;height:2px;--pulse-color:#f6bd62}
+.seismic-pulse span{position:absolute;left:1px;top:1px;width:20px;height:20px;margin:-10px;border:2px solid var(--pulse-color);border-radius:50%;opacity:0;animation:seismic-wave 2.7s cubic-bezier(.08,.48,.35,1) infinite;box-shadow:0 0 16px color-mix(in srgb,var(--pulse-color) 35%,transparent)}
+.seismic-pulse span:nth-child(2){animation-delay:.9s}.seismic-pulse span:nth-child(3){animation-delay:1.8s}
+.seismic-pulse b{position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--pulse-color);box-shadow:0 0 0 5px color-mix(in srgb,var(--pulse-color) 22%,transparent),0 0 22px var(--pulse-color)}
+@keyframes seismic-wave{0%{transform:scale(.18);opacity:.95}75%{opacity:.48}100%{transform:scale(8.5);opacity:0}}
+.mapbox.quake-hit{animation:map-quake-shake .48s cubic-bezier(.36,.07,.19,.97)}
+@keyframes map-quake-shake{0%,100%{transform:translate3d(0,0,0)}18%{transform:translate3d(-2px,1px,0)}36%{transform:translate3d(2px,-1px,0)}54%{transform:translate3d(-1px,-1px,0)}72%{transform:translate3d(1px,1px,0)}}
+@media(max-width:620px){.source-health{gap:5px;padding-inline:10px}.source-health>span{padding:8px 7px}.catalog-row{grid-template-columns:58px minmax(0,1fr);gap:8px}.catalog-origin{grid-column:2;text-align:left;max-width:none;margin-top:-7px}}
