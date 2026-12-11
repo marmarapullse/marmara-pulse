@@ -48,7 +48,7 @@
     <div><h1>MARMARA PULSE</h1><p>Marmara'nın nabzı · deprem izleme ve bilimsel analiz</p></div>
   </div>
   <nav id="deskNav" class="grow-nav" aria-label="Bölümler" style="margin-left:18px">
-    <button data-go="canli" class="on">Canlı</button><button data-go="istasyon">İstasyon Ağı</button><button data-go="uyari">Uyarı Merkezi</button><button data-go="laboratuvar">Olay Laboratuvarı</button><button data-go="zemin">Zemin ve Bina</button><button data-go="katalog">Katalog</button><button data-go="profil">Hesabım</button>
+    <button data-go="canli" class="on">Canlı</button><button data-go="istasyon">İstasyon Ağı</button><button data-go="uyari">Uyarı Merkezi</button><button data-go="laboratuvar">Olay Laboratuvarı</button><button data-go="zemin">Zemin ve Bina</button><button data-go="katalog">Katalog</button><button data-go="kesfet">Keşfet</button><button data-go="profil">Hesabım</button>
   </nav>
   <div class="grow"></div>
   <div class="badge off" id="badge"><span class="dot"></span><span id="bt" class="bt-l">Bağlanıyor…</span></div>
@@ -447,6 +447,94 @@
   <div class="card"><div class="row" style="justify-content:space-between"><h2>Dalga biçimi ve tetik oranı</h2><span class="chip" id="labMode">KAYIT BEKLENİYOR</span></div><canvas id="labCanvas" class="wave-lab" width="1200" height="520"></canvas><div class="module-grid"><div class="module-stat"><b id="labSamples">—</b><small>Örnek sayısı</small></div><div class="module-stat"><b id="labPeak">—</b><small>En büyük mutlak genlik</small></div><div class="module-stat"><b id="labRms">—</b><small>RMS genlik</small></div><div class="module-stat"><b id="labMaxRatio">—</b><small>En yüksek STA/LTA</small></div><div class="module-stat"><b id="labTrigger">—</b><small>İlk STA/LTA tetik zamanı</small></div><div class="module-stat"><b id="labLatency">—</b><small>Bilinen başlangıca göre gecikme</small></div><div class="module-stat"><b id="labAssessment">—</b><small>Etiketli P başlangıcına göre</small></div></div><div class="callout" id="labConclusion">Analiz için CSV kaydı yükle veya sentetik örneği çalıştır. Sentetik sonuçlar gerçek deprem performansı kanıtı değildir.</div></div>
 </section>
 
+
+<!-- ===================== KEŞİF MERKEZİ ===================== -->
+<section id="v-kesfet" class="view" hidden>
+  <div class="feature-hero">
+    <div class="kicker">MARMARA PULSE · ÖZELLİK MERKEZİ</div>
+    <h2>Canlı haritadan bilimsel incelemeye</h2>
+    <p>Deprem kataloğunu, tarihsel olayları, istasyon kayıtlarını ve bölgesel katmanları tek merkezden keşfedin. Her modülün veri kapsamı ve sınırları açıkça belirtilir.</p>
+    <div class="feature-hero-actions"><button class="btn pri" data-feature-go="canli">Canlı haritayı aç</button><button class="btn" data-feature-go="istasyon">İstasyon ağını incele</button></div>
+  </div>
+
+  <section class="panel feature-section" id="feature-live-intro">
+    <div class="ph"><span>Canlı Harita ile Ne Yapabilirsiniz?</span><small class="mut">Giriş ve hızlı erişim</small></div>
+    <div class="feature-grid">
+      <article class="feature-card"><span class="feature-icon">◉</span><h3>Depremleri canlı izle</h3><p>AFAD, Kandilli ve EMSC katalog kayıtlarını aynı akışta görüntüleyin; yeni olaylarda haritanın odağı ve olay dalgası güncellenir.</p><button class="btn ghost" data-feature-go="canli">Canlı haritaya git →</button></article>
+      <article class="feature-card"><span class="feature-icon">⌁</span><h3>İstasyon dalga akışı</h3><p>Gerçek istasyon paketlerini, istasyon envanterini ve araştırma tetik adaylarını birbirinden ayrı takip edin.</p><button class="btn ghost" data-feature-go="istasyon">İstasyon ağı →</button></article>
+      <article class="feature-card"><span class="feature-icon">▦</span><h3>Özet İstatistikler</h3><p>Mevcut katalog havuzundaki olay sayısı, en büyük büyüklük ve büyüklük aralıklarının dağılımı.</p><a href="#feature-summary" class="feature-anchor">İstatistik tablosu ↓</a></article>
+    </div>
+    <div id="featureSummary" class="feature-summary" aria-live="polite"></div>
+  </section>
+
+  <section class="panel feature-section" id="feature-aftershocks">
+    <div class="ph"><span>Artçı Deprem Takibi</span><small class="mut">Ana şok sonrası katalog analizi</small></div>
+    <p class="feature-note">USGS tarihsel sorgusundaki M6+ olaylar için, M6.5+ ana şokların ardından 30 gün ve 100 km çevresindeki M4+ kayıt sayısı gösterilir. Bu özet her ana şok için hesaplanmış toplu sayıdır; canlı artçı dizisi veya olasılıksal tahmin değildir.</p>
+    <div id="featureAftershockList" class="feature-event-list"><div class="empty small">Tarihsel olay verisi yükleniyor…</div></div>
+    <button class="btn ghost" data-feature-go="canli">Güncel katalog akışına dön →</button>
+  </section>
+
+  <section class="panel feature-section" id="feature-shakemap">
+    <div class="ph"><span>ShakeMap · Sarsıntı Şiddeti ve İvme</span><small class="mut">USGS ürün entegrasyonu</small></div>
+    <div class="feature-callout"><b>Veri dürüstlüğü:</b> USGS kalitesinde, olay bazlı ShakeMap/GMPE rasterı şu an bu uygulamaya bağlı değil. Bu nedenle tahmini renkli alanları ölçülmüş PGA veya resmî şiddet haritası gibi göstermiyoruz.</div>
+    <p>ShakeMap; istasyon ivme ölçümleri, makrosismik bildirimler ve yer hareketi modelleri birleştirilerek üretilir. Resmî ürün ve metodoloji için USGS kaynaklarını açabilirsiniz.</p>
+    <div class="feature-links"><a href="https://earthquake.usgs.gov/data/shakemap/" target="_blank" rel="noopener">USGS ShakeMap veri ve metodoloji ↗</a><a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener">USGS deprem haritası ↗</a></div>
+  </section>
+
+  <section class="panel feature-section" id="feature-tectonics">
+    <div class="ph"><span>Fay Hatları ve Tektonik Katmanlar</span><small class="mut">Harita katmanları</small></div>
+    <p>Canlı haritadaki sarı kesikli çizgiler bölgesel fay geometrisinin şematik gösterimidir; resmî MTA diri fay poligonu veya mühendislik amaçlı koordinat katmanı değildir. Zemin noktaları da ön değerlendirme amaçlıdır.</p>
+    <div class="feature-grid compact">
+      <article class="feature-card"><h3>Şematik fay çizgileri</h3><p>Marmara ve çevresindeki tanımlı segmentleri haritada açın.</p><button class="btn" id="featureShowFaults">Fay katmanını haritada göster</button></article>
+      <article class="feature-card"><h3>Zemin noktaları</h3><p>Uygulamadaki ön sınıflandırma noktalarını harita üzerinde inceleyin.</p><button class="btn" id="featureShowSoil">Zemin katmanını haritada göster</button></article>
+    </div>
+    <div class="feature-links"><a href="https://www.mta.gov.tr/" target="_blank" rel="noopener">MTA resmî sitesi ↗</a></div>
+  </section>
+
+  <section class="panel feature-section" id="feature-century">
+    <div class="ph"><span>Anadolu Sismik Tarihi · 100 Yıllık Yürüyüş</span><small class="mut">Tarihsel katalog ve zaman animasyonu</small></div>
+    <p>Uygulamadaki USGS tarihsel sorgusu şu anda 1999'dan itibaren Türkiye ve çevresindeki M6+ olayları getirir; bu nedenle tek başına 1926–2026 arası eksiksiz bir 100 yıllık envanter değildir. Mevcut kapsamdaki olayları büyüklük eşiğiyle inceleyebilir, zaman animasyonunu çalıştırabilirsiniz.</p>
+    <div class="feature-metrics" id="featureHistoryStats"></div>
+    <button class="btn pri" data-feature-go="canli">Canlı sayfadaki tarihsel sekansı aç</button>
+  </section>
+
+  <section class="panel feature-section" id="feature-date-filter">
+    <div class="ph"><span>Tarih Seçimi ve Gelişmiş Filtreleme</span><small class="mut">Katalog ve tarihsel kayıtlar</small></div>
+    <div class="feature-filter-grid">
+      <label>Başlangıç tarihi<input id="featureFrom" type="date"></label>
+      <label>Bitiş tarihi<input id="featureTo" type="date"></label>
+      <label>En az büyüklük<select id="featureMinMag"><option value="0">Tümü</option><option value="2.5">M2.5+</option><option value="3">M3+</option><option value="4">M4+</option><option value="5">M5+</option></select></label>
+      <label>En fazla derinlik<select id="featureMaxDepth"><option value="999">Tümü</option><option value="10">10 km</option><option value="30">30 km</option><option value="70">70 km</option><option value="150">150 km</option></select></label>
+      <label class="feature-search">Konumda ara<input id="featurePlace" type="search" placeholder="İl veya bölge adı"></label>
+    </div>
+    <div class="row feature-filter-actions"><button class="btn pri" id="featureApplyFilters">Filtrele</button><button class="btn ghost" id="featureResetFilters">Temizle</button><span class="small mut" id="featureFilterCount">Mevcut canlı katalog havuzu</span></div>
+    <div class="table-wrap"><table class="feature-table"><thead><tr><th>Tarih</th><th>Konum</th><th>Derinlik</th><th>Büyüklük</th></tr></thead><tbody id="featureFilterRows"><tr><td colspan="4">Katalog bekleniyor…</td></tr></tbody></table></div>
+    <p class="tiny mut">Canlı katalog belleği son 24 saatle sınırlıdır. Seçilen tarih aralığı bu pencerenin dışına taşıyorsa eski olaylar için tarihsel USGS bölümünü kullanın.</p>
+  </section>
+
+  <section class="panel feature-section" id="feature-more">
+    <div class="ph"><span>Daha Fazla Özellik</span><small class="mut">Modüller ve araçlar</small></div>
+    <div class="feature-list-grid">
+      <article><b>Bölgesel Sallantılar</b><p>Türkiye'nin yedi coğrafi bölgesindeki son 24 saatlik katalog sayımlarını karşılaştırın.</p><button data-feature-go="canli">Bölgesel görünüm →</button></article>
+      <article><b>Ne Salladı? · Deprem Ayrıntısı</b><p>Olayın konumunu, büyüklüğünü, derinliğini ve zamanını canlı listeden açın.</p><button data-feature-go="canli">Olay listesi →</button></article>
+      <article><b>Sismograf Kaydı</b><p>İstasyon dalga biçimlerini ve kalibre edilmiş paket bilgilerini inceleyin.</p><button data-feature-go="istasyon">Dalga kayıtları →</button></article>
+      <article><b>Harita ve Alan Taraması</b><p>Haritada bölgeye yakınlaşın; katalog kapsamını Türkiye veya Marmara olarak değiştirin.</p><button data-feature-go="canli">Haritayı aç →</button></article>
+      <article><b>Büyüklük Katmanları</b><p>Olay işaretçileri büyüklüklerine göre farklı renk ve yarıçapla çizilir.</p><button data-feature-go="canli">Büyüklük görünümü →</button></article>
+      <article><b>Ana Sayfada İleri Düzey Görünüm</b><p>Canlı katalog, kaynak sağlık durumu, bölgesel istatistik ve istasyon özetleri tek ekranda.</p><button data-feature-go="canli">Kontrol merkezine git →</button></article>
+      <article><b>Anlık Uyarı ve Bildirimler</b><p>Katalog tabanlı bildirim tercihlerini ve doğrulanmış kamu uyarısı kapısını inceleyin; katalog bildirimi erken uyarı değildir.</p><button data-feature-go="uyari">Uyarı merkezine git →</button></article>
+      <article><b>Çoklu Senaryo Karşılaştırması</b><p>Kaydedilmiş zemin/bina senaryolarını seçip yan yana karşılaştırın.</p><button data-feature-go="katalog">Senaryo kataloğu →</button></article>
+      <article><b>Bölgesel Risk Değerlendirmesi</b><p>Seçilen konum için zemin ve senaryo girdilerine dayalı deneysel ön değerlendirme.</p><button data-feature-go="zemin">Zemin ve bina →</button></article>
+      <article><b>Mobil Uygulama Deneyimi</b><p>Bu web uygulaması mobil uyumludur ve desteklenen tarayıcılarda ana ekrana kurulabilir. Henüz App Store veya Google Play mağaza yayını iddia edilmemektedir.</p><span class="feature-status">PWA / mağaza yayını yok</span></article>
+      <article><b>Telegram ve X'te Paylaşım</b><p>Uygulama bağlantısını sosyal kanallarda paylaşın.</p><button id="featureShareTelegram">Telegram'da paylaş</button><button id="featureShareX">X'te paylaş</button></article>
+      <article><b>Yapay Zekâ Benzeri Ritimler</b><p>Otomatik AI yorumlayıcı henüz bağlı değil. Mevcut bölgesel özetler katalog istatistiğidir; yapay zekâ tahmini olarak sunulmaz.</p><span class="feature-status">Henüz etkin değil</span></article>
+    </div>
+  </section>
+  <section class="panel feature-section">
+    <div class="ph"><span>Veri Kapsamı ve Güvenilirlik</span><small class="mut">Önemli sınırlar</small></div>
+    <p class="feature-note">Deprem tahmini yapılmaz. Katalog kaydı, istasyon dalga algısı, araştırma tetik adayı ve resmî erken uyarı farklı veri ürünleridir. Bu uygulamadaki şematik fay çizgileri, zemin ön sınıfları ve deneysel senaryolar resmî tehlike haritası veya bina güvenlik raporu değildir.</p>
+  </section>
+</section>
+
 <!-- ===================== KATALOG ===================== -->
 <section id="v-katalog" class="view" hidden><div id="catBox" style="margin-top:12px"></div></section>
 <!-- ===================== HESAP ===================== -->
@@ -460,6 +548,7 @@
   <button data-go="laboratuvar"><svg><use href="#i-grid"/></svg>Laboratuvar</button>
   <button data-go="zemin"><svg><use href="#i-build"/></svg>Zemin</button>
   <button data-go="katalog"><svg><use href="#i-grid"/></svg>Katalog</button>
+  <button data-go="kesfet"><svg><use href="#i-layers"/></svg>Keşfet</button>
   <button data-go="profil"><svg><use href="#i-user"/></svg>Hesabım</button>
 </nav>
 
@@ -3241,9 +3330,55 @@ function initResearchModules(){
 }
 setInterval(updateOpsPanels,2000);
 
+
+/* ---------- Özellik merkezi: gerçek katalog verisiyle özet ve filtreler ---------- */
+function renderFeatureHub(){
+  const host=$('featureSummary'); if(!host)return;
+  const recent=quakes.slice().filter(q=>Number.isFinite(Date.parse(q.time)));
+  const max=recent.length?recent.reduce((a,b)=>b.mag>a.mag?b:a):null;
+  const avg=recent.length?recent.reduce((n,q)=>n+(+q.mag||0),0)/recent.length:0;
+  const bands=[['M2.5–2.9',2.5,3],['M3.0–3.9',3,4],['M4.0–4.9',4,5],['M5.0+',5,Infinity]];
+  const rows=bands.map(([name,lo,hi])=>({name,count:recent.filter(q=>q.mag>=lo&&q.mag<hi).length}));
+  host.innerHTML='<div class="feature-metrics">'+
+    '<div><small>Mevcut katalog</small><b>'+recent.length+'</b></div>'+
+    '<div><small>En büyük kayıt</small><b>'+(max?'M '+(+max.mag).toFixed(1):'—')+'</b></div>'+
+    '<div><small>Ortalama büyüklük</small><b>'+(recent.length?avg.toFixed(2):'—')+'</b></div>'+
+    '<div><small>En büyük olay</small><b>'+(max?esc(max.place):'Kayıt bekleniyor')+'</b></div></div>'+
+    '<div class="table-wrap"><table class="feature-table"><thead><tr><th>Büyüklük aralığı</th><th>Olay sayısı</th><th>Pay</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.name+'</td><td>'+r.count+'</td><td>'+(recent.length?(r.count/recent.length*100).toFixed(1)+'%':'—')+'</td></tr>').join('')+
+    '</tbody></table></div><p class="tiny mut">İstatistikler sunucunun mevcut canlı katalog havuzundan hesaplanır; tam tarihsel envanter değildir.</p>';
+  renderFeatureFilters();
+  renderFeatureHistory();
+}
+function renderFeatureFilters(){
+ const body=$('featureFilterRows');if(!body)return;
+ const from=$('featureFrom')?.value?Date.parse($('featureFrom').value+'T00:00:00'): -Infinity;
+ const to=$('featureTo')?.value?Date.parse($('featureTo').value+'T23:59:59.999'): Infinity;
+ const mag=+$('featureMinMag')?.value||0,depth=+$('featureMaxDepth')?.value||Infinity;
+ const place=($('featurePlace')?.value||'').trim().toLocaleLowerCase('tr-TR');
+ const list=quakes.filter(q=>{const t=Date.parse(q.time);return Number.isFinite(t)&&t>=from&&t<=to&&q.mag>=mag&&q.depth<=depth&&(!place||(q.place||'').toLocaleLowerCase('tr-TR').includes(place));}).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,100);
+ $('featureFilterCount').textContent=list.length+' kayıt gösteriliyor · en fazla 100 satır';
+ body.innerHTML=list.length?list.map(q=>'<tr><td>'+new Date(q.time).toLocaleString('tr-TR')+'</td><td>'+esc(q.place)+'</td><td>'+Number(q.depth).toFixed(1)+' km</td><td><b>M '+Number(q.mag).toFixed(1)+'</b></td></tr>').join(''):'<tr><td colspan="4">Bu filtrelerde mevcut katalog kaydı bulunamadı.</td></tr>';
+}
+function renderFeatureHistory(){
+ const list=$('featureAftershockList'),stats=$('featureHistoryStats');if(!list||!stats)return;
+ const rows=hist.slice().filter(e=>Number.isFinite(Date.parse(e.time))).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+ const withAfter=rows.filter(e=>Number.isFinite(+e.after));
+ stats.innerHTML='<div><small>USGS tarihsel sorgusu</small><b>'+rows.length+' olay</b></div><div><small>Artçı özeti bulunan</small><b>'+withAfter.length+' ana şok</b></div><div><small>Kapsam başlangıcı</small><b>'+(rows.length?Math.min(...rows.map(e=>new Date(e.time).getUTCFullYear())):'—')+'</b></div>';
+ list.innerHTML=rows.length?rows.slice(0,12).map(e=>'<div class="feature-event-row"><div><b>'+new Date(e.time).toLocaleDateString('tr-TR')+' · M '+Number(e.mag).toFixed(1)+'</b><small>'+esc(e.place||'Konum bilgisi yok')+'</small></div><div class="feature-event-count">'+(Number.isFinite(+e.after)?'<b>'+Number(e.after).toLocaleString('tr-TR')+'</b><small>30 günde M4+ artçı</small>:'<small>Artçı sayısı yok</small>')+'</div></div>').join(''):'<div class="empty small">USGS tarihsel kayıtları henüz yüklenmedi.</div>';
+}
+$('featureApplyFilters')?.addEventListener('click',renderFeatureFilters);
+$('featureResetFilters')?.addEventListener('click',()=>{['featureFrom','featureTo','featurePlace'].forEach(id=>{if($(id))$(id).value='';});$('featureMinMag').value='0';$('featureMaxDepth').value='999';renderFeatureFilters();});
+$('featureShowFaults')?.addEventListener('click',()=>{go('canli');mapLayers.fault=true;applyLayers();$('toast').textContent='Şematik fay katmanı açıldı';});
+$('featureShowSoil')?.addEventListener('click',()=>{go('canli');mapLayers.soil=true;applyLayers();$('toast').textContent='Ön sınıflandırma zemin noktaları açıldı';});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-feature-go]');if(b)go(b.dataset.featureGo);});
+function featureShareUrl(){return location.origin+location.pathname+'#kesfet';}
+$('featureShareTelegram')?.addEventListener('click',()=>window.open('https://t.me/share/url?url='+encodeURIComponent(featureShareUrl())+'&text='+encodeURIComponent('Marmara Pulse deprem izleme merkezi'),'_blank','noopener'));
+$('featureShareX')?.addEventListener('click',()=>window.open('https://twitter.com/intent/tweet?url='+encodeURIComponent(featureShareUrl())+'&text='+encodeURIComponent('Marmara Pulse · deprem izleme ve bilimsel analiz'),'_blank','noopener'));
+
 /* ---------- Yönlendirme ---------- */
 let curTab = 'canli';
-const TABS = ['canli', 'istasyon', 'uyari', 'laboratuvar', 'zemin', 'katalog', 'profil'];
+const TABS = ['canli', 'istasyon', 'uyari', 'laboratuvar', 'zemin', 'katalog', 'kesfet', 'profil'];
 function go(tab, nohash) {
   if (!TABS.includes(tab)) tab = 'canli'; curTab = tab; closeSheet(); closeMenu();
   TABS.forEach(t => { $('v-' + t).hidden = t !== tab; });
@@ -3252,7 +3387,7 @@ function go(tab, nohash) {
   if (tab === 'zemin') { initZMap(); setTimeout(() => { zmap && zmap.invalidateSize(); drawSim(simP); }, 60); }
   if (tab === 'canli') setTimeout(() => map && map.invalidateSize(), 60);
   if (tab === 'istasyon') { initStationModule(); initStationMap(); setTimeout(() => stationMap && stationMap.invalidateSize(), 80); drawStationWave(); drawSequenceFrame(seqProgress); }
-  if (tab === 'katalog') renderCatalog(); if (tab === 'profil') renderProfile();
+  if (tab === 'katalog') renderCatalog(); if (tab === 'profil') renderProfile(); if (tab === 'kesfet') renderFeatureHub();
   if (tab === 'uyari' || tab === 'canli') updateOpsPanels(); if (tab === 'laboratuvar') { initResearchModules(); drawLab(); }
   scrollTo({ top: 0 });
 }
