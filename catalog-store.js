@@ -27,6 +27,16 @@ function emscDepth(p, c) {
   return Math.abs(Number(c[2]));
 }
 
+// Kandilli catalog via a community-maintained REST adapter. Dates without timezone are Turkey local time.
+function normalizeKandilli(e) {
+ const rawTime=e.date_time||e.date||e.time||e.created_at; let time;
+ if(typeof rawTime==='number')time=new Date(rawTime<1e12?rawTime*1000:rawTime);
+ else{const value=String(rawTime||'').trim();const isoLike=value.replace(/^(\d{4})\.(\d{2})\.(\d{2})/,'$1-$2-$3').replace(' ','T');time=new Date(/Z$|[+-]\d\d:\d\d$/.test(isoLike)?isoLike:isoLike+'+03:00');}
+ const coords=e.geojson?.coordinates||e.geometry?.coordinates||[];const lat=Number(e.latitude??e.lat??coords[1]),lon=Number(e.longitude??e.lon??coords[0]);
+ const q={id:'KANDILLI:'+String(e.earthquake_id||e.event_id||e.id||(rawTime+':'+lon+':'+lat)),sourceId:String(e.earthquake_id||e.event_id||e.id||''),source:'KANDILLI',sources:['KANDILLI'],time:safeIso(time),lat,lon,depth:Number(e.depth),mag:Number(e.mag??e.magnitude),place:String(e.title||e.location||e.description||'Kandilli katalog kaydı')};
+ if(!Number.isFinite(q.lat)||!Number.isFinite(q.lon)||!Number.isFinite(q.mag)||!Number.isFinite(q.depth)||!Number.isFinite(time.getTime())||q.lat< -90||q.lat>90||q.lon< -180||q.lon>180)throw new Error('Kandilli kaydında geçersiz alan');return q;
+}
+
 function normalizeEMSC(f) {
   const p = f.properties || {}, c = f.geometry && f.geometry.coordinates || [];
   const time = new Date(p.time);
@@ -141,4 +151,4 @@ class QuakeStore {
   }
 }
 
-module.exports = { normalizeAFAD, normalizeEMSC, normalizeEMSCRealtime, normalizeMany, sameEvent, QuakeStore, distKm };
+module.exports = { normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany, sameEvent, QuakeStore, distKm };
