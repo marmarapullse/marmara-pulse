@@ -66,6 +66,15 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   assert.match(sw.body.toString(), /Never cache live catalogs, station metadata, waveforms/);
   assert.equal((await get(`${base}/favicon.ico`)).status, 204);
 
+  const uxCss = await get(`${base}/pulse-alert-ux.css?v=1`);
+  assert.equal(uxCss.status, 200);
+  assert.match(uxCss.headers['content-type'], /text\/css/);
+  assert.match(uxCss.body.toString(), /mp-verified-screen/);
+  const uxJs = await get(`${base}/pulse-alert-ux.js?v=1`);
+  assert.equal(uxJs.status, 200);
+  assert.match(uxJs.headers['content-type'], /application\/javascript/);
+  assert.match(uxJs.body.toString(), /MarmaraPulseVerifiedAlert/);
+
   const cfg = JSON.parse((await get(`${base}/config`)).body.toString());
   assert.equal(cfg.googleClientId, 'test-client-id.apps.googleusercontent.com');
 
