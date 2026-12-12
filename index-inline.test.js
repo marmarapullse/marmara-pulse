@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v11/);
+  assert.match(sw, /marmara-pulse-shell-v12/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
@@ -72,11 +72,14 @@ test('experimental phone-sensor clusters never trigger the audible/system quake 
   assert.ok(newQuake.includes('if (!nearAlerted) beep()'), 'one event must not beep twice');
 });
 
-test('live earthquake list starts with nationwide scope and mobile tabs remain touch-scrollable', () => {
+test('live earthquake list is Marmara-scoped and mobile tabs remain touch-scrollable', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
   assert.ok(html.includes("let quakes = [], scope = 'all'"));
-  assert.ok(html.includes('<button id="t-all" class="on">Türkiye</button>'));
+  assert.ok(html.includes('<button id="t-all" class="on">Marmara çevresi</button>'));
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  assert.match(server, /start: turkeyDayStartUtc\(now.getTime\(\)\)/);
+  assert.match(server, /const REGION = MARMARA_STATION_SEARCH_BOUNDS/);
   assert.ok(css.includes('overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain'));
   assert.ok(css.includes('touch-action:pan-x'));
   assert.ok(css.includes('#tabbar button{flex:0 0 72px'));
@@ -216,7 +219,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v11/);
+  assert.match(sw, /marmara-pulse-shell-v12/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
@@ -243,8 +246,31 @@ test('detailed alert assets are served by the server and the test button uses th
 test('live station panel reports measured sub-five-second stations without changing archive polling', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
-  assert.match(html, /5 sn altı istasyon:/);
+  assert.match(html, /5 sn altı:/);
   assert.match(html, /refreshStationBridgeHealth\(\);\},3000\)/);
   assert.match(server, /const SEEDLINK_FLUSH_INTERVAL_MS = .*\|\| 50/);
   assert.match(server, /const ARCHIVE_POLL_MS=10000/);
+});
+
+
+test('station list and map expose only stations meeting Marmara and strict latency admission', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  const start = html.indexOf('function getAcceptedStationRecords');
+  const end = html.indexOf('function fitStationMap', start);
+  const admission = html.slice(start, end);
+  assert.match(admission, /age>=10000/);
+  assert.match(admission, /return inMarmara\|\|age<=5000/);
+  assert.match(html, /const acceptedRecords=getAcceptedStationRecords\(now\)/);
+  assert.match(server, /assessStationData\(out\.station, admissionAgeMs\)/);
+  assert.match(server, /maxAgeMs: 9999/);
+  assert.match(html, /5–10 saniye arası yalnızca Marmara içindeki istasyonlarda ikincil görüntülemedir/);
+});
+
+
+test('Marmara scope and nearby-city scope use separate geographic windows', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /const MARMARA_AREA = \{ s: 39\.0, n: 42\.2, w: 25\.5, e: 32\.5 \}/);
+  assert.match(html, /const b=s==='mar'\?MARMARA:MARMARA_AREA/);
+  assert.match(html, /Marmara çevresi/);
 });

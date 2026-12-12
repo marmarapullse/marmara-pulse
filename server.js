@@ -1,4 +1,4 @@
-// MARMARA PULSE — Türkiye geneli AFAD/EMSC kataloğu + Kandilli EIDA MiniSEED arşiv analiz köprüsü. Node 18+ gerekir.
+// MARMARA PULSE — Marmara ve yakın çevresi deprem kataloğu + bölgesel SeedLink istasyon köprüsü. Node 18+ gerekir.
 // Çalıştır: node server.js  ->  http://localhost:3000
 const http = require('http');
 const fs = require('fs');
@@ -16,6 +16,7 @@ const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
+const { MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmaraNearbyArea, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
 const zlib = require('zlib');
 
 // SeisplotJS 3.2.7 nodeonly entry imports util.mjs, which declares a web component
@@ -70,13 +71,22 @@ const AVAILABILITY_PROVIDERS = [
 ];
 // KOERI EIDA'nın kalıcı ağları KO/IJ/TL; geçici arşiv ağı 6G_2013'tür.
 const KOERI_ALLOWED_NETWORKS = new Set(['KO', 'IJ', 'TL', '6G_2013', 'TU']); // TU: AFAD Turkish National Seismic Network (provider availability varies)
-// Türkiye sorgu sınırları; Marmara filtresi istemci tarafındaki bölge sekmesinde uygulanır.
-const TURKEY = { minLat: 35.5, maxLat: 42.5, minLon: 25.5, maxLon: 45.0 };
+// Katalog ve operasyonel istasyon odağı yalnızca Marmara Denizi ve yakın çevresidir.
+const REGION = MARMARA_STATION_SEARCH_BOUNDS;
 
 const quakeStore = new QuakeStore(); // kaynaklar arası birleştirme, revizyon ve 24 saat budama
 const clients = new Set();
 let status = { ok: false, lastOk: null, error: 'Henüz bağlanılmadı', sources: { afad: { ok: false }, emsc: { ok: false } } };
 const sourceStatus = { afad: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, kandilli: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, emsc: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' } };
+const stationAdmission = { acceptedFast: 0, acceptedSecondary: 0, rejectedTooOld: 0, rejectedOutsideSlow: 0, rejectedInvalid: 0, decisions: [] };
+function recordStationAdmission(station, ageMs, decision, source) {
+  if (decision.accepted) { if (decision.tier === 'fast') stationAdmission.acceptedFast++; else stationAdmission.acceptedSecondary++; }
+  else if (decision.reason === 'age-10-seconds-or-more') stationAdmission.rejectedTooOld++;
+  else if (decision.reason === 'outside-marmara-not-fast-enough') stationAdmission.rejectedOutsideSlow++;
+  else stationAdmission.rejectedInvalid++;
+  stationAdmission.decisions.push({ station: station ? `${station.network || ''}.${station.code || station.station || ''}` : 'unknown', source, ageMs: Number.isFinite(Number(ageMs)) ? Math.round(Number(ageMs)) : null, accepted: decision.accepted, tier: decision.tier, reason: decision.reason, inMarmara: decision.inMarmara, at: Date.now() });
+  if (stationAdmission.decisions.length > 40) stationAdmission.decisions.shift();
+}
 
 
 // --- Sensör modu: şarjdaki cihazlardan gelen sarsıntı tetiklemeleri ---
@@ -136,7 +146,7 @@ function loadHistory() {
   if (HIST.busy) return HIST.busy;
   HIST.busy = (async () => {
     const U = 'https://earthquake.usgs.gov/fdsnws/event/1/', f = ms => new Date(ms).toISOString().slice(0, 19);
-    const box = 'minlatitude=35.5&maxlatitude=42.5&minlongitude=25.5&maxlongitude=45';
+    const box = `minlatitude=${REGION.minLat}&maxlatitude=${REGION.maxLat}&minlongitude=${REGION.minLon}&maxlongitude=${REGION.maxLon}`;
     const r = await fetch(`${U}query?format=geojson&starttime=1999-01-01&minmagnitude=6&orderby=time&${box}`, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error('USGS HTTP ' + r.status);
     const ev = (await r.json()).features.map(x => ({ id: x.id, time: new Date(x.properties.time).toISOString(), mag: x.properties.mag,
@@ -167,21 +177,23 @@ const emscRealtime = { connected: false, connectedAt: null, lastMessageAt: null,
 let afadBusy = false, kandilliBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
 function ingest(records, source) {
   const now = Date.now();
-  const { fresh, updated } = quakeStore.ingest(records, now);
+  const scoped = records.filter(q => isWithinMarmaraNearbyArea(q.lat, q.lon));
+  const excluded = records.length - scoped.length;
+  const { fresh, updated } = quakeStore.ingest(scoped, now);
   for (const q of fresh) {
-    // Gecikme yalnızca sunucu çalışırken yakalanan yeni olaylar için anlamlıdır; açılıştaki 24 saatlik geçmiş için değil.
     q.detectedAt = now;
     if (catalogPrimed[source]) q.latencySec = Math.max(0, Math.round((now - Date.parse(q.time)) / 1000));
     broadcast('quake', q);
   }
   for (const q of updated) broadcast('update', q);
+  return { accepted: scoped.length, excluded, fresh: fresh.length, updated: updated.length };
 }
 const catalogLogAt = new Map();
-function logCatalogPoll(source, accepted, received, skipped = 0) {
+function logCatalogPoll(source, accepted, received, skipped = 0, excluded = 0) {
   const now = Date.now(), last = catalogLogAt.get(source) || 0;
   if (now - last < 60000) return;
   catalogLogAt.set(source, now);
-  console.info(`[Katalog ${source}] received=${received} normalized=${accepted} skipped=${skipped} pool=${quakeStore.values().length}`);
+  console.info(`[Katalog ${source}] received=${received} marmaraAccepted=${accepted} outsideRegion=${excluded} skipped=${skipped} pool=${quakeStore.values().length}`);
 }
 function updateOverallStatus() {
   const afad=sourceStatus.afad,kandilli=sourceStatus.kandilli,emsc=sourceStatus.emsc;
@@ -193,10 +205,14 @@ async function pollAFAD() {
   if (afadBusy) return;
   afadBusy = true;
   try {
-    // AFAD'ın güncel sözleşmesi son 1000 olayı varsayılan olarak yeniden eskiye verir.
-    // start/end filtreleri, sunucunun uyku sonrası yeniden açıldığı anlarda veya API
-    // sözleşmesi değiştiğinde gereksiz boş/eksik pencere riskini artırmasın diye kullanılmaz.
-    const params = new URLSearchParams({ limit: '1000', orderby: 'timedesc', format: 'json' });
+    // AFAD tarihleri UTC'dir. Türkiye takvim gününün başlangıcından itibaren Marmara kutusunu sorgula.
+    const now = new Date();
+    const params = new URLSearchParams({
+      start: turkeyDayStartUtc(now.getTime()), end: now.toISOString().slice(0, 19),
+      minlat: String(REGION.minLat), maxlat: String(REGION.maxLat),
+      minlon: String(REGION.minLon), maxlon: String(REGION.maxLon),
+      limit: '1000', orderby: 'timedesc', format: 'json'
+    });
     const r = await fetch(`${AFAD}?${params}`, {
       signal: AbortSignal.timeout(12000),
       headers: { Accept: 'application/json' }
@@ -206,13 +222,10 @@ async function pollAFAD() {
     if (!Array.isArray(body)) throw new Error('AFAD yanıtı dizi biçiminde değil');
     const { records, skipped } = normalizeMany(body, normalizeAFAD);
     if (body.length && !records.length) throw new Error(`AFAD ${body.length} kayıt gönderdi ancak hiçbiri çözümlenemedi`);
-    ingest(records, 'afad');
-    logCatalogPoll('AFAD', records.length, body.length, skipped);
+    const admitted = ingest(records, 'afad');
+    logCatalogPoll('AFAD', admitted.accepted, body.length, skipped, admitted.excluded);
     catalogPrimed.afad = true;
-    sourceStatus.afad = {
-      ok: true, lastOk: Date.now(), error: null,
-      skipped, records: records.length, received: body.length
-    };
+    sourceStatus.afad = { ok: true, lastOk: Date.now(), error: null, skipped, records: admitted.accepted, excluded: admitted.excluded, received: body.length };
   } catch (err) {
     sourceStatus.afad = { ...sourceStatus.afad, ok: false, error: err.message };
     if (Date.now() - afadLastErrorLogAt > 60000) {
@@ -241,12 +254,12 @@ async function pollKandilli() {
     if (body.result.length && !parsed.records.length) {
       throw new Error('Kandilli ' + body.result.length + ' kayıt gönderdi ancak hiçbiri çözümlenemedi. Örnek neden: ' + (parsed.errors[0] || 'bilinmeyen alan hatası'));
     }
-    ingest(parsed.records, 'kandilli');
-    logCatalogPoll('Kandilli', parsed.records.length, body.result.length, parsed.skipped);
+    const admitted = ingest(parsed.records, 'kandilli');
+    logCatalogPoll('Kandilli', admitted.accepted, body.result.length, parsed.skipped, admitted.excluded);
     catalogPrimed.kandilli = true;
     sourceStatus.kandilli = {
       ok: true, lastOk: Date.now(), error: null, skipped: parsed.skipped,
-      records: parsed.records.length, received: body.result.length,
+      records: admitted.accepted, excluded: admitted.excluded, received: body.result.length,
       provider: 'Kandilli verisi · topluluk API aracısı'
     };
     if (parsed.skipped && Date.now() - kandilliLastErrorLogAt > 60000) {
@@ -270,16 +283,16 @@ async function pollEMSC() {
   try {
     const now = new Date();
     const params = new URLSearchParams({ format: 'json', starttime: new Date(now - 24 * 3600e3).toISOString(), endtime: new Date(+now + 3600e3).toISOString(),
-      minlatitude: String(TURKEY.minLat), maxlatitude: String(TURKEY.maxLat), minlongitude: String(TURKEY.minLon), maxlongitude: String(TURKEY.maxLon), limit: '500', orderby: 'time' });
+      minlatitude: String(REGION.minLat), maxlatitude: String(REGION.maxLat), minlongitude: String(REGION.minLon), maxlongitude: String(REGION.maxLon), limit: '500', orderby: 'time' });
     const r = await fetch(`${EMSC}?${params}`, { signal: AbortSignal.timeout(10000), headers: { Accept: 'application/json' } });
     if (!r.ok) throw new Error('EMSC HTTP ' + r.status);
     const body = await r.json();
     if (!Array.isArray(body.features)) throw new Error('EMSC yanıt biçimi beklenmiyor');
     const { records, skipped } = normalizeMany(body.features, normalizeEMSC);
-    ingest(records, 'emsc');
-    logCatalogPoll('EMSC', records.length, body.features.length, skipped);
+    const admitted = ingest(records, 'emsc');
+    logCatalogPoll('EMSC', admitted.accepted, body.features.length, skipped, admitted.excluded);
     catalogPrimed.emsc = true;
-    sourceStatus.emsc = { ok: true, lastOk: Date.now(), error: null, skipped, records: records.length };
+    sourceStatus.emsc = { ok: true, lastOk: Date.now(), error: null, skipped, records: admitted.accepted, excluded: admitted.excluded };
   } catch (err) { sourceStatus.emsc = { ...sourceStatus.emsc, ok: false, error: err.message }; }
   finally { emscBusy = false; }
   updateOverallStatus();
@@ -316,7 +329,7 @@ function startEmscRealtime() {
   ws.on('pong', () => { alive = true; });
   ws.on('message', data => {
     alive = true;
-    const q = normalizeEMSCRealtime(data.toString(), TURKEY);
+    const q = normalizeEMSCRealtime(data.toString(), REGION);
     emscRealtime.lastMessageAt = Date.now();
     if (!q) return;
     emscRealtime.messages++;
@@ -394,8 +407,8 @@ function fetchKandilliResponse(q) {
 
 async function fetchStationInventory() {
   const params = new URLSearchParams({
-    network: '*', minlatitude: String(TURKEY.minLat), maxlatitude: String(TURKEY.maxLat),
-    minlongitude: String(TURKEY.minLon), maxlongitude: String(TURKEY.maxLon),
+    network: '*', minlatitude: String(MARMARA_STATION_SEARCH_BOUNDS.minLat), maxlatitude: String(MARMARA_STATION_SEARCH_BOUNDS.maxLat),
+    minlongitude: String(MARMARA_STATION_SEARCH_BOUNDS.minLon), maxlongitude: String(MARMARA_STATION_SEARCH_BOUNDS.maxLon),
     level: 'station', format: 'text', includerestricted: 'false', nodata: '404'
   });
   const errors=[];
@@ -403,11 +416,28 @@ async function fetchStationInventory() {
     try {
       const result=await fetchFdsnFromProviders('station',params,[provider],{timeoutMs:12000,accept:'text/plain'});
       const rows=result.data.split(/\r?\n/).filter(line=>line.trim()&&!line.trim().startsWith('#'));
-      if (!rows.length) throw new Error('Türkiye sınırları içinde açık istasyon metaverisi satırı dönmedi.');
+      if (!rows.length) throw new Error('Marmara ve yakın çevresinde açık istasyon metaverisi satırı dönmedi.');
       return result;
     } catch(error) { errors.push(`${provider.name}: ${error.message}`); }
   }
-  throw Object.assign(new Error(`Türkiye istasyon envanteri hiçbir FDSN sağlayıcısından alınamadı. ${errors.join(' | ')}`),{status:502,details:errors});
+  throw Object.assign(new Error(`Marmara istasyon envanteri hiçbir FDSN sağlayıcısından alınamadı. ${errors.join(' | ')}`),{status:502,details:errors});
+}
+
+async function getMarmaraSeedLinkStations() {
+  if (seedLinkStationSubscriptions && Date.now() - seedLinkStationInventoryAt < 6 * 3600e3) return seedLinkStationSubscriptions;
+  if (seedLinkStationInventoryPromise) return seedLinkStationInventoryPromise;
+  seedLinkStationInventoryPromise = (async () => {
+    const inventory = await fetchStationInventory();
+    const stations = parseMarmaraStationInventory(inventory.data, SEEDLINK_NETWORKS, Date.now(), 30);
+    if (!stations.length) throw new Error('Marmara ve yakın çevresinde SeedLink ağlarına ait etkin, açık istasyon bulunamadı. Türkiye geneline abonelik yapılmadı.');
+    seedLinkStationSubscriptions = stations;
+    seedLinkStationInventoryAt = Date.now();
+    seedLinkState.stationCatalogCount = stations.length;
+    seedLinkState.stationCatalogSample = stations.slice(0, 12).map(station => station.id);
+    seedLinkState.subscribedStations = stations.map(station => station.id);
+    return stations;
+  })().finally(() => { seedLinkStationInventoryPromise = null; });
+  return seedLinkStationInventoryPromise;
 }
 
 async function fetchStationChannels(network, station) {
@@ -723,13 +753,12 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/station-health') {
     const now = Date.now();
     const feeds = [...kandilliPolls.values()];
-    const recent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt <= 30000);
-    const archiveLastDataAt = recent.reduce((latest, x) => Math.max(latest, x.lastDataAt || 0), 0) || null;
+    const recent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt >= 0 && now - x.lastDataAt < 10000);
     const seedDataAgeMs = seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt;
-    const seedRecent = seedDataAgeMs !== null && seedDataAgeMs >= 0 && seedDataAgeMs <= 30000;
-    const lastDataAt = Math.max(archiveLastDataAt || 0, seedRecent ? seedLinkState.lastDataAt : 0) || null;
-    const activeStations = [...new Set([...feeds.map(x => x.station), ...seedLinkState.stations])];
+    const seedRecent = seedDataAgeMs !== null && seedDataAgeMs >= 0 && seedDataAgeMs <= 5000;
     const liveMeasurements = seedLinkMetrics.snapshot(now);
+    const lastDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
+    const activeStations = [...new Set([...liveMeasurements.stations.map(x => x.station), ...recent.map(x => x.station)])];
     const seedLink = {
       ...seedLinkState,
       dataAgeMs: seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt,
@@ -740,19 +769,22 @@ const server = http.createServer((req, res) => {
     };
     return json(res, 200, {
       ok: true, service: 'marmara-pulse-integrated-station-bridge',
-      providerConnected: seedRecent || recent.length > 0, connectedClients: stationWss.clients.size,
+      providerConnected: seedRecent, hasAcceptedData: activeStations.length > 0, connectedClients: stationWss.clients.size,
       activeArchiveFeeds: feeds.length, freshDataFeeds: recent.length,
       activeStations, lastDataAt,
-      waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : 'fdsn-archive-fallback',
+      waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : recent.length ? 'fdsn-archive-secondary' : 'offline',
       liveStream: seedRecent, liveMeasurementCount: liveMeasurements.totalMeasurements,
-      liveStationCount: liveMeasurements.stationCount,
+      acceptedStationCount: liveMeasurements.stationCount + recent.length,
+      liveStationCount: liveMeasurements.underFiveSecondsStationCount,
+      secondaryStationCount: Math.max(0, liveMeasurements.stationCount - liveMeasurements.underFiveSecondsStationCount),
       liveUnderFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
+      admissionPolicy: { ...stationAdmission, decisions: stationAdmission.decisions.slice(-20) },
       seedLink,
       providers: [...new Set([...recent.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? ['EarthScope SeedLink WSS'] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
-      note: seedRecent ? 'Son 30 saniyede SeedLink üzerinden gerçek miniSEED paketi alındı ve StationXML yanıtı uygulanarak işlendi.'
-        : recent.length ? 'Gerçek ve kalibre edilmiş FDSN arşiv verisi alındı; SeedLink akışı henüz doğrulanmadı.'
-          : 'Sağlayıcıdan doğrulanmış gerçek dalga paketi henüz alınmadı. WebSocket istemcisinin bağlı olması tek başına veri kanıtı değildir.'
+      note: seedRecent ? '5 saniye veya daha hızlı kalibre edilmiş Marmara SeedLink verisi alınıyor. 5–10 saniye yalnızca Marmara içi ikincil görüntülemedir; 10 saniye ve üzeri reddedilir.'
+        : recent.length ? '5–10 saniyelik Marmara içi ikincil veri var; erken uyarı değerlendirmesine katılmaz.'
+          : 'Kabul koşullarını sağlayan dalga paketi yok. Marmara dışı istasyonlar yalnızca 5 saniye veya daha hızlıysa kabul edilir.'
     });
   }
   if (req.method === 'POST' && req.url === '/station-ingest') {
@@ -768,7 +800,13 @@ const server = http.createServer((req, res) => {
         if (oversized) return json(res, 413, { error: 'Payload too large' });
         const frame = JSON.parse(body || '{}');
         if (!frame || frame.type !== 'waveform') return json(res, 422, { error: 'Yalnızca normalize waveform paketi kabul edilir; katalog/trigger paketi değildir.' });
-        const result = externalStationEngine.ingest(frame, Date.now(), { source: 'external-ingest' });
+        const externalEndAt = Number(frame.timestamp) + (Array.isArray(frame.samples) ? frame.samples.length - 1 : 0) / Number(frame.sampleRate) * 1000;
+        const externalNow = Date.now();
+        const externalAgeMs = externalNow - externalEndAt;
+        const externalAdmission = assessStationData(frame.station, externalAgeMs);
+        recordStationAdmission(frame.station, externalAgeMs, externalAdmission, 'external-ingest');
+        if (!externalAdmission.accepted) return json(res, 422, { error: 'İstasyon kabul politikası: ' + externalAdmission.reason });
+        const result = externalStationEngine.ingest(frame, externalNow, { maxAgeMs: 9999, source: 'external-ingest' });
         if (result.error) return json(res, 422, { error: result.error });
         const p = result.packet;
         const waveform = { type: 'waveform', station: p.station, timestamp: p.timestamp, sampleRate: p.sampleRate,
@@ -788,7 +826,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.url === '/config' && req.method === 'GET') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
-  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Türkiye', bounds: TURKEY, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'AFAD resmî katalog; Kandilli katalog verisi topluluk API aracısı üzerinden; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' });
+  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Marmara ve yakın çevresi', bounds: REGION, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'Katalog yalnızca Marmara ve yakın çevresini kapsar. AFAD resmî katalog; Kandilli topluluk API aracısı; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' });
   if (req.url === '/auth/google' && req.method === 'POST') {
     let body = ''; req.on('data', c => { body += c; if (body.length > 12000) req.destroy(); });
     req.on('end', async () => {
@@ -855,7 +893,7 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
@@ -863,7 +901,8 @@ let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
 let seedLinkLastStatusLogAt = 0;
 let seedLinkSocket = null;
-const seedLinkSkipNetworks = new Set(); // yeniden bağlanmada tekrar denenmeyecek, sunucunun reddettiği ağlar
+const seedLinkSkipStations = new Set(); // yeniden bağlanmada yalnızca reddedilen tekil istasyonlar atlanır.
+let seedLinkStationSubscriptions = null, seedLinkStationInventoryAt = 0, seedLinkStationInventoryPromise = null;
 let seedLinkFlushTimer = null;
 let seedLinkReconnectTimer = null;
 let seedLinkReconnectDelay = 5000;
@@ -900,10 +939,11 @@ stationWss.on('connection', ws => {
   const appHeartbeat = setInterval(() => {
     if (ws.readyState !== WebSocket.OPEN) { clearInterval(appHeartbeat); return; }
     const age = seedLinkState.lastDataAt == null ? null : Date.now() - seedLinkState.lastDataAt;
-    const fresh = age !== null && age >= 0 && age <= 30000;
+    const fresh = age !== null && age >= 0 && age <= 5000;
+    const acceptedStations = seedLinkMetrics.snapshot(Date.now()).stations.map(x => x.station);
     try {
       ws.send(JSON.stringify({ type: 'bridge_heartbeat', at: Date.now(), providerConnected: fresh,
-        lastDataAt: seedLinkState.lastDataAt, activeStations: seedLinkState.stations.slice(0, 12) }));
+        lastDataAt: seedLinkState.lastDataAt, activeStations: acceptedStations.slice(0, 12) }));
     } catch (err) { console.warn('[Station WS] heartbeat send failed:', err.message); }
   }, 10000);
   transportHeartbeat.unref?.(); appHeartbeat.unref?.();
@@ -913,7 +953,7 @@ stationWss.on('connection', ws => {
   });
   ws.on('error', err => console.warn('[Station WS] client error:', err.message));
   const age = seedLinkState.lastDataAt == null ? null : Date.now() - seedLinkState.lastDataAt;
-    const fresh = age !== null && age >= 0 && age <= 30000;
+    const fresh = age !== null && age >= 0 && age <= 5000;
   ws.send(JSON.stringify({ type: 'status', ok: fresh, provider: 'EarthScope SeedLink WSS',
     liveStream: fresh, lastDataAt: seedLinkState.lastDataAt, activeStations: seedLinkState.stations.slice(0, 12),
     message: fresh
@@ -952,12 +992,16 @@ kandilliWss.on('connection',(ws,req)=>{
         if(samples.length<20)break;
         const timestamp=out.timestamp+at*dt;
         const frame={type:'waveform',station:out.station,timestamp,sampleRate:out.sampleRate,unit:'m/s2',calibrated:true,responseCorrected:true,samples};
-        const result=archiveStationEngine.ingest(frame,Date.now(),{maxAgeMs:5*60*1000,source:'fdsn-archive'});
+        const sampleEndAt=timestamp+(samples.length-1)*dt, admissionNow=Date.now(), ageMs=admissionNow-sampleEndAt;
+        const admission=assessStationData(out.station,ageMs);
+        recordStationAdmission(out.station,ageMs,admission,'fdsn-archive');
+        if(!admission.accepted){lastError=admission.reason==='age-10-seconds-or-more'?'Arşiv örneği 10 saniye veya daha eski; uygulama kabul etmedi.':'Marmara dışı istasyon 5 saniye sınırını karşılamıyor.';continue;}
+        const result=archiveStationEngine.ingest(frame,admissionNow,{maxAgeMs:9999,source:'fdsn-archive'});
         if(result.error){lastError=result.error;break;}
         lastEnd=timestamp+samples.length*dt;lastTimestamp=timestamp;sent++;
         const payload=JSON.stringify({...frame,unit:'g',source:'fdsn-archive',samples:result.packet.samplesG});
         for(const client of stationWss.clients)if(client.readyState===WebSocket.OPEN)client.send(payload);
-        feedState.lastDataAt=Date.now();feedState.lastError=null;feedState.waveformProvider=waveform.provider;feedState.stationXMLProvider=out.calibration.stationXMLProvider;
+        feedState.lastDataAt=sampleEndAt;feedState.lastError=null;feedState.waveformProvider=waveform.provider;feedState.stationXMLProvider=out.calibration.stationXMLProvider;
       }
       // Gecikmeli arşiv paketleri yalnızca gösterim/analiz içindir; tetik adayı yayınlanmaz.
       if(sent)ws.send(JSON.stringify({type:'tail_status',ok:true,station:key,sampleCount:out.samples.length-first,packets:sent,timestamp:lastTimestamp,delayMs:Math.max(0,Date.now()-lastEnd),calibrated:true,waveformProvider:waveform.provider,stationXMLProvider:out.calibration.stationXMLProvider,mode:'fdsn-archive-tail-polling'}));
@@ -974,6 +1018,22 @@ function startSeedLinkBackground() {
   if (seedLinkState.connecting || (seedLinkSocket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(seedLinkSocket.readyState))) return;
   seedLinkState.connecting = true;
   seedLinkState.lastError = null;
+  if (!seedLinkStationSubscriptions || Date.now() - seedLinkStationInventoryAt >= 6 * 3600e3) {
+    getMarmaraSeedLinkStations().then(() => { seedLinkState.connecting = false; startSeedLinkBackground(); }).catch(error => {
+      seedLinkState.connecting = false;
+      seedLinkState.lastError = 'Marmara SeedLink istasyon envanteri alınamadı: ' + error.message;
+      if (Date.now() - seedLinkLastErrorLogAt > 60000) { seedLinkLastErrorLogAt = Date.now(); console.error('[SeedLink Marmara envanteri]', error.message); }
+      scheduleSeedLinkReconnect();
+    });
+    return;
+  }
+  const activeSubscriptions = seedLinkStationSubscriptions.filter(station => !seedLinkSkipStations.has(station.id));
+  if (!activeSubscriptions.length) {
+    seedLinkState.connecting = false;
+    seedLinkState.lastError = 'Marmara bölgesindeki SeedLink istasyonlarının hiçbiri abonelik kabul etmedi; yeniden denenecek.';
+    seedLinkSkipStations.clear(); scheduleSeedLinkReconnect(); return;
+  }
+  seedLinkState.subscribedStations = activeSubscriptions.map(station => station.id);
   let handshakeStarted = false;
   let handshakeTimer = null;
   try {
@@ -984,9 +1044,9 @@ function startSeedLinkBackground() {
       ws.send(`${command}\r\n`);
     };
     seedLinkSocket = ws;
-    // El sıkışma ağ gruplarına bölünür. STATION komutu reddedilirse yalnızca o ağ atlanır;
-    // SELECT/DATA reddedilirse (STATION zaten kayıtlı) ağ kalıcı olarak atlanıp bağlantı yeniden kurulur.
-    const plan = seedLinkHandshakePlan(SEEDLINK_NETWORKS.filter(n => !seedLinkSkipNetworks.has(n)));
+    // Yalnızca Marmara ve yakın çevresinde envanterden seçilmiş tekil istasyonlara abone ol.
+    // Marmara dışındaki sınırlı çevre istasyonları 5 saniyeyi aşarsa veri girişinde reddedilir.
+    const plan = seedLinkHandshakePlan([], activeSubscriptions);
     let pending = [
       ...plan.header.map(command => ({ command, group: null })),
       ...plan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })))
@@ -1005,14 +1065,15 @@ function startSeedLinkBackground() {
         return;
       }
       if (!acceptedGroups.size) {
-        seedLinkState.lastError = 'SeedLink: hiçbir ağ komutu sunucu tarafından kabul edilmedi.';
-        try { ws.close(4002, 'no network accepted'); } catch {}
+        seedLinkState.lastError = 'SeedLink: Marmara çevresindeki hiçbir istasyon aboneliği kabul edilmedi.';
+        try { ws.close(4002, 'no Marmara station accepted'); } catch {}
         return;
       }
       // END el sıkışmanın son komutudur ve metinsel OK yanıtı yoktur.
       endSent = true;
       sendSeedLinkCommand('END');
-      seedLinkState.acceptedNetworks = [...acceptedGroups];
+      seedLinkState.acceptedStations = [...acceptedGroups];
+      seedLinkState.acceptedNetworks = [...new Set([...acceptedGroups].map(id => id.split('.')[0]))];
       seedLinkState.handshakeAt = Date.now();
       seedLinkState.handshakeReady = true;
       seedLinkState.connected = true;
@@ -1023,6 +1084,7 @@ function startSeedLinkBackground() {
       seedLinkState.connected = false;
       seedLinkState.handshakeReady = false;
       seedLinkState.acceptedNetworks = [];
+      seedLinkState.acceptedStations = [];
       seedLinkState.connectedAt = Date.now();
       seedLinkReconnectDelay = 5000;
       sendSeedLinkCommand('HELLO');
@@ -1064,15 +1126,16 @@ function startSeedLinkBackground() {
           const failed = inFlight;
           awaitingCommandReply = false;
           if (failed && failed.group && /^STATION\b/.test(failed.command)) {
-            // Henüz hiçbir şey kaydedilmedi: bu ağı atla, diğerleriyle devam et.
+            // Bu tekil istasyonu atla; Marmara'daki diğer istasyonlara devam et.
             skippedGroups.add(failed.group);
-            seedLinkState.rejectedNetworks.push({ at: Date.now(), network: failed.group, command: failed.command, reply: line.slice(0, 160) });
+            seedLinkSkipStations.add(failed.group);
+            seedLinkState.rejectedNetworks.push({ at: Date.now(), station: failed.group, command: failed.command, reply: line.slice(0, 160) });
             if (seedLinkState.rejectedNetworks.length > 20) seedLinkState.rejectedNetworks.shift();
-            seedLinkState.lastError = `SeedLink ${failed.group} ağı reddedildi (${line.slice(0, 120)}); diğer ağlarla devam ediliyor.`;
+            seedLinkState.lastError = `SeedLink ${failed.group} istasyonu reddedildi (${line.slice(0, 120)}); diğer Marmara istasyonları deneniyor.`;
             sendNextHandshakeCommand();
           } else {
             if (failed && failed.group) {
-              seedLinkSkipNetworks.add(failed.group);
+              seedLinkSkipStations.add(failed.group);
               seedLinkState.rejectedNetworks.push({ at: Date.now(), network: failed.group, command: failed.command, reply: line.slice(0, 160) });
             }
             seedLinkState.lastError = `SeedLink komut yanıtı: ${line}`;
@@ -1100,8 +1163,7 @@ function startSeedLinkBackground() {
       const station = network ? packet.stationId.slice(network.length + 1) : '';
       if (!network || !station) return;
       const stationKey = `${network}.${station}`;
-      if (!seedLinkState.stations.includes(stationKey)) seedLinkState.stations.push(stationKey);
-      if (packet.format !== '2' && packet.format !== '3') return;
+        if (packet.format !== '2' && packet.format !== '3') return;
       (async () => {
         try {
           const sp = await import('seisplotjs/nodeonly');
@@ -1223,11 +1285,21 @@ async function flushSeedLinkBuffers() {
           if (samples.length < 20) continue;
 
           const timestamp = out.timestamp + first * dt;
+          const sampleEndAt = timestamp + (samples.length - 1) * dt;
+          const admissionNow = Date.now();
+          const admissionAgeMs = admissionNow - sampleEndAt;
+          const admission = assessStationData(out.station, admissionAgeMs);
+          recordStationAdmission(out.station, admissionAgeMs, admission, 'seedlink');
+          if (!admission.accepted) {
+            seedLinkChannelSelector.markFailure(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
+            entry.lastProcessedAt = processingLastAt;
+            continue;
+          }
           const frame = {
             type: 'waveform', station: out.station, timestamp, sampleRate: out.sampleRate,
             unit: 'm/s2', calibrated: true, responseCorrected: true, samples
           };
-          const result = stationEngine.ingest(frame, Date.now(), { source: 'seedlink' });
+          const result = stationEngine.ingest(frame, admissionNow, { source: 'seedlink', maxAgeMs: 9999 });
           if (result.error) throw new Error(result.error);
           const packet = { ...frame, unit: 'g', source: 'seedlink', delayed: result.delayed === true, dataAgeMs: result.dataAgeMs ?? Math.max(0, Date.now() - result.packet.endTime), samples: result.packet.samplesG };
           const payload = JSON.stringify(packet);
@@ -1243,11 +1315,13 @@ async function flushSeedLinkBuffers() {
             for (const client of stationWss.clients) if (client.readyState === WebSocket.OPEN) client.send(event);
           }
           seedLinkChannelSelector.markSuccess(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
-          const sampleEndAt = timestamp + (samples.length - 1) * dt; // gerçek son örnek zamanı; exclusive end değil
           const receivedAt = receivedAtForBatch; // decode sürerken gelen sonraki paketlerin zamanı bu ölçüme karışmaz
           const processedAt = Date.now();
           seedLinkState.lastDataAt = sampleEndAt;
           seedLinkState.lastLatencyMs = processedAt - sampleEndAt;
+          const acceptedStationId = `${entry.network}.${entry.station}`;
+          if (!seedLinkState.stations.includes(acceptedStationId)) seedLinkState.stations.push(acceptedStationId);
+          if (seedLinkState.stations.length > 100) seedLinkState.stations.shift();
           const measurement = seedLinkMetrics.record({
             station: `${entry.network}.${entry.station}`,
             sampleStartAt: timestamp, sampleEndAt, receivedAt, processedAt,

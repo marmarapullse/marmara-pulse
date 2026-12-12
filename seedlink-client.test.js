@@ -40,3 +40,16 @@ test('binary WebSocket frame containing SeedLink HELLO banner is recognized as p
   assert.equal(isSeedLinkHelloFrame(banner), true);
   assert.equal(isSeedLinkHelloFrame(Buffer.from('SE2D')), false);
 });
+
+
+test('Marmara subscription handshake requests exact stations and never a nationwide network wildcard', () => {
+  const { seedLinkHandshakePlan } = require('./seedlink-client');
+  const plan = seedLinkHandshakePlan([], [
+    { network: 'KO', station: 'IST1' },
+    { network: '6G_2013', station: 'AB12' },
+    { network: 'GF', station: 'OUT1' }
+  ]);
+  assert.deepEqual(plan.groups.map(group => group.stationId), ['KO_IST1', '6G_2013_AB12', 'GF_OUT1']);
+  assert.ok(plan.groups.every(group => group.commands[0].startsWith('STATION ')));
+  assert.ok(plan.groups.every(group => !group.commands[0].endsWith('_*')));
+});

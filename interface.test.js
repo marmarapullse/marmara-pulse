@@ -29,7 +29,7 @@ test('research trigger candidates cannot be represented as a verified public ala
 
 test('delayed SeedLink frames are excluded from live trigger analysis', () => {
   assert.match(html, /msg\.delayed===true/);
-  assert.match(html, /seedAgeMs>15000/);
+  assert.match(html, /seedAgeMs>=10000/);
   assert.match(html, /state\.sampleTimestamp=sampleEndAt/);
 });
 
@@ -58,8 +58,8 @@ test('station map has multiple tile-provider fallbacks and preserves source-qual
   assert.match(html, /tile\.openstreetmap\.org/);
   assert.match(html, /basemaps\.cartocdn\.com/);
   assert.match(html, /tile\.openstreetmap\.fr\/hot/);
-  assert.match(html, /stationRecords\.forEach\(st=>/);
-  assert.match(html, /canlılık doğrulanmadı/);
+  assert.match(html, /acceptedRecords\.forEach\(st =>/);
+  assert.match(html, /Kabul edilmiş dalga verisi/);
   assert.match(html, /Harita karoları gecikti/);
 });
 
@@ -79,11 +79,11 @@ test('station map has a third fallback, stable dimensions and resize recovery', 
 });
 
 test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA triggers', () => {
-  assert.match(html, /const delayed=msg\.source==='seedlink'/);
+  assert.match(html, /const delayed=seedAgeMs>5000\|\|msg\.delayed===true/);
   assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
   assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
   assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
-  assert.match(html, /Son 30 sn veri gelen istasyon/);
+  assert.match(html, /5 sn ve altı hızlı istasyon/);
 });
 
 test('soil workspace presents a clear sequence and site-scale building simulation', () => {

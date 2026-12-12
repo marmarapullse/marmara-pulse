@@ -23,12 +23,12 @@ test('beş saniye hedefi yalnızca gerçek örnek bitiş zamanına göre hesapla
   const metrics = new SeedLinkMetrics();
   metrics.record({ station: 'KO.FRESH', sampleStartAt: 1000, sampleEndAt: 4000,
     receivedAt: 4100, processedAt: 4200, sampleCount: 100, sampleRate: 100 });
-  metrics.record({ station: 'KO.STALE', sampleStartAt: 1000, sampleEndAt: 1000,
+  metrics.record({ station: 'KO.STALE', sampleStartAt: -4000, sampleEndAt: -3000,
     receivedAt: 9000, processedAt: 9100, sampleCount: 100, sampleRate: 100 });
   const snapshot = metrics.snapshot(8000);
   assert.equal(snapshot.totalMeasurements, 2);
   assert.equal(snapshot.underFiveSecondsStationCount, 1);
-  assert.equal(snapshot.stations.find(item => item.station === 'KO.STALE').underFiveSeconds, false);
+  assert.equal(snapshot.stations.some(item => item.station === 'KO.STALE'), false);
 });
 
 test('istasyon ölçüm geçmişi sınırlı tutulur ve ölçüm toplamı korunur', () => {
@@ -42,10 +42,19 @@ test('istasyon ölçüm geçmişi sınırlı tutulur ve ölçüm toplamı korunu
   assert.equal(snapshot.stationCount, 2);
 });
 
-test('gecikme sınıfları 5 saniyeyi kabul sınırı değil performans hedefi olarak gösterir', () => {
+test('5 saniye eşik değeri hızlıdır, 10 saniye ve üzeri ölçümler snapshotta gösterilmez', () => {
   const { latencyClass } = require('./seedlink-metrics');
-  assert.equal(latencyClass(1200), 'excellent');
+  assert.equal(latencyClass(5000), 'excellent');
   assert.equal(latencyClass(7000), 'good');
-  assert.equal(latencyClass(18000), 'delayed');
+  assert.equal(latencyClass(10000), 'delayed');
   assert.equal(latencyClass(45000), 'very-delayed');
+});
+
+
+test('snapshot keeps only measurements younger than ten seconds', () => {
+  const metrics = new SeedLinkMetrics();
+  metrics.record({ station: 'KO.NINE', sampleStartAt: 1, sampleEndAt: 1000, receivedAt: 2000, processedAt: 2100, sampleCount: 20, sampleRate: 20 });
+  metrics.record({ station: 'KO.TEN', sampleStartAt: -1, sampleEndAt: 0, receivedAt: 9500, processedAt: 9600, sampleCount: 20, sampleRate: 20 });
+  const snapshot = metrics.snapshot(10000);
+  assert.deepEqual(snapshot.stations.map(x => x.station), ['KO.NINE']);
 });

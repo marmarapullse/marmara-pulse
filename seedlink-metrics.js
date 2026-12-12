@@ -4,7 +4,7 @@ const MAX_STATIONS = 100;
 
 function latencyClass(ageMs) {
   if (!Number.isFinite(ageMs) || ageMs < 0) return 'invalid';
-  if (ageMs < 5000) return 'excellent';
+  if (ageMs <= 5000) return 'excellent';
   if (ageMs < 10000) return 'good';
   if (ageMs < 30000) return 'delayed';
   return 'very-delayed';
@@ -52,9 +52,9 @@ class SeedLinkMetrics {
     const stations = [...this.stations.values()].map(metric => ({
       ...metric,
       endToEndAgeMs: now - metric.sampleEndAt,
-      underFiveSeconds: now >= metric.sampleEndAt && now - metric.sampleEndAt < 5000,
+      underFiveSeconds: now >= metric.sampleEndAt && now - metric.sampleEndAt <= 5000,
       latencyClass: latencyClass(now - metric.sampleEndAt)
-    }));
+    })).filter(metric => metric.endToEndAgeMs >= 0 && metric.endToEndAgeMs < 10000);
     return {
       totalMeasurements: this.totalMeasurements,
       stationCount: stations.length,
