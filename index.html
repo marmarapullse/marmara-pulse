@@ -947,7 +947,8 @@ function marker(q) {
 }
 function updateQuakeMarker(m, q) {
   m.setLatLng([q.lat, q.lon]);
-  m.setStyle({ radius: 3 + q.mag * 2.6, color: color(q.mag), fillColor: color(q.mag), fillOpacity: .45, weight: 1.5 });
+  m.setRadius(3 + q.mag * 2.6);
+  m.setStyle({ color: color(q.mag), fillColor: color(q.mag), fillOpacity: .45, weight: 1.5 });
   m.setPopupContent(quakePopup(q));
 }
 const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
@@ -1538,13 +1539,15 @@ function paintStationMap() {
     const live = recent && !state.delayed, delayed = recent && !!state.delayed;
     const hit = !!(state && state.source === 'seedlink' && state.triggerAt && now - state.triggerAt < 10000);
     const col = hit ? '#fbbf24' : live ? '#34d399' : delayed ? '#fb923c' : st.network === 'KO' ? '#60a5fa' : st.network === 'GF' ? '#f59e0b' : st.network === 'AFAD' ? '#2dd4bf' : st.network === 'MAG' ? '#c084fc' : '#94a3b8';
-    const style = { radius: hit ? 8 : live ? 6 : delayed ? 6 : 5, color: col, fillColor: col, fillOpacity: .9, weight: 1.6 };
+    const radius = hit ? 8 : live ? 6 : delayed ? 6 : 5;
+    const style = { color: col, fillColor: col, fillOpacity: .9, weight: 1.6 };
     let marker = stationMapMarkers.get(id);
     if (!marker) {
       marker = L.circleMarker([st.lat, st.lon], style).addTo(stationLayer);
       stationMapMarkers.set(id, marker);
     } else {
       marker.setLatLng([st.lat, st.lon]);
+      marker.setRadius(radius);
       marker.setStyle(style);
       if (!stationLayer.hasLayer(marker)) marker.addTo(stationLayer);
     }
