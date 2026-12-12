@@ -93,3 +93,12 @@ input,select,textarea{border-radius:10px!important;background:#091523!important;
 }
 @media(max-width:420px){.stats{gap:7px!important}.stat span{font-size:.68rem!important}.mp-verified-facts{gap:7px}.mp-verified-fact{padding:11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Explicit, isolated UI test mode — never styled as a real verified warning. */
+.mp-test-card{border-color:rgba(245,181,75,.5);background:radial-gradient(ellipse at 50% 0%,rgba(180,119,28,.2),transparent 58%),linear-gradient(155deg,#1b2938,#0a1421 70%);box-shadow:0 30px 110px rgba(0,0,0,.62),0 0 65px rgba(235,170,64,.1)}
+.mp-test-label{display:inline-flex;align-items:center;gap:9px;color:#ffd58a;font-size:.76rem;font-weight:900;letter-spacing:.16em}
+.mp-test-label i{width:9px;height:9px;border-radius:50%;background:#f4b84d;box-shadow:0 0 0 6px rgba(244,184,77,.13)}
+.mp-test-status{display:flex;flex-direction:column;gap:5px;padding:18px 20px;border:1px solid rgba(244,184,77,.28);border-radius:16px;background:rgba(148,95,23,.13)}
+.mp-test-status b{color:#ffd58a;font-size:1rem;letter-spacing:.08em}
+.mp-test-status span{color:#d9c9a9;font-size:.88rem;line-height:1.5}
+.mp-test-foot{padding:13px 15px;border-left:3px solid #e6a34e;background:rgba(230,163,78,.08);color:#e3cfad;border-radius:0 10px 10px 0;font-size:.8rem;line-height:1.55}
