@@ -102,3 +102,21 @@ test('station state stores the actual timestamp of the last waveform sample', ()
   assert.equal(result.error, undefined);
   assert.equal(engine.states.get('KO.TIME').lastSampleAt, frame.timestamp + 950);
 });
+
+
+test('SeedLink 5 saniyeyi aşan fakat 10 saniyeden genç Marmara paketi yalnızca ikincil görüntüleme olur',()=>{
+  const e=new StationEngine(),now=Date.now();
+  const packet=frame({station:{network:'KO',code:'SECONDARY',lat:40.2,lon:29.1},timestamp:now-6001});
+  const result=e.ingest(packet,now,{source:'seedlink',maxAgeMs:9999});
+  assert.equal(result.error,undefined);
+  assert.equal(result.delayed,true);
+  assert.equal(result.trigger,null);
+  assert.equal(e.states.size,0);
+});
+
+test('SeedLink 10 saniyelik ve daha eski paketler kabul penceresi dışında kalır',()=>{
+  const e=new StationEngine(),now=Date.now();
+  const packet=frame({station:{network:'KO',code:'TOO_OLD',lat:40.2,lon:29.1},timestamp:now-11000});
+  const result=e.ingest(packet,now,{source:'seedlink',maxAgeMs:9999});
+  assert.match(result.error,/saniyeden eski/);
+});
