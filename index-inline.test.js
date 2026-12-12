@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v9/);
+  assert.match(sw, /marmara-pulse-shell-v10/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
@@ -218,4 +218,21 @@ test('service worker opens the app from an audible lock-screen test notification
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
+});
+
+
+test('detailed alert assets are served by the server and the test button uses the detailed module', () => {
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'pulse-alert-detail.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pulse-alert-detail.css'), 'utf8');
+  assert.match(server, /pulse-alert-detail\\.js/);
+  assert.match(server, /pulse-alert-detail\\.css/);
+  assert.match(html, /pulse-alert-detail\\.js\\?v=2/);
+  assert.match(html, /pulse-alert-detail\\.css\\?v=2/);
+  assert.match(script, /window\\.MarmaraPulseTestAlert=\\(\\)=>render/);
+  assert.match(script, /addEventListener\\('click'/);
+  assert.match(css, /mp-test-screen/);
+  const result = spawnSync(process.execPath, ['--check'], { input: script, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
