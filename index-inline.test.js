@@ -37,7 +37,9 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v5/);
+  assert.match(sw, /marmara-pulse-shell-v6/);
+  assert.match(sw, /pulse-alert-ux\\.css/);
+  assert.match(sw, /pulse-alert-ux\\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
   assert.match(sw, /cache\.put\(cacheKey,response\.clone\(\)\)/);
   assert.match(sw, /cache\.match\(cacheKey\)/);
@@ -176,4 +178,18 @@ test('station map refresh updates existing markers without clearing and rebuildi
   assert.ok(painter.includes('stationMapMarkers.get'));
   assert.ok(html.includes('function scheduleStationUiRefresh('));
   assert.ok(html.includes('}},5000);'));
+});
+
+
+test('verified warning presentation is a separate syntax-valid asset and is called only from the verified warning handler', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'pulse-alert-ux.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pulse-alert-ux.css'), 'utf8');
+  const result = spawnSync(process.execPath, ['--check', '--input-type=commonjs'], { input: script, encoding: 'utf8' });
+  assert.equal(result.status, 0, `verified alert asset has a syntax error:\n${result.stderr || result.stdout}`);
+  assert.match(html, /window\.MarmaraPulseVerifiedAlert\(msg\)/);
+  assert.match(html, /msg\.publicWarningAuthorized===true/);
+  assert.match(css, /\.mp-verified-screen/);
+  assert.match(script, /alertdialog/);
+  assert.match(script, /Tetik adayları, katalog kayıtları veya testler bu alarmı başlatmaz/);
 });
