@@ -6,6 +6,8 @@ const { MARMARA_BOUNDS, assessStationData, isWithinMarmara, turkeyDayStartUtc } 
 test('Marmara catalogue bounds include Marmara coast and nearby cities but exclude distant Turkey', () => {
   assert.equal(isWithinMarmara(40.98, 28.72), true);
   assert.equal(isWithinMarmara(40.78, 30.40), true);
+  assert.equal(require('./marmara-policy').isWithinMarmaraNearbyArea(40.84, 31.15), true);
+  assert.equal(isWithinMarmara(40.84, 31.15), false);
   assert.equal(isWithinMarmara(38.42, 27.14), false);
   assert.equal(isWithinMarmara(39.2, 35.0), false);
   assert.equal(MARMARA_BOUNDS.maxLon, 30.7);
