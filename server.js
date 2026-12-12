@@ -769,7 +769,7 @@ const server = http.createServer((req, res) => {
     };
     return json(res, 200, {
       ok: true, service: 'marmara-pulse-integrated-station-bridge',
-      providerConnected: seedRecent || recent.length > 0, connectedClients: stationWss.clients.size,
+      providerConnected: seedRecent, hasAcceptedData: activeStations.length > 0, connectedClients: stationWss.clients.size,
       activeArchiveFeeds: feeds.length, freshDataFeeds: recent.length,
       activeStations, lastDataAt,
       waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : recent.length ? 'fdsn-archive-secondary' : 'offline',
