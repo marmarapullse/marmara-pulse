@@ -15,12 +15,14 @@ function parseSeedLinkPacket(input) {
   const sequence = b.readBigUInt64LE(8).toString();
   const stationLength = b.readUInt8(16);
   const payloadOffset = 17 + stationLength;
-  if (!stationLength || payloadOffset + payloadLength !== b.length) return null;
+  const format = b.toString('ascii', 2, 3), subformat = b.toString('ascii', 3, 4);
+  if (payloadOffset + payloadLength !== b.length) return null;
   const stationId = b.toString('ascii', 17, payloadOffset);
-  if (!/^[A-Z0-9_]+_[A-Z0-9]+$/.test(stationId)) return null;
+  const validStationId = /^[A-Z0-9_]+_[A-Z0-9]+$/.test(stationId);
+  if (format === 'J' ? (stationId && stationId !== 'INFO' && !validStationId) : (!stationLength || !validStationId)) return null;
   return {
-    format: b.toString('ascii', 2, 3),
-    subformat: b.toString('ascii', 3, 4),
+    format,
+    subformat,
     sequence,
     stationId,
     payload: b.subarray(payloadOffset),
