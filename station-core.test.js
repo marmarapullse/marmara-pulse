@@ -120,3 +120,12 @@ test('SeedLink 10 saniyelik ve daha eski paketler kabul penceresi dışında kal
   const result=e.ingest(packet,now,{source:'seedlink',maxAgeMs:9999});
   assert.match(result.error,/saniyeden eski/);
 });
+
+
+test('yaş eşiği paket başlangıcına değil son örneğin zamanına göre ölçülür',()=>{
+  const e=new StationEngine(),now=Date.now();
+  const packet=frame({station:{network:'KO',code:'END_AGE',lat:40.2,lon:29.1},timestamp:now-10500,samples:Array(100).fill(0.001)});
+  const result=e.ingest(packet,now,{source:'seedlink',maxAgeMs:9999});
+  assert.equal(result.error,undefined);
+  assert.equal(result.delayed,true);
+});
