@@ -152,3 +152,28 @@ test('live home map has a non-interactive ambient radar animation independent of
  assert.match(css, /prefers-reduced-motion:reduce/);
  assert.match(css, /mapRadarPing/);
 });
+
+
+test('live quake map reuses markers and batches incoming catalog renders', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const start = html.indexOf('function render(newId)');
+  const end = html.indexOf("$('list').onclick", start);
+  const render = html.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(render, /layer\\.clearLayers\\(\\)/);
+  assert.match(render, /updateQuakeMarker/);
+  assert.match(html, /function scheduleQuakeRender\\(/);
+  assert.match(html, /scheduleQuakeRender\\(q\\.id\\); handleNewQuake\\(q\\)/);
+});
+
+test('station map refresh updates existing markers without clearing and rebuilding the layer', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const start = html.indexOf('function paintStationMap()');
+  const end = html.indexOf('function renderStationList()', start);
+  const painter = html.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(painter, /stationLayer\\.clearLayers\\(\\)/);
+  assert.match(painter, /stationMapMarkers\\.get/);
+  assert.match(html, /function scheduleStationUiRefresh\\(/);
+  assert.match(html, /}},5000\\);/);
+});
