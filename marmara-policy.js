@@ -33,11 +33,10 @@ function assessStationData(station, ageMs) {
   };
 }
 
-// AFAD's catalog timestamps are UTC. The current Turkey calendar day starts at 21:00 UTC.
 function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL', 'TU', '6G_2013'], now = Date.now(), maxStations = 30) {
   const allowed = new Set(allowedNetworks);
   const byId = new Map();
-  for (const line of String(text || '').split(/\\r?\\n/)) {
+  for (const line of String(text || '').split(/\r?\n/)) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
     const fields = line.split('|').map(value => value.trim());
     if (fields.length < 5) continue;
@@ -59,6 +58,7 @@ function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL',
   return [...byId.values()].sort((a, b) => distanceKm(a) - distanceKm(b) || a.id.localeCompare(b.id)).slice(0, Math.max(1, maxStations));
 }
 
+// AFAD's catalog timestamps are UTC. The current Turkey calendar day starts at 21:00 UTC.
 function turkeyDayStartUtc(now = Date.now()) {
   const turkeyNow = new Date(Number(now) + 3 * 60 * 60 * 1000);
   const midnightTurkeyAsUtc = Date.UTC(
