@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v9/);
+  assert.match(sw, /marmara-pulse-shell-v10/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
@@ -214,8 +214,25 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v9/);
+  assert.match(sw, /marmara-pulse-shell-v10/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
+});
+
+
+test('detailed alert assets are served by the server and the test button uses the detailed module', () => {
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'pulse-alert-detail.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'pulse-alert-detail.css'), 'utf8');
+  assert.ok(server.includes("pulse-alert-detail.js"));
+  assert.ok(server.includes("pulse-alert-detail.css"));
+  assert.ok(html.includes("/pulse-alert-detail.js?v=2"));
+  assert.ok(html.includes("/pulse-alert-detail.css?v=2"));
+  assert.ok(script.includes("window.MarmaraPulseTestAlert=()=>render"));
+  assert.ok(script.includes("addEventListener('click'"));
+  assert.ok(css.includes("mp-test-screen"));
+  const result = spawnSync(process.execPath, ['--check'], { input: script, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
