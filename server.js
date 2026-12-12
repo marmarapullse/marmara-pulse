@@ -893,7 +893,7 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
@@ -1035,7 +1035,7 @@ function startSeedLinkBackground() {
   }
   seedLinkState.subscribedStations = activeSubscriptions.map(station => station.id);
   let handshakeStarted = false;
-  let handshakeTimer = null;
+  let handshakeTimer = null, commandTimer = null;
   try {
     const ws = new WebSocket(SEEDLINK_URL, { handshakeTimeout: 15000, perMessageDeflate: false });
     const sendSeedLinkCommand = (command) => {
@@ -1064,11 +1064,22 @@ function startSeedLinkBackground() {
       if (pending.length) {
         inFlight = pending.shift();
         awaitingCommandReply = true;
+        const sentCommand = inFlight;
         sendSeedLinkCommand(inFlight.command);
+        if (commandTimer) clearTimeout(commandTimer);
+        commandTimer = setTimeout(() => {
+          if (awaitingCommandReply && inFlight === sentCommand && ws.readyState === WebSocket.OPEN) {
+            seedLinkState.lastError = 'SeedLink komut yanıtı zaman aşımı: ' + sentCommand.command;
+            console.error('[SeedLink handshake timeout]', sentCommand.command);
+            try { ws.close(4003, 'SeedLink handshake command timeout'); } catch {}
+          }
+        }, 10000);
         return;
       }
       if (!stationPlanBuilt) {
         const availableSubscriptions = activeSubscriptions.filter(station => availableStationIds.has(`${station.network}_${station.station}`));
+        seedLinkState.infoStationCount = availableStationIds.size;
+        console.info(`[SeedLink Marmara inventory] FDSN candidates=${activeSubscriptions.length} SeedLink available=${availableStationIds.size} matched=${availableSubscriptions.length} networks=${infoNetworks.join(',')}`);
         if (!availableSubscriptions.length) {
           seedLinkState.lastError = 'SeedLink INFO STATIONS ile Marmara envanterindeki istasyonların hiçbiri doğrulanmadı; veri aboneliği açılmadı.';
           try { ws.close(4002, 'no matching Marmara stations'); } catch {}
@@ -1139,11 +1150,13 @@ function startSeedLinkBackground() {
           sendNextHandshakeCommand();
         } else if (isShortOk && handshakeStarted && awaitingCommandReply) {
           awaitingCommandReply = false;
+          if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
           if (inFlight && inFlight.group && inFlight.command === 'DATA') acceptedGroups.add(inFlight.group);
           sendNextHandshakeCommand();
         } else if (/^ERROR\b/i.test(line)) {
           const failed = inFlight;
           awaitingCommandReply = false;
+          if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
           if (failed && failed.group && /^STATION\b/.test(failed.command)) {
             // Bu tekil istasyonu atla; Marmara'daki diğer istasyonlara devam et.
             skippedGroups.add(failed.group);
@@ -1178,20 +1191,29 @@ function startSeedLinkBackground() {
       const packet = parseSeedLinkPacket(data);
       if (packet?.format === 'J') {
         seedLinkState.infoPackets++;
-        if (inFlight?.command?.startsWith('INFO STATIONS ')) {
+        const infoCommand = inFlight?.command || 'none';
+        let infoCount = 0, infoError = null;
+        if (infoCommand.startsWith('INFO STATIONS ')) {
           try {
             const info = JSON.parse(packet.payload.toString('utf8'));
             if (packet.subformat === 'I' && Array.isArray(info.station)) {
               for (const item of info.station) if (typeof item?.id === 'string') availableStationIds.add(item.id);
-            } else if (info.error?.message) {
-              seedLinkState.lastError = 'SeedLink INFO STATIONS: ' + info.error.message;
+              infoCount = info.station.length;
+            } else {
+              infoError = info.error?.message || 'INFO yanıtında beklenen station listesi yok.';
+              seedLinkState.lastError = 'SeedLink INFO STATIONS: ' + infoError;
             }
           } catch (error) {
+            infoError = error.message;
             seedLinkState.lastError = 'SeedLink INFO STATIONS JSON çözümlenemedi: ' + error.message;
           }
+          console.info(`[SeedLink INFO] command=${infoCommand} subformat=${packet.subformat} stationsInPacket=${infoCount} accumulated=${availableStationIds.size} error=${infoError || 'none'}`);
           awaitingCommandReply = false;
+          if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
           inFlight = null;
           sendNextHandshakeCommand();
+        } else {
+          console.warn(`[SeedLink INFO] unexpected packet; inFlight=${infoCommand} subformat=${packet.subformat}`);
         }
         return;
       }
@@ -1283,7 +1305,7 @@ async function flushSeedLinkBuffers() {
     const now = Date.now();
     if (now - seedLinkLastStatusLogAt > 30000) {
       const dataAge = seedLinkState.lastDataAt == null ? null : Math.round(now - seedLinkState.lastDataAt);
-      console.log(`[SeedLink status] connected=${seedLinkState.connected} packets=${seedLinkState.packets} frames=${seedLinkState.binaryFrames} buffers=${seedLinkBuffers.size} selectedStations=${seedLinkChannelSelector.choices.size} calibratedPackets=${seedLinkState.calibratedPackets} lastDataAgeMs=${dataAge} lastError=${seedLinkState.lastError || 'none'}`);
+      console.log(`[SeedLink status] connected=${seedLinkState.connected} handshakeReady=${seedLinkState.handshakeReady} packets=${seedLinkState.packets} frames=${seedLinkState.binaryFrames} infoPackets=${seedLinkState.infoPackets} infoStations=${seedLinkState.infoStationCount} inventory=${seedLinkState.stationCatalogCount} subscribed=${seedLinkState.subscribedStations.length} accepted=${seedLinkState.acceptedStations.length} buffers=${seedLinkBuffers.size} selectedStations=${seedLinkChannelSelector.choices.size} calibratedPackets=${seedLinkState.calibratedPackets} lastDataAgeMs=${dataAge} lastError=${seedLinkState.lastError || 'none'}`);
       seedLinkLastStatusLogAt = now;
     }
 
