@@ -1017,6 +1017,22 @@ function startSeedLinkBackground() {
   if (seedLinkState.connecting || (seedLinkSocket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(seedLinkSocket.readyState))) return;
   seedLinkState.connecting = true;
   seedLinkState.lastError = null;
+  if (!seedLinkStationSubscriptions || Date.now() - seedLinkStationInventoryAt >= 6 * 3600e3) {
+    getMarmaraSeedLinkStations().then(() => { seedLinkState.connecting = false; startSeedLinkBackground(); }).catch(error => {
+      seedLinkState.connecting = false;
+      seedLinkState.lastError = 'Marmara SeedLink istasyon envanteri alınamadı: ' + error.message;
+      if (Date.now() - seedLinkLastErrorLogAt > 60000) { seedLinkLastErrorLogAt = Date.now(); console.error('[SeedLink Marmara envanteri]', error.message); }
+      scheduleSeedLinkReconnect();
+    });
+    return;
+  }
+  const activeSubscriptions = seedLinkStationSubscriptions.filter(station => !seedLinkSkipStations.has(station.id));
+  if (!activeSubscriptions.length) {
+    seedLinkState.connecting = false;
+    seedLinkState.lastError = 'Marmara bölgesindeki SeedLink istasyonlarının hiçbiri abonelik kabul etmedi; yeniden denenecek.';
+    seedLinkSkipStations.clear(); scheduleSeedLinkReconnect(); return;
+  }
+  seedLinkState.subscribedStations = activeSubscriptions.map(station => station.id);
   let handshakeStarted = false;
   let handshakeTimer = null;
   try {
@@ -1027,9 +1043,9 @@ function startSeedLinkBackground() {
       ws.send(`${command}\r\n`);
     };
     seedLinkSocket = ws;
-    // El sıkışma ağ gruplarına bölünür. STATION komutu reddedilirse yalnızca o ağ atlanır;
-    // SELECT/DATA reddedilirse (STATION zaten kayıtlı) ağ kalıcı olarak atlanıp bağlantı yeniden kurulur.
-    const plan = seedLinkHandshakePlan(SEEDLINK_NETWORKS.filter(n => !seedLinkSkipNetworks.has(n)));
+    // Yalnızca Marmara ve yakın çevresinde envanterden seçilmiş tekil istasyonlara abone ol.
+    // Marmara dışındaki sınırlı çevre istasyonları 5 saniyeyi aşarsa veri girişinde reddedilir.
+    const plan = seedLinkHandshakePlan([], activeSubscriptions);
     let pending = [
       ...plan.header.map(command => ({ command, group: null })),
       ...plan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })))
@@ -1048,14 +1064,15 @@ function startSeedLinkBackground() {
         return;
       }
       if (!acceptedGroups.size) {
-        seedLinkState.lastError = 'SeedLink: hiçbir ağ komutu sunucu tarafından kabul edilmedi.';
-        try { ws.close(4002, 'no network accepted'); } catch {}
+        seedLinkState.lastError = 'SeedLink: Marmara çevresindeki hiçbir istasyon aboneliği kabul edilmedi.';
+        try { ws.close(4002, 'no Marmara station accepted'); } catch {}
         return;
       }
       // END el sıkışmanın son komutudur ve metinsel OK yanıtı yoktur.
       endSent = true;
       sendSeedLinkCommand('END');
-      seedLinkState.acceptedNetworks = [...acceptedGroups];
+      seedLinkState.acceptedStations = [...acceptedGroups];
+      seedLinkState.acceptedNetworks = [...new Set([...acceptedGroups].map(id => id.split('.')[0]))];
       seedLinkState.handshakeAt = Date.now();
       seedLinkState.handshakeReady = true;
       seedLinkState.connected = true;
@@ -1066,6 +1083,7 @@ function startSeedLinkBackground() {
       seedLinkState.connected = false;
       seedLinkState.handshakeReady = false;
       seedLinkState.acceptedNetworks = [];
+      seedLinkState.acceptedStations = [];
       seedLinkState.connectedAt = Date.now();
       seedLinkReconnectDelay = 5000;
       sendSeedLinkCommand('HELLO');
@@ -1115,7 +1133,7 @@ function startSeedLinkBackground() {
             sendNextHandshakeCommand();
           } else {
             if (failed && failed.group) {
-              seedLinkSkipNetworks.add(failed.group);
+              seedLinkSkipStations.add(failed.group);
               seedLinkState.rejectedNetworks.push({ at: Date.now(), network: failed.group, command: failed.command, reply: line.slice(0, 160) });
             }
             seedLinkState.lastError = `SeedLink komut yanıtı: ${line}`;
@@ -1190,6 +1208,7 @@ function startSeedLinkBackground() {
     ws.on('close', (code, reason) => {
       if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
       seedLinkState.connected = false; seedLinkState.transportConnected = false; seedLinkState.handshakeReady = false; seedLinkState.connecting = false;
+      if (!seedLinkState.acceptedStations.length) seedLinkSkipStations.clear();
       seedLinkState.lastError = `SeedLink bağlantısı kapandı (${code}${reason?.length ? `: ${reason.toString()}` : ''}).`;
       scheduleSeedLinkReconnect();
     });
