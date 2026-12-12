@@ -214,7 +214,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v9/);
+  assert.match(sw, /marmara-pulse-shell-v10/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
