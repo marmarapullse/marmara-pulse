@@ -914,6 +914,7 @@ function segLen(sg) { let s = 0; for (let i = 1; i < sg.ll.length; i++) s += kmD
    3) CANLI AKIŞ (AFAD) — sunucudan SSE
    ===================================================================== */
 const MARMARA = { s: 39.9, n: 41.6, w: 26.0, e: 30.7 };
+const MARMARA_AREA = { s: 39.0, n: 42.2, w: 25.5, e: 32.5 };
 let quakes = [], scope = 'all', lastOk = null, audioCtx = null;
 const inMar = q => q.lat >= MARMARA.s && q.lat <= MARMARA.n && q.lon >= MARMARA.w && q.lon <= MARMARA.e;
 const color = m => m >= 5 ? '#ef4444' : m >= 4 ? '#f59e0b' : m >= 3 ? '#fde047' : '#10b981';
@@ -922,7 +923,7 @@ let map = null, layer = null, faultLayer = null, distLayer = null, markers = {},
 const mapLayers = { eq: true, fault: false, soil: false };
 function initLiveMap() {
   if (!HAS_L) { $('map').innerHTML = '<div class="empty">Harita kitaplığı yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div>'; return; }
-  map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false }).setView([39, 35], 6);
+  map = L.map('map', { zoomControl: true, preferCanvas: true, worldCopyJump: false }).setView([40.6, 29.0], 7);
   mapBase = makeBase(map, $('mapChips'));
   layer = L.layerGroup().addTo(map); faultLayer = L.layerGroup(); distLayer = L.layerGroup();
   drawFaults(faultLayer);
@@ -934,7 +935,7 @@ function initLiveMap() {
     b.onclick = () => { mapLayers[k] = !mapLayers[k]; b.classList.toggle('on', mapLayers[k]); applyLayers(); }; ch.append(b);
   });
   applyLayers(); watchSize(map, $('map'));
-  $('mapHome').onclick = () => map.flyToBounds([[MARMARA.s, MARMARA.w], [MARMARA.n, MARMARA.e]], { duration: .8 });
+  $('mapHome').onclick = () => map.flyToBounds([[MARMARA_AREA.s, MARMARA_AREA.w], [MARMARA_AREA.n, MARMARA_AREA.e]], { duration: .8 });
 }
 function applyLayers() {
   if (!map) return;
@@ -1059,7 +1060,7 @@ $('list').onclick = e => {
 };
 function setScope(s) {
   scope = s; $('t-mar').classList.toggle('on', s === 'mar'); $('t-all').classList.toggle('on', s === 'all'); render();
-  if (!map) return; map.fitBounds([[MARMARA.s, MARMARA.w], [MARMARA.n, MARMARA.e]]);
+  if (!map) return; const b=s==='mar'?MARMARA:MARMARA_AREA;map.fitBounds([[b.s,b.w],[b.n,b.e]]);
 }
 $('t-mar').onclick = () => setScope('mar'); $('t-all').onclick = () => setScope('all');
 
