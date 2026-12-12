@@ -65,7 +65,7 @@ test('production server.js authenticates ingest and relays calibrated waveforms 
   });
   const accepted = await post(`${base}/station-ingest`, token, {
     type: 'waveform', station: { network: 'KO', code: 'TEST', lat: 40.7, lon: 29 },
-    timestamp: Date.now() - 500, sampleRate: 100, unit: 'g', calibrated: true, responseCorrected: true,
+    timestamp: Date.now() - 1500, sampleRate: 100, unit: 'g', calibrated: true, responseCorrected: true,
     samples: Array(100).fill(0.0001)
   });
   assert.equal(accepted.status, 202);
