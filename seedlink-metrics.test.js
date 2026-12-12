@@ -54,7 +54,7 @@ test('5 saniye eşik değeri hızlıdır, 10 saniye ve üzeri ölçümler snapsh
 test('snapshot keeps only measurements younger than ten seconds', () => {
   const metrics = new SeedLinkMetrics();
   metrics.record({ station: 'KO.NINE', sampleStartAt: 1, sampleEndAt: 1000, receivedAt: 2000, processedAt: 2100, sampleCount: 20, sampleRate: 20 });
-  metrics.record({ station: 'KO.TEN', sampleStartAt: 1, sampleEndAt: 1, receivedAt: 9500, processedAt: 9600, sampleCount: 20, sampleRate: 20 });
+  metrics.record({ station: 'KO.TEN', sampleStartAt: -1, sampleEndAt: 0, receivedAt: 9500, processedAt: 9600, sampleCount: 20, sampleRate: 20 });
   const snapshot = metrics.snapshot(10000);
   assert.deepEqual(snapshot.stations.map(x => x.station), ['KO.NINE']);
 });
