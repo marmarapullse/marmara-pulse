@@ -31,19 +31,32 @@ const SEEDLINK_USER_AGENT = 'marmara-pulse/2.2.3';
 
 // Ağ başına komut grupları: bir ağ sunucu tarafından reddedilirse yalnızca o grup atlanır,
 // bağlantının geri kalanı (diğer ağlar) kullanılabilir kalır.
-function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL']) {
+function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL'], stationSubscriptions = null) {
   const header = ['SLPROTO 4.0', `USERAGENT ${SEEDLINK_USER_AGENT}`];
   const groups = [];
-  for (const network of networks) {
-    if (!/^[A-Z0-9_]{1,12}$/.test(network)) continue;
-    // DATA, en son seçilen istasyon için başlangıç sırasını belirler; END aktarımı başlatır.
-    groups.push({ network, commands: [`STATION ${network}_*`, 'SELECT *_*_*_Z:native', 'DATA'] });
+  if (Array.isArray(stationSubscriptions)) {
+    for (const item of stationSubscriptions) {
+      const network = String(item?.network || '').toUpperCase();
+      const station = String(item?.station || item?.code || '').toUpperCase();
+      if (!/^[A-Z0-9_]{1,12}$/.test(network) || !/^[A-Z0-9]{1,8}$/.test(station)) continue;
+      const stationId = `${network}_${station}`;
+      const groupKey = `${network}.${station}`;
+      groups.push({
+        network: groupKey, networkCode: network, station, stationId,
+        commands: [`STATION ${stationId}`, 'SELECT *_*_*_Z:native', 'DATA']
+      });
+    }
+  } else {
+    for (const network of networks) {
+      if (!/^[A-Z0-9_]{1,12}$/.test(network)) continue;
+      groups.push({ network, networkCode: network, stationId: `${network}_*`, commands: [`STATION ${network}_*`, 'SELECT *_*_*_Z:native', 'DATA'] });
+    }
   }
   return { header, groups };
 }
 
-function seedLinkHandshake(networks = ['KO', 'IJ', 'TL']) {
-  const plan = seedLinkHandshakePlan(networks);
+function seedLinkHandshake(networks = ['KO', 'IJ', 'TL'], stationSubscriptions = null) {
+  const plan = seedLinkHandshakePlan(networks, stationSubscriptions);
   return ['HELLO', ...plan.header, ...plan.groups.flatMap(group => group.commands), 'END'];
 }
 
