@@ -1125,11 +1125,12 @@ function startSeedLinkBackground() {
           const failed = inFlight;
           awaitingCommandReply = false;
           if (failed && failed.group && /^STATION\b/.test(failed.command)) {
-            // Henüz hiçbir şey kaydedilmedi: bu ağı atla, diğerleriyle devam et.
+            // Bu tekil istasyonu atla; Marmara'daki diğer istasyonlara devam et.
             skippedGroups.add(failed.group);
-            seedLinkState.rejectedNetworks.push({ at: Date.now(), network: failed.group, command: failed.command, reply: line.slice(0, 160) });
+            seedLinkSkipStations.add(failed.group);
+            seedLinkState.rejectedNetworks.push({ at: Date.now(), station: failed.group, command: failed.command, reply: line.slice(0, 160) });
             if (seedLinkState.rejectedNetworks.length > 20) seedLinkState.rejectedNetworks.shift();
-            seedLinkState.lastError = `SeedLink ${failed.group} ağı reddedildi (${line.slice(0, 120)}); diğer ağlarla devam ediliyor.`;
+            seedLinkState.lastError = `SeedLink ${failed.group} istasyonu reddedildi (${line.slice(0, 120)}); diğer Marmara istasyonları deneniyor.`;
             sendNextHandshakeCommand();
           } else {
             if (failed && failed.group) {
