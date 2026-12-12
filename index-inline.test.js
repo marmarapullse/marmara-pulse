@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v6/);
+  assert.match(sw, /marmara-pulse-shell-v7/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
@@ -192,4 +192,17 @@ test('verified warning presentation is a separate syntax-valid asset and is call
   assert.match(css, /\.mp-verified-screen/);
   assert.match(script, /alertdialog/);
   assert.match(script, /Tetik adayları, katalog kayıtları veya testler bu alarmı başlatmaz/);
+});
+
+
+test('alert UI test mode is manually accessible and cannot impersonate a real warning', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'pulse-alert-ux.js'), 'utf8');
+  assert.match(html, /id="mp-alert-test"/);
+  assert.match(script, /window\.MarmaraPulseTestAlert=function\(\)/);
+  assert.match(script, /TEST MODU · SİMÜLASYON/);
+  assert.match(script, /Gerçek veri kullanılmadı/);
+  assert.match(script, /Siren \/ titreşim/);
+  assert.match(script, /Kamu bildirimi/);
+  assert.doesNotMatch(script.slice(script.indexOf('window.MarmaraPulseTestAlert='), script.indexOf('const bindTestButton')), /MarmaraPulseVerifiedAlert|playVerifiedSiren|Notification/);
 });
