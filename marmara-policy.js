@@ -13,7 +13,7 @@ function isWithinMarmara(lat, lon) {
     && x >= MARMARA_BOUNDS.minLon && x <= MARMARA_BOUNDS.maxLon;
 }
 
-function isWithinMarmaraStationSearchArea(lat, lon) {
+function isWithinMarmaraNearbyArea(lat, lon) {
   const y = Number(lat), x = Number(lon);
   return Number.isFinite(y) && Number.isFinite(x)
     && y >= MARMARA_STATION_SEARCH_BOUNDS.minLat && y <= MARMARA_STATION_SEARCH_BOUNDS.maxLat
@@ -50,7 +50,7 @@ function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL',
     if (fields.length < 5) continue;
     const [network, station, rawLat, rawLon, elevation, name, start, end] = fields;
     const lat = Number(rawLat), lon = Number(rawLon);
-    if (!allowed.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !isWithinMarmaraStationSearchArea(lat, lon)) continue;
+    if (!allowed.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !isWithinMarmaraNearbyArea(lat, lon)) continue;
     const startAt = start ? Date.parse(start) : NaN, endAt = end ? Date.parse(end) : NaN;
     if (Number.isFinite(startAt) && startAt > now) continue;
     if (Number.isFinite(endAt) && endAt < now) continue;
@@ -81,5 +81,5 @@ function turkeyDayStartUtc(now = Date.now()) {
 
 module.exports = {
   MARMARA_BOUNDS, MARMARA_STATION_SEARCH_BOUNDS, FAST_DATA_MAX_AGE_MS, MAX_ACCEPTED_DATA_AGE_MS,
-  isWithinMarmara, isWithinMarmaraStationSearchArea, assessStationData, parseMarmaraStationInventory, turkeyDayStartUtc
+  isWithinMarmara, isWithinMarmaraNearbyArea, assessStationData, parseMarmaraStationInventory, turkeyDayStartUtc
 };
