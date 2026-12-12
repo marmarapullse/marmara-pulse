@@ -16,7 +16,7 @@ const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
-const { MARMARA_BOUNDS, assessStationData, isWithinMarmara, turkeyDayStartUtc } = require('./marmara-policy');
+const { MARMARA_BOUNDS, MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmara, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
 const zlib = require('zlib');
 
 // SeisplotJS 3.2.7 nodeonly entry imports util.mjs, which declares a web component
@@ -407,8 +407,8 @@ function fetchKandilliResponse(q) {
 
 async function fetchStationInventory() {
   const params = new URLSearchParams({
-    network: '*', minlatitude: String(REGION.minLat), maxlatitude: String(REGION.maxLat),
-    minlongitude: String(REGION.minLon), maxlongitude: String(REGION.maxLon),
+    network: '*', minlatitude: String(MARMARA_STATION_SEARCH_BOUNDS.minLat), maxlatitude: String(MARMARA_STATION_SEARCH_BOUNDS.maxLat),
+    minlongitude: String(MARMARA_STATION_SEARCH_BOUNDS.minLon), maxlongitude: String(MARMARA_STATION_SEARCH_BOUNDS.maxLon),
     level: 'station', format: 'text', includerestricted: 'false', nodata: '404'
   });
   const errors=[];
@@ -416,11 +416,28 @@ async function fetchStationInventory() {
     try {
       const result=await fetchFdsnFromProviders('station',params,[provider],{timeoutMs:12000,accept:'text/plain'});
       const rows=result.data.split(/\r?\n/).filter(line=>line.trim()&&!line.trim().startsWith('#'));
-      if (!rows.length) throw new Error('Türkiye sınırları içinde açık istasyon metaverisi satırı dönmedi.');
+      if (!rows.length) throw new Error('Marmara ve yakın çevresinde açık istasyon metaverisi satırı dönmedi.');
       return result;
     } catch(error) { errors.push(`${provider.name}: ${error.message}`); }
   }
   throw Object.assign(new Error(`Türkiye istasyon envanteri hiçbir FDSN sağlayıcısından alınamadı. ${errors.join(' | ')}`),{status:502,details:errors});
+}
+
+async function getMarmaraSeedLinkStations() {
+  if (seedLinkStationSubscriptions && Date.now() - seedLinkStationInventoryAt < 6 * 3600e3) return seedLinkStationSubscriptions;
+  if (seedLinkStationInventoryPromise) return seedLinkStationInventoryPromise;
+  seedLinkStationInventoryPromise = (async () => {
+    const inventory = await fetchStationInventory();
+    const stations = parseMarmaraStationInventory(inventory.data, SEEDLINK_NETWORKS, Date.now(), 30);
+    if (!stations.length) throw new Error('Marmara ve yakın çevresinde SeedLink ağlarına ait etkin, açık istasyon bulunamadı. Türkiye geneline abonelik yapılmadı.');
+    seedLinkStationSubscriptions = stations;
+    seedLinkStationInventoryAt = Date.now();
+    seedLinkState.stationCatalogCount = stations.length;
+    seedLinkState.stationCatalogSample = stations.slice(0, 12).map(station => station.id);
+    seedLinkState.subscribedStations = stations.map(station => station.id);
+    return stations;
+  })().finally(() => { seedLinkStationInventoryPromise = null; });
+  return seedLinkStationInventoryPromise;
 }
 
 async function fetchStationChannels(network, station) {
@@ -875,7 +892,7 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
@@ -883,7 +900,8 @@ let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
 let seedLinkLastStatusLogAt = 0;
 let seedLinkSocket = null;
-const seedLinkSkipNetworks = new Set(); // yeniden bağlanmada tekrar denenmeyecek, sunucunun reddettiği ağlar
+const seedLinkSkipStations = new Set(); // yeniden bağlanmada yalnızca reddedilen tekil istasyonlar atlanır.
+let seedLinkStationSubscriptions = null, seedLinkStationInventoryAt = 0, seedLinkStationInventoryPromise = null;
 let seedLinkFlushTimer = null;
 let seedLinkReconnectTimer = null;
 let seedLinkReconnectDelay = 5000;
