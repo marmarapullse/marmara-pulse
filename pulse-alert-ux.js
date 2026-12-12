@@ -51,6 +51,5 @@
   document.addEventListener('keydown',onKey);
   const closeBtn=overlay.querySelector('[data-mp-close]');if(closeBtn)closeBtn.focus();
  };
- const bindTestButton=()=>{const button=document.getElementById('mp-alert-test');if(button)button.addEventListener('click',()=>window.MarmaraPulseTestAlert());};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindTestButton,{once:true});else bindTestButton();
+ // The detailed alert module owns the single TEST button binding.
 })();
