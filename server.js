@@ -429,19 +429,44 @@ function normalizeSeedLinkStationId(value) {
 
 async function getMarmaraSeedLinkStations() {
   if (seedLinkStationSubscriptions && Date.now() - seedLinkStationInventoryAt < 6 * 3600e3) return seedLinkStationSubscriptions;
-  if (seedLinkStationInventoryPromise) return seedLinkStationInventoryPromise;
-  seedLinkStationInventoryPromise = (async () => {
-    const inventory = await fetchStationInventory();
-    const stations = parseMarmaraStationInventory(inventory.data, SEEDLINK_NETWORKS, Date.now(), 30);
-    if (!stations.length) throw new Error('Marmara ve yakın çevresinde SeedLink ağlarına ait etkin, açık istasyon bulunamadı. Türkiye geneline abonelik yapılmadı.');
-    seedLinkStationSubscriptions = stations;
-    seedLinkStationInventoryAt = Date.now();
-    seedLinkState.stationCatalogCount = stations.length;
-    seedLinkState.stationCatalogSample = stations.slice(0, 12).map(station => station.id);
-    seedLinkState.subscribedStations = stations.map(station => station.id);
-    return stations;
-  })().finally(() => { seedLinkStationInventoryPromise = null; });
-  return seedLinkStationInventoryPromise;
+  // İlk aşamada yalnızca ağ adlarını sorgu hedefi olarak kullan. Gerçek istasyon kimlikleri
+  // INFO STATIONS ile alınır; koordinatları FDSN'den doğrulanmadan hiçbir istasyona abone olunmaz.
+  seedLinkStationSubscriptions = SEEDLINK_NETWORKS.map(network => ({ id: network + '.*', network, station: '*' }));
+  seedLinkStationInventoryAt = Date.now();
+  seedLinkState.stationCatalogCount = null;
+  seedLinkState.stationCatalogSample = [];
+  seedLinkState.subscribedStations = seedLinkStationSubscriptions.map(station => station.id);
+  return seedLinkStationSubscriptions;
+}
+
+async function fetchSeedLinkStationMetadata(availableIds) {
+  const groups = new Map();
+  const networks = [...SEEDLINK_NETWORKS].sort((a, b) => b.length - a.length);
+  for (const rawId of availableIds) {
+    const id = normalizeSeedLinkStationId(rawId);
+    const network = networks.find(code => id.startsWith(code + '_'));
+    if (!network) continue;
+    const station = id.slice(network.length + 1);
+    if (!/^[A-Z0-9]{1,8}$/.test(station)) continue;
+    if (!groups.has(network)) groups.set(network, new Set());
+    groups.get(network).add(station);
+  }
+  const results = await Promise.all([...groups.entries()].map(async ([network, stations]) => {
+    const params = new URLSearchParams({
+      network, station: [...stations].join(','), level: 'station',
+      format: 'text', includerestricted: 'false', nodata: '404'
+    });
+    try {
+      const result = await fetchFdsnFromProviders('station', params, METADATA_PROVIDERS, { timeoutMs: 12000, accept: 'text/plain' });
+      return parseMarmaraStationInventory(result.data, [network], Date.now(), 30);
+    } catch (error) {
+      console.warn('[SeedLink station metadata]', network, error.message);
+      return [];
+    }
+  }));
+  const byId = new Map();
+  for (const station of results.flat()) byId.set(station.id, station);
+  return [...byId.values()].slice(0, 30);
 }
 
 async function fetchStationChannels(network, station) {
@@ -1051,7 +1076,7 @@ function startSeedLinkBackground() {
     // Yalnızca Marmara ve yakın çevresinde envanterden seçilmiş tekil istasyonlara abone ol.
     // Marmara dışındaki sınırlı çevre istasyonları 5 saniyeyi aşarsa veri girişinde reddedilir.
     const plan = seedLinkHandshakePlan([], []);
-    const infoNetworks = [...new Set(activeSubscriptions.map(station => station.network))];
+    const infoNetworks = [...SEEDLINK_NETWORKS];
     let pending = [
       ...plan.header.map(command => ({ command, group: null })),
       ...infoNetworks.map(network => ({ command: `INFO STATIONS ${network}_*`, group: null, infoNetwork: network }))
@@ -1081,21 +1106,27 @@ function startSeedLinkBackground() {
         return;
       }
       if (!stationPlanBuilt) {
-        const availableSubscriptions = activeSubscriptions.filter(station => availableStationIds.has(normalizeSeedLinkStationId(`${station.network}_${station.station}`)));
-        seedLinkState.infoStationCount = availableStationIds.size;
-        console.info(`[SeedLink Marmara inventory] FDSN candidates=${activeSubscriptions.map(station => normalizeSeedLinkStationId(`${station.network}_${station.station}`)).join(',')} SeedLink available=${availableStationIds.size} availableSample=${[...availableStationIds].slice(0,20).join(',')} matched=${availableSubscriptions.length} networks=${infoNetworks.join(',')}`);
-        if (!availableSubscriptions.length) {
-          seedLinkState.lastError = 'SeedLink INFO STATIONS ile Marmara envanterindeki istasyonların hiçbiri doğrulanmadı; veri aboneliği açılmadı.';
-          try { ws.close(4002, 'no matching Marmara stations'); } catch {}
-          return;
-        }
-        seedLinkState.subscribedStations = availableSubscriptions.map(station => station.id);
-        seedLinkState.stationCatalogCount = availableSubscriptions.length;
-        seedLinkState.stationCatalogSample = availableSubscriptions.slice(0, 12).map(station => station.id);
-        const stationPlan = seedLinkHandshakePlan([], availableSubscriptions);
-        pending = stationPlan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })));
         stationPlanBuilt = true;
-        sendNextHandshakeCommand();
+        seedLinkState.infoStationCount = availableStationIds.size;
+        console.info(`[SeedLink Marmara inventory] SeedLink available=${availableStationIds.size} sample=${[...availableStationIds].slice(0,20).join(',')} networks=${infoNetworks.join(',')}; FDSN station coordinates are being resolved.`);
+        fetchSeedLinkStationMetadata([...availableStationIds]).then(resolvedStations => {
+          const availableSubscriptions = resolvedStations.filter(station => !seedLinkSkipStations.has(station.id));
+          console.info(`[SeedLink Marmara metadata] coordinatesFound=${availableSubscriptions.length} stations=${availableSubscriptions.map(station => station.id).join(',')}`);
+          if (!availableSubscriptions.length) {
+            seedLinkState.lastError = 'SeedLink canlı istasyonları için FDSN koordinat metaverisi bulunamadı; koordinatsız istasyonlar kabul edilmedi.';
+            try { ws.close(4002, 'no Marmara station coordinates'); } catch {}
+            return;
+          }
+          seedLinkState.subscribedStations = availableSubscriptions.map(station => station.id);
+          seedLinkState.stationCatalogCount = availableSubscriptions.length;
+          seedLinkState.stationCatalogSample = availableSubscriptions.slice(0, 12).map(station => station.id);
+          const stationPlan = seedLinkHandshakePlan([], availableSubscriptions);
+          pending = stationPlan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })));
+          sendNextHandshakeCommand();
+        }).catch(error => {
+          seedLinkState.lastError = 'SeedLink istasyon koordinatları alınamadı: ' + error.message;
+          try { ws.close(4002, 'station metadata lookup failed'); } catch {}
+        });
         return;
       }
       if (!acceptedGroups.size) {
