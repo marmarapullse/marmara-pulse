@@ -16,7 +16,7 @@ const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
-const { MARMARA_BOUNDS, MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmara, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
+const { MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmaraNearbyArea, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
 const zlib = require('zlib');
 
 // SeisplotJS 3.2.7 nodeonly entry imports util.mjs, which declares a web component
@@ -72,7 +72,7 @@ const AVAILABILITY_PROVIDERS = [
 // KOERI EIDA'nın kalıcı ağları KO/IJ/TL; geçici arşiv ağı 6G_2013'tür.
 const KOERI_ALLOWED_NETWORKS = new Set(['KO', 'IJ', 'TL', '6G_2013', 'TU']); // TU: AFAD Turkish National Seismic Network (provider availability varies)
 // Katalog ve operasyonel istasyon odağı yalnızca Marmara Denizi ve yakın çevresidir.
-const REGION = MARMARA_BOUNDS;
+const REGION = MARMARA_STATION_SEARCH_BOUNDS;
 
 const quakeStore = new QuakeStore(); // kaynaklar arası birleştirme, revizyon ve 24 saat budama
 const clients = new Set();
@@ -177,7 +177,7 @@ const emscRealtime = { connected: false, connectedAt: null, lastMessageAt: null,
 let afadBusy = false, kandilliBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
 function ingest(records, source) {
   const now = Date.now();
-  const scoped = records.filter(q => isWithinMarmara(q.lat, q.lon));
+  const scoped = records.filter(q => isWithinMarmaraNearbyArea(q.lat, q.lon));
   const excluded = records.length - scoped.length;
   const { fresh, updated } = quakeStore.ingest(scoped, now);
   for (const q of fresh) {
@@ -825,7 +825,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.url === '/config' && req.method === 'GET') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
-  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Marmara', bounds: REGION, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'Katalog yalnızca Marmara ve yakın çevresini kapsar. AFAD resmî katalog; Kandilli topluluk API aracısı; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' });
+  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Marmara ve yakın çevresi', bounds: REGION, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'Katalog yalnızca Marmara ve yakın çevresini kapsar. AFAD resmî katalog; Kandilli topluluk API aracısı; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' });
   if (req.url === '/auth/google' && req.method === 'POST') {
     let body = ''; req.on('data', c => { body += c; if (body.length > 12000) req.destroy(); });
     req.on('end', async () => {
