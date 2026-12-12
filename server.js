@@ -1109,7 +1109,8 @@ function startSeedLinkBackground() {
         stationPlanBuilt = true;
         seedLinkState.infoStationCount = availableStationIds.size;
         console.info(`[SeedLink Marmara inventory] SeedLink available=${availableStationIds.size} sample=${[...availableStationIds].slice(0,20).join(',')} networks=${infoNetworks.join(',')}; FDSN station coordinates are being resolved.`);
-        fetchSeedLinkStationMetadata([...availableStationIds]).then(availableSubscriptions => {
+        fetchSeedLinkStationMetadata([...availableStationIds]).then(resolvedStations => {
+          const availableSubscriptions = resolvedStations.filter(station => !seedLinkSkipStations.has(station.id));
           console.info(`[SeedLink Marmara metadata] coordinatesFound=${availableSubscriptions.length} stations=${availableSubscriptions.map(station => station.id).join(',')}`);
           if (!availableSubscriptions.length) {
             seedLinkState.lastError = 'SeedLink canlı istasyonları için FDSN koordinat metaverisi bulunamadı; koordinatsız istasyonlar kabul edilmedi.';
