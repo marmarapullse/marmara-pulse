@@ -939,10 +939,16 @@ function applyLayers() {
   [[mapLayers.eq, layer], [mapLayers.fault, faultLayer], [mapLayers.soil, distLayer]].forEach(([on, g]) => { if (on) g.addTo(map); else map.removeLayer(g); });
 }
 const visible = () => quakes.filter(q => scope === 'all' || inMar(q));
+function quakePopup(q) {
+  return `<b>M ${q.mag.toFixed(1)}</b> · ${esc(q.place)}<br>Derinlik ${q.depth.toFixed(1)} km<br>${new Date(q.time).toLocaleString('tr-TR')}<br><a href="#" onclick="quakeToScenario('${esc(q.id)}');return false">Bu depremi zemin analizinde dene →</a>`;
+}
 function marker(q) {
-  const m = L.circleMarker([q.lat, q.lon], { radius: 3 + q.mag * 2.6, color: color(q.mag), fillColor: color(q.mag), fillOpacity: .45, weight: 1.5 });
-  m.bindPopup(`<b>M ${q.mag.toFixed(1)}</b> · ${esc(q.place)}<br>Derinlik ${q.depth.toFixed(1)} km<br>${new Date(q.time).toLocaleString('tr-TR')}<br><a href="#" onclick="quakeToScenario('${esc(q.id)}');return false">Bu depremi zemin analizinde dene →</a>`);
-  return m;
+  return L.circleMarker([q.lat, q.lon], { radius: 3 + q.mag * 2.6, color: color(q.mag), fillColor: color(q.mag), fillOpacity: .45, weight: 1.5 }).bindPopup(quakePopup(q));
+}
+function updateQuakeMarker(m, q) {
+  m.setLatLng([q.lat, q.lon]);
+  m.setStyle({ radius: 3 + q.mag * 2.6, color: color(q.mag), fillColor: color(q.mag), fillOpacity: .45, weight: 1.5 });
+  m.setPopupContent(quakePopup(q));
 }
 const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
 function renderRegionPulse() {
@@ -1021,7 +1027,19 @@ function flash() { const f = $('flash'); f.classList.remove('on'); void f.offset
 document.addEventListener('pointerdown', () => { try { audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); } catch { } }, { once: true });
 function render(newId) {
   const v = visible(); analyze(); table(v); renderAfadFeed();
-  if (layer) { layer.clearLayers(); v.slice(0, 600).forEach(q => { const m = marker(q); m.addTo(layer); markers[q.id] = m; }); }
+  if (layer) {
+    const keep = new Set();
+    v.slice(0, 600).forEach(q => {
+      const id = String(q.id);
+      keep.add(id);
+      let m = markers[id];
+      if (!m) { m = marker(q); markers[id] = m; m.addTo(layer); }
+      else { updateQuakeMarker(m, q); if (!layer.hasLayer(m)) m.addTo(layer); }
+    });
+    for (const id of Object.keys(markers)) {
+      if (!keep.has(id)) { layer.removeLayer(markers[id]); delete markers[id]; }
+    }
+  }
   $('list').innerHTML = v.length ? v.slice(0, 150).map(q => `
     <div class="qk ${q.id === newId ? 'new' : ''}" data-id="${esc(q.id)}">
       <div class="mag" style="background:${color(q.mag)}">${q.mag.toFixed(1)}</div>
@@ -1240,6 +1258,17 @@ function scheduleStreamReconnect(reason) {
   logMessage((reason || 'Akış koptu') + ' · ' + Math.round(delay / 1000) + ' sn içinde yeniden bağlanılacak.');
   streamTimer = setTimeout(() => { streamTimer = 0; startStream(); }, delay);
 }
+let quakeRenderFrame = 0, pendingQuakeRenderId = null;
+function scheduleQuakeRender(newId) {
+  if (newId) pendingQuakeRenderId = newId;
+  if (quakeRenderFrame) return;
+  quakeRenderFrame = requestAnimationFrame(() => {
+    quakeRenderFrame = 0;
+    const id = pendingQuakeRenderId;
+    pendingQuakeRenderId = null;
+    render(id);
+  });
+}
 function startStream() {
   if (typeof EventSource === 'undefined') return;
   clearTimeout(streamTimer); streamTimer = 0;
@@ -1271,12 +1300,12 @@ function startStream() {
     touch(); const q = JSON.parse(e.data);
     const at = quakes.findIndex(x => x.id === q.id);
     if (at >= 0) quakes[at] = q; else quakes.unshift(q);
-    render(q.id); handleNewQuake(q);
+    scheduleQuakeRender(q.id); handleNewQuake(q);
   });
   es.addEventListener('update', e => {
     touch(); const u = JSON.parse(e.data), at = quakes.findIndex(x => x.id === u.id);
-    if (at < 0) { quakes.unshift(u); render(); return; }
-    const old = quakes[at]; quakes[at] = u; render();
+    if (at < 0) { quakes.unshift(u); scheduleQuakeRender(); return; }
+    const old = quakes[at]; quakes[at] = u; scheduleQuakeRender();
     if (Math.abs(u.mag - old.mag) >= 0.1) logMessage(`REVİZE: ${u.place} M ${old.mag.toFixed(1)} → M ${u.mag.toFixed(1)} (${u.source})`);
     // Katalog revizyonu yeni deprem değildir; ikinci kez alarm/animasyon oluşturmaz.
   });
@@ -1447,7 +1476,7 @@ function initStationMap(force=false) {
   const host=$('stationMap');if(!host)return;
   if(!window.L||typeof window.L.map!=='function'){stationMapStatus('Harita kitaplığı yüklenemedi; bağlantı ve içerik engelleyiciyi kontrol edip “Haritayı yenile”ye dokun');return;}
   HAS_L=true;
-  if(stationMap&&force){if(stationTileTimer){clearTimeout(stationTileTimer);stationTileTimer=0;}stationTileLoaded=false;try{stationMap.remove();}catch{}stationMap=null;stationLayer=null;stationMapAutoFitDone=false;stationTileFallback=0;}
+  if(stationMap&&force){if(stationTileTimer){clearTimeout(stationTileTimer);stationTileTimer=0;}stationTileLoaded=false;try{stationMap.remove();}catch{}stationMap=null;stationLayer=null;stationMapMarkers.clear();stationSimMarkers.clear();stationMapAutoFitDone=false;stationTileFallback=0;}
   if(stationMap){setTimeout(()=>stationMap&&stationMap.invalidateSize({animate:false}),80);return;}
   host.style.minHeight='340px';
   try{
@@ -1489,24 +1518,69 @@ function initStationMap(force=false) {
     paintStationMap();
   }catch(error){stationMap=null;stationLayer=null;stationMapStatus('Harita başlatılamadı: '+(error.message||'bilinmeyen hata'));}
 }
+let stationMapMarkers = new Map(), stationSimMarkers = new Map(), stationUiRefreshTimer = 0;
+function scheduleStationUiRefresh() {
+  if (stationUiRefreshTimer) return;
+  stationUiRefreshTimer = setTimeout(() => {
+    stationUiRefreshTimer = 0;
+    if ($('v-istasyon') && !$('v-istasyon').hidden) renderStationList();
+  }, 400);
+}
 function paintStationMap() {
-  if(!stationLayer||!stationMap)return;
-  stationLayer.clearLayers();
-  stationRecords.forEach(st=>{
-    if(!Number.isFinite(st.lat)||!Number.isFinite(st.lon))return;
-    const state=stationStates.get(st.id),recent=!!(state&&state.source==='seedlink'&&Date.now()-state.lastAt<30000),live=recent&&!state.delayed,delayed=recent&&!!state.delayed,hit=!!(state&&state.source==='seedlink'&&state.triggerAt&&Date.now()-state.triggerAt<10000);
-    const col=hit?'#fbbf24':live?'#34d399':delayed?'#fb923c':st.network==='KO'?'#60a5fa':st.network==='GF'?'#f59e0b':st.network==='AFAD'?'#2dd4bf':st.network==='MAG'?'#c084fc':'#94a3b8';
-    const marker=L.circleMarker([st.lat,st.lon],{radius:hit?8:live?6:delayed?6:5,color:col,fillColor:col,fillOpacity:.9,weight:1.6,className:hit?'st-hit-pulse':live?'st-live-pulse':''});
-    marker.bindPopup(`<b>${esc(st.id)}</b><br>${esc(st.displayName||stationCleanName(st.name,st.code))}<br>${st.stationKind==='geomagnetic'?'Jeomanyetik gözlemevi':st.stationKind==='accelerometer'?'İvmeölçer':st.stationKind==='seismic'?'Sismik istasyon':'FDSN istasyonu'}<br>${st.lat.toFixed(4)}°K · ${st.lon.toFixed(4)}°D<br><small>${live?`Son 30 sn içinde SeedLink verisi · örnek yaşı ${Math.max(0,Math.round((Date.now()-state.sampleTimestamp)/1000))} sn`:delayed?`Gecikmeli SeedLink · ${Math.max(0,Math.round((Date.now()-state.sampleTimestamp)/1000))} sn · yalnız görüntüleme`:state?.source==='fdsn-archive'?'Gecikmeli arşiv · erken uyarıda kullanılmaz':state?.source==='seedlink'?'SeedLink verisi eski':st.recordType==='reference'?`Kaynak: ${esc(st.catalogSource)} · canlılık doğrulanmadı`:'İstasyon konumu · canlılık doğrulanmadı'}</small>`);
-    marker.addTo(stationLayer);
+  if (!stationLayer || !stationMap) return;
+  const now = Date.now(), activeIds = new Set(), simulatedIds = new Set();
+  stationRecords.forEach(st => {
+    if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
+    const id = String(st.id);
+    activeIds.add(id);
+    const state = stationStates.get(st.id);
+    const recent = !!(state && state.source === 'seedlink' && now - state.lastAt < 30000);
+    const live = recent && !state.delayed, delayed = recent && !!state.delayed;
+    const hit = !!(state && state.source === 'seedlink' && state.triggerAt && now - state.triggerAt < 10000);
+    const col = hit ? '#fbbf24' : live ? '#34d399' : delayed ? '#fb923c' : st.network === 'KO' ? '#60a5fa' : st.network === 'GF' ? '#f59e0b' : st.network === 'AFAD' ? '#2dd4bf' : st.network === 'MAG' ? '#c084fc' : '#94a3b8';
+    const style = { radius: hit ? 8 : live ? 6 : delayed ? 6 : 5, color: col, fillColor: col, fillOpacity: .9, weight: 1.6 };
+    let marker = stationMapMarkers.get(id);
+    if (!marker) {
+      marker = L.circleMarker([st.lat, st.lon], style).addTo(stationLayer);
+      stationMapMarkers.set(id, marker);
+    } else {
+      marker.setLatLng([st.lat, st.lon]);
+      marker.setStyle(style);
+      if (!stationLayer.hasLayer(marker)) marker.addTo(stationLayer);
+    }
+    const element = marker.getElement && marker.getElement();
+    if (element) {
+      element.classList.toggle('st-hit-pulse', hit);
+      element.classList.toggle('st-live-pulse', live && !hit);
+    }
+    const popup = `<b>${esc(st.id)}</b><br>${esc(st.displayName || stationCleanName(st.name, st.code))}<br>${st.stationKind === 'geomagnetic' ? 'Jeomanyetik gözlemevi' : st.stationKind === 'accelerometer' ? 'İvmeölçer' : st.stationKind === 'seismic' ? 'Sismik istasyon' : 'FDSN istasyonu'}<br>${st.lat.toFixed(4)}°K · ${st.lon.toFixed(4)}°D<br><small>${live ? `Son 30 sn içinde SeedLink verisi · örnek yaşı ${Math.max(0, Math.round((now - state.sampleTimestamp) / 1000))} sn` : delayed ? `Gecikmeli SeedLink · ${Math.max(0, Math.round((now - state.sampleTimestamp) / 1000))} sn · yalnız görüntüleme` : state?.source === 'fdsn-archive' ? 'Gecikmeli arşiv · erken uyarıda kullanılmaz' : state?.source === 'seedlink' ? 'SeedLink verisi eski' : st.recordType === 'reference' ? `Kaynak: ${esc(st.catalogSource)} · canlılık doğrulanmadı` : 'İstasyon konumu · canlılık doğrulanmadı'}</small>`;
+    if (marker.getPopup && marker.getPopup()) marker.setPopupContent(popup);
+    else marker.bindPopup(popup);
   });
-  for(const [id,st] of stationStates)if(st.simulated&&st.lat!=null&&!stationRecords.some(x=>x.id===id)){
-    L.circleMarker([st.lat,st.lon],{radius:7,color:'#a78bfa',fillColor:'#a78bfa',fillOpacity:.8,weight:2,dashArray:'3 3'})
-      .bindPopup(`<b>${esc(id)}</b><br>Simülasyon noktası — gerçek istasyon değildir`).addTo(stationLayer);
+  for (const [id, marker] of stationMapMarkers) {
+    if (!activeIds.has(id)) { stationLayer.removeLayer(marker); stationMapMarkers.delete(id); }
   }
-  if(!stationRecords.length)stationMapStatus('Marmara haritası hazır · istasyon konumu bulunamadı');
-  else if(!stationMapAutoFitDone){stationMapAutoFitDone=true;fitStationMap();}
-  else stationMapStatus(stationRecords.length+' istasyon konumu haritada');
+  const knownIds = new Set(stationRecords.map(st => String(st.id)));
+  for (const [id, st] of stationStates) {
+    if (!st.simulated || st.lat == null || knownIds.has(String(id))) continue;
+    const key = String(id);
+    simulatedIds.add(key);
+    let marker = stationSimMarkers.get(key);
+    if (!marker) {
+      marker = L.circleMarker([st.lat, st.lon], { radius: 7, color: '#a78bfa', fillColor: '#a78bfa', fillOpacity: .8, weight: 2, dashArray: '3 3' })
+        .bindPopup(`<b>${esc(id)}</b><br>Simülasyon noktası — gerçek istasyon değildir`).addTo(stationLayer);
+      stationSimMarkers.set(key, marker);
+    } else {
+      marker.setLatLng([st.lat, st.lon]);
+      if (!stationLayer.hasLayer(marker)) marker.addTo(stationLayer);
+    }
+  }
+  for (const [id, marker] of stationSimMarkers) {
+    if (!simulatedIds.has(id)) { stationLayer.removeLayer(marker); stationSimMarkers.delete(id); }
+  }
+  if (!stationRecords.length) stationMapStatus('Marmara haritası hazır · istasyon konumu bulunamadı');
+  else if (!stationMapAutoFitDone) { stationMapAutoFitDone = true; fitStationMap(); }
+  else stationMapStatus(stationRecords.length + ' istasyon konumu haritada');
 }
 function renderStationList() {
   const host=$('stationList'); if(!host)return;
@@ -1743,7 +1817,7 @@ function processStationWaveform(msg) {
   if(!delayed&&state.source==='seedlink'&&state.calibrated&&baselineReady&&ratio>=3.0&&pga>=0.008&&Date.now()-state.triggerAt>6000){
     state.triggerAt=Date.now();registerStationTrigger({id,lat,lon,time:Date.now(),ratio,pga,simulated:false});
   }
-  renderStationList();
+  scheduleStationUiRefresh();
 }
 function processServerTrigger(msg) {
   if(msg.pPhaseDetected!==true||msg.calibrated!==true||msg.responseCorrected!==true){stationLog('Sunucu trigger paketi P-fazı/kalibrasyon doğrulaması taşımıyor; aday olarak alınmadı.');return;}
@@ -1771,7 +1845,7 @@ function registerStationTrigger(t) {
     $('stDecision').className='st-status warn';$('stDecision').textContent=`Tekil istasyon tetik adayı: ${unique.length}/${quorum}. Çoklu istasyon doğrulaması bekleniyor.`;
     stationLog(`${t.simulated?'Simülasyon':'İstasyon'} ${t.id}: STA/LTA ${Number(t.ratio||0).toFixed(2)} · PGA ${Number(t.pga||0).toFixed(4)} g`);
   }
-  paintStationMap();renderStationList();
+  scheduleStationUiRefresh();
 }
 function drawStationWave() {
   const cv=$('stationWave');if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);c.fillStyle='#080e19';c.fillRect(0,0,W,H);
@@ -2012,7 +2086,7 @@ function initStationModule() {
   if(!window.stationHealthTimer)window.stationHealthTimer=setInterval(()=>{if(!document.hidden&&$('v-istasyon')&&!$('v-istasyon').hidden)refreshStationBridgeHealth();},15000);
   loadStationMetadata().then(()=>{initKoeriArchiveControls();return autoStartStationFeeds();});
 }
-setInterval(()=>{if($('v-istasyon')&&!$('v-istasyon').hidden){renderStationList();paintStationMap();if(stationMetaFetchAt&&Date.now()-stationMetaFetchAt>STATION_META_REFRESH_MS)loadStationMetadata().then(()=>{initKoeriArchiveControls();if(!stationAutoStartAttempted)return autoStartStationFeeds();});}},3000);
+setInterval(()=>{if($('v-istasyon')&&!$('v-istasyon').hidden){scheduleStationUiRefresh();if(stationMetaFetchAt&&Date.now()-stationMetaFetchAt>STATION_META_REFRESH_MS)loadStationMetadata().then(()=>{initKoeriArchiveControls();if(!stationAutoStartAttempted)return autoStartStationFeeds();});}},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('v-istasyon')&&!$('v-istasyon').hidden&&!stationManualDisconnect){if(stationReconnectTimer){clearTimeout(stationReconnectTimer);stationReconnectTimer=0;}if(!stationSocket||stationSocket.readyState===WebSocket.CLOSED)connectStationStream();}});
 
 /* =====================================================================
