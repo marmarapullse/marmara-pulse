@@ -801,11 +801,12 @@ const server = http.createServer((req, res) => {
         const frame = JSON.parse(body || '{}');
         if (!frame || frame.type !== 'waveform') return json(res, 422, { error: 'Yalnızca normalize waveform paketi kabul edilir; katalog/trigger paketi değildir.' });
         const externalEndAt = Number(frame.timestamp) + (Array.isArray(frame.samples) ? frame.samples.length - 1 : 0) / Number(frame.sampleRate) * 1000;
-        const externalAgeMs = Date.now() - externalEndAt;
+        const externalNow = Date.now();
+        const externalAgeMs = externalNow - externalEndAt;
         const externalAdmission = assessStationData(frame.station, externalAgeMs);
         recordStationAdmission(frame.station, externalAgeMs, externalAdmission, 'external-ingest');
         if (!externalAdmission.accepted) return json(res, 422, { error: 'İstasyon kabul politikası: ' + externalAdmission.reason });
-        const result = externalStationEngine.ingest(frame, Date.now(), { maxAgeMs: 9999, source: 'external-ingest' });
+        const result = externalStationEngine.ingest(frame, externalNow, { maxAgeMs: 9999, source: 'external-ingest' });
         if (result.error) return json(res, 422, { error: result.error });
         const p = result.packet;
         const waveform = { type: 'waveform', station: p.station, timestamp: p.timestamp, sampleRate: p.sampleRate,
@@ -991,11 +992,11 @@ kandilliWss.on('connection',(ws,req)=>{
         if(samples.length<20)break;
         const timestamp=out.timestamp+at*dt;
         const frame={type:'waveform',station:out.station,timestamp,sampleRate:out.sampleRate,unit:'m/s2',calibrated:true,responseCorrected:true,samples};
-        const sampleEndAt=timestamp+(samples.length-1)*dt, ageMs=Date.now()-sampleEndAt;
+        const sampleEndAt=timestamp+(samples.length-1)*dt, admissionNow=Date.now(), ageMs=admissionNow-sampleEndAt;
         const admission=assessStationData(out.station,ageMs);
         recordStationAdmission(out.station,ageMs,admission,'fdsn-archive');
         if(!admission.accepted){lastError=admission.reason==='age-10-seconds-or-more'?'Arşiv örneği 10 saniye veya daha eski; uygulama kabul etmedi.':'Marmara dışı istasyon 5 saniye sınırını karşılamıyor.';continue;}
-        const result=archiveStationEngine.ingest(frame,Date.now(),{maxAgeMs:9999,source:'fdsn-archive'});
+        const result=archiveStationEngine.ingest(frame,admissionNow,{maxAgeMs:9999,source:'fdsn-archive'});
         if(result.error){lastError=result.error;break;}
         lastEnd=timestamp+samples.length*dt;lastTimestamp=timestamp;sent++;
         const payload=JSON.stringify({...frame,unit:'g',source:'fdsn-archive',samples:result.packet.samplesG});
@@ -1285,7 +1286,8 @@ async function flushSeedLinkBuffers() {
 
           const timestamp = out.timestamp + first * dt;
           const sampleEndAt = timestamp + (samples.length - 1) * dt;
-          const admissionAgeMs = Date.now() - sampleEndAt;
+          const admissionNow = Date.now();
+          const admissionAgeMs = admissionNow - sampleEndAt;
           const admission = assessStationData(out.station, admissionAgeMs);
           recordStationAdmission(out.station, admissionAgeMs, admission, 'seedlink');
           if (!admission.accepted) {
@@ -1297,7 +1299,7 @@ async function flushSeedLinkBuffers() {
             type: 'waveform', station: out.station, timestamp, sampleRate: out.sampleRate,
             unit: 'm/s2', calibrated: true, responseCorrected: true, samples
           };
-          const result = stationEngine.ingest(frame, Date.now(), { source: 'seedlink', maxAgeMs: 9999 });
+          const result = stationEngine.ingest(frame, admissionNow, { source: 'seedlink', maxAgeMs: 9999 });
           if (result.error) throw new Error(result.error);
           const packet = { ...frame, unit: 'g', source: 'seedlink', delayed: result.delayed === true, dataAgeMs: result.dataAgeMs ?? Math.max(0, Date.now() - result.packet.endTime), samples: result.packet.samplesG };
           const payload = JSON.stringify(packet);
