@@ -423,6 +423,10 @@ async function fetchStationInventory() {
   throw Object.assign(new Error(`Marmara istasyon envanteri hiçbir FDSN sağlayıcısından alınamadı. ${errors.join(' | ')}`),{status:502,details:errors});
 }
 
+function normalizeSeedLinkStationId(value) {
+  return String(value || '').trim().toUpperCase().replace(/[.:]/g, '_');
+}
+
 async function getMarmaraSeedLinkStations() {
   if (seedLinkStationSubscriptions && Date.now() - seedLinkStationInventoryAt < 6 * 3600e3) return seedLinkStationSubscriptions;
   if (seedLinkStationInventoryPromise) return seedLinkStationInventoryPromise;
@@ -1077,9 +1081,9 @@ function startSeedLinkBackground() {
         return;
       }
       if (!stationPlanBuilt) {
-        const availableSubscriptions = activeSubscriptions.filter(station => availableStationIds.has(`${station.network}_${station.station}`));
+        const availableSubscriptions = activeSubscriptions.filter(station => availableStationIds.has(normalizeSeedLinkStationId(`${station.network}_${station.station}`)));
         seedLinkState.infoStationCount = availableStationIds.size;
-        console.info(`[SeedLink Marmara inventory] FDSN candidates=${activeSubscriptions.length} SeedLink available=${availableStationIds.size} matched=${availableSubscriptions.length} networks=${infoNetworks.join(',')}`);
+        console.info(`[SeedLink Marmara inventory] FDSN candidates=${activeSubscriptions.map(station => normalizeSeedLinkStationId(`${station.network}_${station.station}`)).join(',')} SeedLink available=${availableStationIds.size} availableSample=${[...availableStationIds].slice(0,20).join(',')} matched=${availableSubscriptions.length} networks=${infoNetworks.join(',')}`);
         if (!availableSubscriptions.length) {
           seedLinkState.lastError = 'SeedLink INFO STATIONS ile Marmara envanterindeki istasyonların hiçbiri doğrulanmadı; veri aboneliği açılmadı.';
           try { ws.close(4002, 'no matching Marmara stations'); } catch {}
@@ -1197,7 +1201,7 @@ function startSeedLinkBackground() {
           try {
             const info = JSON.parse(packet.payload.toString('utf8'));
             if (packet.subformat === 'I' && Array.isArray(info.station)) {
-              for (const item of info.station) if (typeof item?.id === 'string') availableStationIds.add(item.id);
+              for (const item of info.station) if (typeof item?.id === 'string') availableStationIds.add(normalizeSeedLinkStationId(item.id));
               infoCount = info.station.length;
             } else {
               infoError = info.error?.message || 'INFO yanıtında beklenen station listesi yok.';
