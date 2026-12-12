@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v7';
+const CACHE='marmara-pulse-shell-v8';
 const SHELL=['/','/interface.css','/pulse-alert-ux.css','/pulse-alert-ux.js'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -39,4 +39,22 @@ self.addEventListener('fetch',event=>{
       }
     })());
   }
+});
+
+
+// Open Marmara Pulse when the user taps a system notification.
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  const target = event.notification.data && event.notification.data.url || '/';
+  event.waitUntil((async()=>{
+    const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
