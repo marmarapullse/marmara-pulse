@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v10/);
+  assert.match(sw, /marmara-pulse-shell-v11/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
@@ -110,14 +110,16 @@ test('stale quake events cannot start live animations or alerts and station stre
   assert.match(html, /if \(tab === 'istasyon'\) \{ initStationModule\(\)/);
 });
 
-test('verified public warning notifications are deduplicated and silent at the operating-system level', () => {
+test('verified public warning notifications are deduplicated and allow system sound', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /const handledVerifiedWarningIds = new Set\(\)/);
-  const start = html.indexOf('function handleVerifiedPublicWarning(msg)');
+  const start = html.indexOf('async function handleVerifiedPublicWarning(msg)');
   const end = html.indexOf('let bannerTimer', start);
   const handler = html.slice(start, end);
   assert.match(handler, /handledVerifiedWarningIds\.has\(warningId\)/);
-  assert.match(handler, /silent:true,renotify:false/);
+  assert.match(handler, /silent:false,renotify:true/);
+  assert.match(handler, /requireInteraction:true/);
+  assert.match(html, /Özgün Japon EEW tarzından esinlenen sentetik desen/);
 });
 
 test('feature center is reachable from desktop and mobile navigation and has honest source boundaries', () => {
@@ -235,4 +237,14 @@ test('detailed alert assets are served by the server and the test button uses th
   assert.ok(css.includes("mp-test-screen"));
   const result = spawnSync(process.execPath, ['--check'], { input: script, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || result.stdout);
+});
+
+
+test('live station panel reports measured sub-five-second stations without changing archive polling', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  assert.match(html, /5 sn altı istasyon:/);
+  assert.match(html, /refreshStationBridgeHealth\(\);\},3000\)/);
+  assert.match(server, /const SEEDLINK_FLUSH_INTERVAL_MS = .*\|\| 50/);
+  assert.match(server, /const ARCHIVE_POLL_MS=10000/);
 });
