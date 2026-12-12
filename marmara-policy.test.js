@@ -1,0 +1,34 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { MARMARA_BOUNDS, assessStationData, isWithinMarmara, turkeyDayStartUtc } = require('./marmara-policy');
+
+test('Marmara catalogue bounds include Marmara coast and nearby cities but exclude distant Turkey', () => {
+  assert.equal(isWithinMarmara(40.98, 28.72), true);
+  assert.equal(isWithinMarmara(40.78, 30.40), true);
+  assert.equal(isWithinMarmara(38.42, 27.14), false);
+  assert.equal(isWithinMarmara(39.2, 35.0), false);
+  assert.equal(MARMARA_BOUNDS.maxLon, 30.7);
+});
+
+test('Marmara stations accept data up to but not including 10 seconds', () => {
+  assert.equal(assessStationData({ lat: 40.9, lon: 29.0 }, 5000).tier, 'fast');
+  assert.equal(assessStationData({ lat: 40.9, lon: 29.0 }, 5001).tier, 'secondary');
+  assert.equal(assessStationData({ lat: 40.9, lon: 29.0 }, 9999).accepted, true);
+  assert.equal(assessStationData({ lat: 40.9, lon: 29.0 }, 10000).accepted, false);
+});
+
+test('stations outside Marmara are admitted only at five seconds or faster', () => {
+  assert.equal(assessStationData({ lat: 40.8, lon: 31.2 }, 5000).accepted, true);
+  assert.equal(assessStationData({ lat: 40.8, lon: 31.2 }, 5001).reason, 'outside-marmara-not-fast-enough');
+});
+
+test('invalid and future timestamps are rejected', () => {
+  assert.equal(assessStationData({ lat: 40.8, lon: 29.0 }, -1).accepted, false);
+  assert.equal(assessStationData({ lat: NaN, lon: 29.0 }, 1000).accepted, false);
+});
+
+test('Turkey-local calendar midnight is converted to UTC for AFAD daily catalogue backfill', () => {
+  const now = Date.parse('2026-12-12T20:00:00.000Z'); // 23:00 in Turkey
+  assert.equal(turkeyDayStartUtc(now), '2026-12-11T21:00:00');
+});
