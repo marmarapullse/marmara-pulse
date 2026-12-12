@@ -23,7 +23,7 @@ test('beş saniye hedefi yalnızca gerçek örnek bitiş zamanına göre hesapla
   const metrics = new SeedLinkMetrics();
   metrics.record({ station: 'KO.FRESH', sampleStartAt: 1000, sampleEndAt: 4000,
     receivedAt: 4100, processedAt: 4200, sampleCount: 100, sampleRate: 100 });
-  metrics.record({ station: 'KO.STALE', sampleStartAt: 1000, sampleEndAt: 1000,
+  metrics.record({ station: 'KO.STALE', sampleStartAt: -4000, sampleEndAt: -3000,
     receivedAt: 9000, processedAt: 9100, sampleCount: 100, sampleRate: 100 });
   const snapshot = metrics.snapshot(8000);
   assert.equal(snapshot.totalMeasurements, 2);
