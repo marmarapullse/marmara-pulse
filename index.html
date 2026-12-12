@@ -95,7 +95,7 @@
   </div>
   <div class="panel" id="near">
     <div class="top"><span>Yakınımdaki deprem uyarısı</span><small id="nstat"></small></div>
-    <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Sayfa açıkken bildirimleri aç</button><button class="btn ghost" id="b-test">Deneme bildirimi</button><button class="btn pri" id="mp-alert-test" type="button">Uyarı ekranı · TEST MODU</button></div>
+    <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Sayfa açıkken bildirimleri aç</button><button class="btn ghost" id="b-test">Sesli kilit ekranı testi</button><button class="btn pri" id="mp-alert-test" type="button">Uyarı ekranı · TEST MODU</button></div>
     <div class="row">
       <label>En az büyüklük<select id="p-mag"><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option></select></label>
       <label>Mesafe<select id="p-dist"><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label>
@@ -1144,7 +1144,33 @@ $('b-not').onclick = async () => {
   if (!('Notification' in window)) { $('nnote').textContent = 'Bu tarayıcı bildirimleri desteklemiyor.'; return; }
   await Notification.requestPermission(); nearStatus();
 };
-$('b-test').onclick = () => notify('Deneme bildirimi', 'Bildirimler çalışıyor.');
+$('b-test').onclick = async () => {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+    $('nnote').textContent = 'Bu tarayıcı sistem bildirimi veya Service Worker desteği sunmuyor.'; return;
+  }
+  let permission = Notification.permission;
+  if (permission !== 'granted') permission = await Notification.requestPermission();
+  nearStatus();
+  if (permission !== 'granted') {
+    $('nnote').textContent = 'Bildirim izni verilmedi. Android site ayarlarından Marmara Pulse bildirimlerini açıp tekrar dene.'; return;
+  }
+  // Test only: audible local siren is started directly from the user's tap.
+  const soundPlayed = playVerifiedSiren(true);
+  if (navigator.vibrate) navigator.vibrate([220,100,220,100,420]);
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.showNotification('MARMARA PULSE · SESLİ TEST', {
+      body: 'Kilit ekranı, bildirim sesi ve titreşim kontrolü. Bu gerçek deprem uyarısı değildir.',
+      icon: '/icon-192.png', badge: '/icon-192.png',
+      tag: 'marmara-pulse-audible-test-' + Date.now(),
+      renotify: true, silent: false, requireInteraction: true,
+      vibrate: [220,100,220,100,420], data: { url: '/' }
+    });
+    $('nnote').textContent = 'Test bildirimi gönderildi. Ses: ' + (soundPlayed ? 'uygulama sireni başlatıldı' : 'tarayıcı sesi desteklenmedi') + '. Kilit ekranı ve bildirim sesi Android izinlerine bağlıdır.';
+  } catch (error) {
+    $('nnote').textContent = 'Sistem bildirimi gönderilemedi: ' + (error && error.message ? error.message : 'bilinmeyen hata');
+  }
+};
 nearStatus();
 
 /* Sensör modu */

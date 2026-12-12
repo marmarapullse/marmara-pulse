@@ -37,7 +37,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v7/);
+  assert.match(sw, /marmara-pulse-shell-v8/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
   assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
@@ -59,8 +59,12 @@ test('experimental phone-sensor clusters never trigger the audible/system quake 
   const notifyEnd = html.indexOf('\n}', notifyStart);
   const notify = html.slice(notifyStart, notifyEnd);
   assert.ok(notifyStart >= 0 && notifyEnd > notifyStart, 'nearby notification handler must exist');
-  assert.ok(notify.includes('silent: true'), 'Android system notification must not play an OS ringtone');
-  assert.ok(notify.includes('renotify: false'), 'repeated notifications must not re-alert');
+  assert.ok(notify.includes('silent: true'), 'ordinary catalog alerts remain quiet by default');
+  assert.ok(notify.includes('renotify: false'), 'ordinary repeated notifications must not re-alert');
+  assert.match(html, /Sesli kilit ekranı testi/);
+  assert.match(html, /playVerifiedSiren\(true\)/);
+  assert.match(html, /silent: false, requireInteraction: true/);
+  assert.match(html, /Bildirim izni verilmedi/);
   const quakeStart = html.indexOf('function handleNewQuake(q)');
   const quakeEnd = html.indexOf('function scheduleStreamReconnect', quakeStart);
   const newQuake = html.slice(quakeStart, quakeEnd);
@@ -205,4 +209,13 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
   assert.match(script, /Siren \/ titreşim/);
   assert.match(script, /Kamu bildirimi/);
   assert.doesNotMatch(script.slice(script.indexOf('window.MarmaraPulseTestAlert='), script.indexOf('const bindTestButton')), /MarmaraPulseVerifiedAlert|playVerifiedSiren|Notification/);
+});
+
+
+test('service worker opens the app from an audible lock-screen test notification', () => {
+  const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+  assert.match(sw, /marmara-pulse-shell-v8/);
+  assert.match(sw, /addEventListener\('notificationclick'/);
+  assert.match(sw, /clients\.matchAll/);
+  assert.match(sw, /clients\.openWindow/);
 });
