@@ -1076,13 +1076,23 @@ function beep() {
     (patterns[mode]||patterns.double).forEach((freq,i)=>{const at=t+i*.28,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(freq,at);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.025);g.gain.setValueAtTime(volume,at+.13);g.gain.exponentialRampToValueAtTime(.0001,at+.22);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+.23);});
   } catch {}
 }
-function playVerifiedSiren(testOnly=false) {
+async function playVerifiedSiren(testOnly=false) {
   if(!testOnly&&!mpAlertPrefs.verifiedSirenEnabled)return false;
   try {
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;
-    audioCtx=audioCtx||new Ctx();if(audioCtx.state==='suspended')audioCtx.resume();
+    audioCtx=audioCtx||new Ctx();
+    if(audioCtx.state==='suspended')await audioCtx.resume();
+    if(audioCtx.state!=='running')return false;
     const c=audioCtx,t=c.currentTime,volume=Math.max(.006,Math.min(.055,(Number($('alertVolume')?.value)||35)/1100));
-    for(let i=0;i<8;i++){const at=t+i*.42,o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(i%2?980:690,at);o.frequency.linearRampToValueAtTime(i%2?690:980,at+.34);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.035);g.gain.setValueAtTime(volume,at+.27);g.gain.exponentialRampToValueAtTime(.0001,at+.36);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+.37);}
+    // Özgün Japon EEW tarzından esinlenen sentetik desen; resmî ses kaydı değildir.
+    const notes=[880,1174,880,1174,988,1318,988,1318,1174,1568];
+    notes.forEach((freq,i)=>{
+      const at=t+i*.24,duration=.19,o=c.createOscillator(),g=c.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(freq,at);
+      g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.018);
+      g.gain.setValueAtTime(volume,at+duration*.62);g.gain.exponentialRampToValueAtTime(.0001,at+duration);
+      o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+duration+.01);
+    });
     return true;
   }catch{return false;}
 }
@@ -1091,20 +1101,26 @@ function isVerifiedPublicWarning(msg){
   return msg?.type==='warning'&&msg.validated===true&&msg.publicWarningAuthorized===true&&msg.pPhaseDetected===true&&msg.eventLocationVerified===true&&!!msg.source&&!!msg.algorithmVersion&&!!msg.eventId&&ids.length>=4&&Number.isFinite(Number(msg.lat))&&Number.isFinite(Number(msg.lon))&&Number(msg.lat)>=35&&Number(msg.lat)<=43&&Number(msg.lon)>=24&&Number(msg.lon)<=46;
 }
 const handledVerifiedWarningIds = new Set();
-function handleVerifiedPublicWarning(msg){
+async function handleVerifiedPublicWarning(msg){
   const warningId=String(msg?.eventId||'');
   if(!warningId||handledVerifiedWarningIds.has(warningId))return;
   handledVerifiedWarningIds.add(warningId);
   if(handledVerifiedWarningIds.size>500)handledVerifiedWarningIds.delete(handledVerifiedWarningIds.values().next().value);
-  const soundPlayed=playVerifiedSiren(false);
+  const soundPlayed=await playVerifiedSiren(false);
   if(mpAlertPrefs.vibrationEnabled&&navigator.vibrate)navigator.vibrate([220,100,220,100,420]);
   flash();
   if(typeof window.MarmaraPulseVerifiedAlert==='function')window.MarmaraPulseVerifiedAlert(msg);
   const title='MARMARA PULSE · DOĞRULANMIŞ UYARI';
   const body=`${msg.stationIds.length} istasyon · ${msg.source} · ${msg.eventId}`;
   const a=$('alert');a.textContent=title+' — '+body;a.style.display='block';
-  if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'marmara-pulse-verified-warning',silent:true,renotify:false})).catch(()=>{});
-  stationLog(`DOĞRULANMIŞ UYARI PAKETİ: ${body}. Yerel siren ${soundPlayed?'başlatıldı':'kullanıcı izni/etkin ses yok'}.`);
+  if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){
+    navigator.serviceWorker.ready.then(r=>r.showNotification(title,{
+      body,tag:'marmara-pulse-verified-warning-'+warningId,
+      silent:false,renotify:true,requireInteraction:true,
+      ...(mpAlertPrefs.vibrationEnabled?{vibrate:[220,100,220,100,420]}:{})
+    })).catch(()=>{});
+  }
+  stationLog(`DOĞRULANMIŞ UYARI PAKETİ: ${body}. Yerel siren ${soundPlayed?'başlatıldı':'tarayıcı ses izni/etkin ses yok'}.`);
 }
 let bannerTimer = 0;
 function banner(q) {
@@ -1156,7 +1172,7 @@ $('b-test').onclick = async () => {
     $('nnote').textContent = 'Bildirim izni verilmedi. Android site ayarlarından Marmara Pulse bildirimlerini açıp tekrar dene.'; return;
   }
   // Test only: audible local siren is started directly from the user's tap.
-  const soundPlayed = playVerifiedSiren(true);
+  const soundPlayed = await playVerifiedSiren(true);
   if (navigator.vibrate) navigator.vibrate([220,100,220,100,420]);
   try {
     const registration = await navigator.serviceWorker.ready;
@@ -1703,7 +1719,7 @@ async function refreshStationBridgeHealth(){
     const r=await fetch('/station-health',{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!r.ok)throw Error(`HTTP ${r.status}`);
     const h=await r.json(),sl=h.seedLink||{},age=sl.lastDataAt?Date.now()-Number(sl.lastDataAt):Infinity;
-    if(age>=0&&age<30000){stationConnectionState(`GERÇEK SEEDLINK VERİSİ ALINIYOR · ${sl.calibratedPackets||0} kalibre paket · ${h.connectedClients||0} tarayıcı bağlantısı · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
+    if(age>=0&&age<30000){stationConnectionState(`GERÇEK SEEDLINK VERİSİ ALINIYOR · ${sl.calibratedPackets||0} kalibre paket · 5 sn altı istasyon: ${h.liveUnderFiveSecondsStationCount||0}/${h.liveStationCount||0} · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
     else if(sl.connected){stationConnectionState(`SeedLink sunucusuna bağlantı var; Türkiye istasyonlarından doğrulanmış dalga paketi bekleniyor. Alınan paket: ${sl.packets||0}.`,'warn');}
     else if(h.lastDataAt&&Date.now()-Number(h.lastDataAt)>=0&&Date.now()-Number(h.lastDataAt)<30000){stationConnectionState('Gerçek ve kalibre edilmiş gecikmeli arşiv verisi alınıyor. SeedLink sürekli akışı doğrulanmadı.','warn');}
     else stationConnectionState(`Gerçek istasyon verisi henüz alınmadı. ${sl.lastError||'Sunucu bağlantı kurmayı deniyor.'}`,'warn');
@@ -1801,7 +1817,7 @@ function handleStationMessage(msg) {
     return;
   }
   if(msg.type==='warning') {
-    if(isVerifiedPublicWarning(msg)){handleVerifiedPublicWarning(msg);stationConnectionState('Sunucu yetkili doğrulama zinciri taşıyan uyarı paketi aldı.','bad');}
+    if(isVerifiedPublicWarning(msg)){void handleVerifiedPublicWarning(msg);stationConnectionState('Sunucu yetkili doğrulama zinciri taşıyan uyarı paketi aldı.','bad');}
     else stationLog('Uyarı paketi reddedildi: P-fazı, konum, dört ayrı istasyon ve yetkili uyarı kapısı doğrulaması eksik. Siren başlatılmadı.');
     return;
   }
@@ -2115,7 +2131,7 @@ function initStationModule() {
   // Connect the UI relay automatically when the station screen is opened.
   if(!stationSocket||stationSocket.readyState!==WebSocket.OPEN)connectStationStream();
   refreshStationBridgeHealth();
-  if(!window.stationHealthTimer)window.stationHealthTimer=setInterval(()=>{if(!document.hidden&&$('v-istasyon')&&!$('v-istasyon').hidden)refreshStationBridgeHealth();},15000);
+  if(!window.stationHealthTimer)window.stationHealthTimer=setInterval(()=>{if(!document.hidden&&$('v-istasyon')&&!$('v-istasyon').hidden)refreshStationBridgeHealth();},3000);
   loadStationMetadata().then(()=>{initKoeriArchiveControls();return autoStartStationFeeds();});
 }
 setInterval(()=>{if($('v-istasyon')&&!$('v-istasyon').hidden){scheduleStationUiRefresh();if(stationMetaFetchAt&&Date.now()-stationMetaFetchAt>STATION_META_REFRESH_MS)loadStationMetadata().then(()=>{initKoeriArchiveControls();if(!stationAutoStartAttempted)return autoStartStationFeeds();});}},5000);
@@ -3296,15 +3312,15 @@ function playAlertVibrationDemo(){
 function initAlertSoundDemo(){
   const play=$('alertSoundTest'),siren=$('alertSirenTest'),vibrate=$('alertVibrateTest'),sound=$('mpCatalogSound'),buzz=$('mpAlertVibration'),verified=$('mpVerifiedSiren');
   if(play&&!play.dataset.bound){play.dataset.bound='1';play.addEventListener('click',playAlertSoundDemo);}
-  if(siren&&!siren.dataset.bound){siren.dataset.bound='1';siren.addEventListener('click',()=>{const ok=playVerifiedSiren(true);if($('alertSoundStatus'))$('alertSoundStatus').textContent=ok?'Siren test deseni çalındı; bu gerçek alarm değildir.':'Tarayıcı ses başlatamadı.';});}
+  if(siren&&!siren.dataset.bound){siren.dataset.bound='1';siren.addEventListener('click',async()=>{const ok=await playVerifiedSiren(true);if($('alertSoundStatus'))$('alertSoundStatus').textContent=ok?'Özgün EEW tarzı test sesi çalındı; bu gerçek alarm değildir.':'Tarayıcı ses başlatamadı veya ses izni kapalı.';});}
   if(vibrate&&!vibrate.dataset.bound){vibrate.dataset.bound='1';vibrate.addEventListener('click',playAlertVibrationDemo);}
   if(sound){sound.checked=!!mpAlertPrefs.soundEnabled;if(!sound.dataset.bound){sound.dataset.bound='1';sound.addEventListener('change',()=>{mpAlertPrefs.soundEnabled=sound.checked;saveMpAlertPrefs();if($('alertSoundStatus'))$('alertSoundStatus').textContent=sound.checked?'Katalog yakın-deprem sesi açıldı.':'Katalog yakın-deprem sesi kapalı.';});}}
   if(buzz){buzz.checked=!!mpAlertPrefs.vibrationEnabled;if(!buzz.dataset.bound){buzz.dataset.bound='1';buzz.addEventListener('change',()=>{mpAlertPrefs.vibrationEnabled=buzz.checked;saveMpAlertPrefs();if($('alertSoundStatus'))$('alertSoundStatus').textContent=buzz.checked?'Bildirim titreşimi açıldı.':'Bildirim titreşimi kapalı.';});}}
-  if(verified){verified.checked=!!mpAlertPrefs.verifiedSirenEnabled;if(!verified.dataset.bound){verified.dataset.bound='1';verified.addEventListener('change',()=>{mpAlertPrefs.verifiedSirenEnabled=verified.checked;saveMpAlertPrefs();if($('alertSoundStatus'))$('alertSoundStatus').textContent=verified.checked?'Doğrulanmış uyarı sireni kullanıcı tarafından etkinleştirildi.':'Doğrulanmış uyarı sireni kapalı.';});}}
+  if(verified){verified.checked=!!mpAlertPrefs.verifiedSirenEnabled;if(!verified.dataset.bound){verified.dataset.bound='1';verified.addEventListener('change',()=>{mpAlertPrefs.verifiedSirenEnabled=verified.checked;saveMpAlertPrefs();if(verified.checked){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx){audioCtx=audioCtx||new Ctx();audioCtx.resume().then(()=>{if($('alertSoundStatus'))$('alertSoundStatus').textContent='Ses izni etkin; doğrulanmış uyarı sireni açıldı.';}).catch(()=>{if($('alertSoundStatus'))$('alertSoundStatus').textContent='Tarayıcı ses izni açılamadı; test düğmesine dokunun.';});}}catch{}}else if($('alertSoundStatus'))$('alertSoundStatus').textContent='Doğrulanmış uyarı sireni kapalı.';});}}
 }
 
 async function refreshEarlyWarningPanel(){
-  if(window.__eewBusy||Date.now()-(window.__eewAt||0)<5000)return;
+  if(window.__eewBusy||Date.now()-(window.__eewAt||0)<3000)return;
   window.__eewBusy=true;window.__eewAt=Date.now();
   try{
     const r=await fetch('/early-warning-health',{cache:'no-store',signal:AbortSignal.timeout(6000)});
