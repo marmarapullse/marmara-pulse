@@ -39,4 +39,18 @@
   focusMap(msg);
   const closeBtn=overlay.querySelector('[data-mp-close]');if(closeBtn)closeBtn.focus();
  };
+ window.MarmaraPulseTestAlert=function(){
+  close();
+  const overlay=document.createElement('section');
+  overlay.id='mpVerifiedOverlay';overlay.className='mp-verified-screen mp-test-screen';
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mpTestTitle');
+  overlay.innerHTML='<article class="mp-verified-card mp-test-card"><div class="mp-verified-top"><span class="mp-test-label"><i></i> TEST MODU · SİMÜLASYON</span><button class="mp-verified-close" type="button" data-mp-close aria-label="Test ekranını kapat">Kapat ✕</button></div><h2 id="mpTestTitle">Uyarı ekranı testi</h2><p class="mp-verified-lead">Marmara Pulse uyarı arayüzü başarıyla açıldı. Bu ekran yalnızca arayüz kontrolü içindir.</p><div class="mp-test-status"><b>GÖRSEL TEST BAŞARILI</b><span>Buton, tam ekran panel ve kapatma kontrolü çalışıyor.</span></div><div class="mp-verified-facts"><div class="mp-verified-fact"><small>Deprem verisi</small><b>Gerçek veri kullanılmadı</b></div><div class="mp-verified-fact"><small>İstasyon doğrulaması</small><b>Çalıştırılmadı</b></div><div class="mp-verified-fact"><small>Siren / titreşim</small><b>Tetiklenmedi</b></div><div class="mp-verified-fact"><small>Kamu bildirimi</small><b>Gönderilmedi</b></div></div><div class="mp-test-foot">Bu bir TEST ekranıdır; gerçek deprem veya resmî erken uyarı değildir. Kapatınca canlı izleme normal şekilde devam eder.</div></article>';
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('[data-mp-close]'))close();});
+  const onKey=e=>{if(e.key==='Escape'){close();document.removeEventListener('keydown',onKey);}};
+  document.addEventListener('keydown',onKey);
+  const closeBtn=overlay.querySelector('[data-mp-close]');if(closeBtn)closeBtn.focus();
+ };
+ const bindTestButton=()=>{const button=document.getElementById('mp-alert-test');if(button)button.addEventListener('click',()=>window.MarmaraPulseTestAlert());};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindTestButton,{once:true});else bindTestButton();
 })();
