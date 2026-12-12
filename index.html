@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/interface.css?v=5">
-<link rel="stylesheet" href="/pulse-alert-ux.css?v=1">
+<link rel="stylesheet" href="/pulse-alert-ux.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -95,7 +95,7 @@
   </div>
   <div class="panel" id="near">
     <div class="top"><span>Yakınımdaki deprem uyarısı</span><small id="nstat"></small></div>
-    <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Sayfa açıkken bildirimleri aç</button><button class="btn ghost" id="b-test">Deneme bildirimi</button></div>
+    <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Sayfa açıkken bildirimleri aç</button><button class="btn ghost" id="b-test">Deneme bildirimi</button><button class="btn pri" id="mp-alert-test" type="button">Uyarı ekranı · TEST MODU</button></div>
     <div class="row">
       <label>En az büyüklük<select id="p-mag"><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option></select></label>
       <label>Mesafe<select id="p-dist"><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label>
@@ -3490,6 +3490,6 @@ try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('
 
 
 </script>
-<script src="/pulse-alert-ux.js?v=1" defer></script>
+<script src="/pulse-alert-ux.js?v=2" defer></script>
 </body>
 </html>
