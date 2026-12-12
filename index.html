@@ -218,7 +218,7 @@
     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Kandilli arşiv dalga verisi denemesi</h2><span class="lab-badge" id="koeriHealthBadge">SERVİS KONTROLÜ BEKLENİYOR</span></div>
     <p class="small mut" style="margin:8px 0 12px">Bu araç Kandilli/EIDA ve erişilebilir AFAD-TU FDSN arşivinden seçilen istasyonun veri bulunabilirliğini kontrol eder ve varsa MiniSEED dosyasını indirir. Kalibrasyon için kanalın tam StationXML alet yanıtı kullanılır. Canlı kuyruğu seçilen kanalı gecikmeli FDSN arşiv sorgularıyla izler; SeedLink değildir ve arşiv gecikmesine bağlıdır.</p>
     <div class="f2">
-      <div class="field"><label for="koeriStation">Türkiye istasyonları (arşiv kuyruğu için birden fazla seç)</label><select id="koeriStation" multiple size="5"><option value="">Önce istasyon metaverisi yüklensin</option></select></div>
+      <div class="field"><label for="koeriStation">Marmara çevresi istasyonları (arşiv incelemesi)</label><select id="koeriStation" multiple size="5"><option value="">Önce istasyon metaverisi yüklensin</option></select></div>
       <div class="field"><label for="koeriChannel">Kanal</label><select id="koeriChannel"><option>HHZ</option><option>HHN</option><option>HHE</option><option>BHZ</option><option>BH1</option><option>BH2</option><option>BHN</option><option>BHE</option></select></div>
       <div class="field"><label for="koeriStart">Başlangıç (UTC)</label><input id="koeriStart" type="datetime-local"></div>
       <div class="field"><label for="koeriEnd">Bitiş (UTC)</label><input id="koeriEnd" type="datetime-local"></div>
@@ -1468,7 +1468,7 @@ function drawSequenceFrame(progress) {
 const STATION_META_ENDPOINT = '/kandilli/stations';
 const STATION_META_REFRESH_MS = 15 * 60 * 1000;
 let stationMetaUpdatedAt = 0, stationMetaFetchAt = 0;
-const STATION_BOUNDS = { minlatitude:39.0, maxlatitude:42.2, minlongitude:25.5, maxlongitude:32.5 }; // Marmara bölgesi katalog penceresi
+const STATION_BOUNDS = { minlatitude:39.0, maxlatitude:42.2, minlongitude:25.5, maxlongitude:32.5 }; // Marmara ve yakın şehirlerin istasyon arama penceresi
 const stationRecords = [], stationById = new Map(), stationStates = new Map(), stationTriggers = [];
 // Resmî/kurumsal kaynaklardan koordinatı doğrulanmış ek referans noktaları.
 // Bunlar canlı akış kaydı değildir; SeedLink verisi gelmedikçe yalnızca konum olarak gösterilir.
