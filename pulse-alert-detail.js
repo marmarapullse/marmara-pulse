@@ -28,6 +28,5 @@ function render(msg,isTest){
 }
 window.MarmaraPulseVerifiedAlert=msg=>render(msg||{},false);
 window.MarmaraPulseTestAlert=()=>render({eventId:'TEST-SIMULASYON',magnitude:4.2,depthKm:10,place:'Örnek konum · TEST',lat:40.72,lon:29.92,stationIds:['TEST-1','TEST-2','TEST-3','TEST-4'],source:'Simülasyon',algorithmVersion:'TEST'},true);
-const bind=()=>{const b=document.getElementById('mp-alert-test');if(b&&!b.dataset.detailBound){b.dataset.detailBound='1';b.addEventListener('click',()=>window.MarmaraPulseTestAlert());}};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+document.addEventListener('click',event=>{const button=event.target.closest('#mp-alert-test');if(!button)return;event.preventDefault();window.MarmaraPulseTestAlert();});
 })();
