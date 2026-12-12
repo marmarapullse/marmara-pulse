@@ -53,3 +53,16 @@ test('Marmara subscription handshake requests exact stations and never a nationw
   assert.ok(plan.groups.every(group => group.commands[0].startsWith('STATION ')));
   assert.ok(plan.groups.every(group => !group.commands[0].endsWith('_*')));
 });
+
+
+test('SeedLink INFO JSON packet supports empty station ID and exposes server station catalogue', () => {
+  const payload = Buffer.from(JSON.stringify({ station: [{ id: 'KO_IST1' }, { id: 'KO_SAK1' }] }));
+  const header = Buffer.alloc(17);
+  header.write('SE', 0, 'ascii'); header.write('J', 2, 'ascii'); header.write('I', 3, 'ascii');
+  header.writeUInt32LE(payload.length, 4); header.writeBigUInt64LE(1n, 8); header.writeUInt8(0, 16);
+  const packet = parseSeedLinkPacket(Buffer.concat([header, payload]));
+  assert.equal(packet.format, 'J');
+  assert.equal(packet.subformat, 'I');
+  assert.equal(packet.stationId, '');
+  assert.deepEqual(JSON.parse(packet.payload.toString('utf8')).station.map(x => x.id), ['KO_IST1', 'KO_SAK1']);
+});
