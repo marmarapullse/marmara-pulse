@@ -429,19 +429,14 @@ function normalizeSeedLinkStationId(value) {
 
 async function getMarmaraSeedLinkStations() {
   if (seedLinkStationSubscriptions && Date.now() - seedLinkStationInventoryAt < 6 * 3600e3) return seedLinkStationSubscriptions;
-  if (seedLinkStationInventoryPromise) return seedLinkStationInventoryPromise;
-  seedLinkStationInventoryPromise = (async () => {
-    const inventory = await fetchStationInventory();
-    const stations = parseMarmaraStationInventory(inventory.data, SEEDLINK_NETWORKS, Date.now(), 30);
-    if (!stations.length) throw new Error('Marmara ve yakın çevresinde SeedLink ağlarına ait etkin, açık istasyon bulunamadı. Türkiye geneline abonelik yapılmadı.');
-    seedLinkStationSubscriptions = stations;
-    seedLinkStationInventoryAt = Date.now();
-    seedLinkState.stationCatalogCount = stations.length;
-    seedLinkState.stationCatalogSample = stations.slice(0, 12).map(station => station.id);
-    seedLinkState.subscribedStations = stations.map(station => station.id);
-    return stations;
-  })().finally(() => { seedLinkStationInventoryPromise = null; });
-  return seedLinkStationInventoryPromise;
+  // İlk aşamada yalnızca ağ adlarını sorgu hedefi olarak kullan. Gerçek istasyon kimlikleri
+  // INFO STATIONS ile alınır; koordinatları FDSN'den doğrulanmadan hiçbir istasyona abone olunmaz.
+  seedLinkStationSubscriptions = SEEDLINK_NETWORKS.map(network => ({ id: network + '.*', network, station: '*' }));
+  seedLinkStationInventoryAt = Date.now();
+  seedLinkState.stationCatalogCount = null;
+  seedLinkState.stationCatalogSample = [];
+  seedLinkState.subscribedStations = seedLinkStationSubscriptions.map(station => station.id);
+  return seedLinkStationSubscriptions;
 }
 
 async function fetchSeedLinkStationMetadata(availableIds) {
