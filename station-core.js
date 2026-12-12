@@ -29,10 +29,11 @@ function validateWaveform(frame, now = Date.now(), previous = null, options = {}
   const timestamp = Number(frame.timestamp);
   if (!Number.isFinite(timestamp) || timestamp < 1e12) return 'timestamp, ilk örneğin Unix milisaniye zamanı olmalı.';
   if (timestamp > now + MAX_FUTURE_MS) return 'Paket zaman damgası gelecekte.';
-  const maxAgeMs = Number.isFinite(options.maxAgeMs) ? Math.max(1000, Math.min(30 * 60 * 1000, options.maxAgeMs)) : MAX_AGE_MS;
-  if (now - timestamp > maxAgeMs) return `Paket zaman damgası ${Math.round(maxAgeMs / 1000)} saniyeden eski.`;
   const duration = frame.samples.length / fs * 1000;
   if (duration > 12000) return 'Paket süresi 12 saniyeyi aşamaz.';
+  const sampleEndAt = timestamp + (frame.samples.length - 1) / fs * 1000;
+  const maxAgeMs = Number.isFinite(options.maxAgeMs) ? Math.max(1000, Math.min(30 * 60 * 1000, options.maxAgeMs)) : MAX_AGE_MS;
+  if (now - sampleEndAt > maxAgeMs) return `Paketin son örneği ${Math.round(maxAgeMs / 1000)} saniyeden eski.`;
   const endTime = timestamp + duration;
   if (previous) {
     if (timestamp <= previous.timestamp) return 'İstasyon zaman damgası geriye gidiyor veya yinelenmiş.';
@@ -89,7 +90,7 @@ class StationEngine {
     }
     if (typeof validated === 'string') return { error: validated };
     const { stationId, samplesG, sampleRate, timestamp, endTime } = validated;
-    const dataAgeMs = now - endTime;
+    const dataAgeMs = now - (timestamp + (samplesG.length - 1) / sampleRate * 1000);
     if ((options.source || 'unknown') === 'seedlink' && dataAgeMs > LIVE_ANALYSIS_MAX_AGE_MS) {
       return { packet: validated, delayed: true, dataAgeMs, metrics: { staLta: 0, pgaG: 0 }, trigger: null, candidate: null, continuityReset: false };
     }
