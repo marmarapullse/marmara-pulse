@@ -2,6 +2,7 @@
 
 // Marmara-only admission policy shared by catalogue and waveform ingestion.
 const MARMARA_BOUNDS = Object.freeze({ minLat: 39.9, maxLat: 41.6, minLon: 26.0, maxLon: 30.7 });
+const MARMARA_STATION_SEARCH_BOUNDS = Object.freeze({ minLat: 39.0, maxLat: 42.2, minLon: 25.5, maxLon: 32.5 });
 const FAST_DATA_MAX_AGE_MS = 5000;
 const MAX_ACCEPTED_DATA_AGE_MS = 9999; // 10.000 ms and older are never accepted.
 
@@ -10,6 +11,13 @@ function isWithinMarmara(lat, lon) {
   return Number.isFinite(y) && Number.isFinite(x)
     && y >= MARMARA_BOUNDS.minLat && y <= MARMARA_BOUNDS.maxLat
     && x >= MARMARA_BOUNDS.minLon && x <= MARMARA_BOUNDS.maxLon;
+}
+
+function isWithinMarmaraStationSearchArea(lat, lon) {
+  const y = Number(lat), x = Number(lon);
+  return Number.isFinite(y) && Number.isFinite(x)
+    && y >= MARMARA_STATION_SEARCH_BOUNDS.minLat && y <= MARMARA_STATION_SEARCH_BOUNDS.maxLat
+    && x >= MARMARA_STATION_SEARCH_BOUNDS.minLon && x <= MARMARA_STATION_SEARCH_BOUNDS.maxLon;
 }
 
 function assessStationData(station, ageMs) {
@@ -42,7 +50,7 @@ function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL',
     if (fields.length < 5) continue;
     const [network, station, rawLat, rawLon, elevation, name, start, end] = fields;
     const lat = Number(rawLat), lon = Number(rawLon);
-    if (!allowed.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !isWithinMarmara(lat, lon)) continue;
+    if (!allowed.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !isWithinMarmaraStationSearchArea(lat, lon)) continue;
     const startAt = start ? Date.parse(start) : NaN, endAt = end ? Date.parse(end) : NaN;
     if (Number.isFinite(startAt) && startAt > now) continue;
     if (Number.isFinite(endAt) && endAt < now) continue;
@@ -55,7 +63,11 @@ function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL',
     const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(40.7)) * Math.cos(rad(station.lat)) * Math.sin(dLon / 2) ** 2;
     return 12742 * Math.asin(Math.sqrt(a));
   };
-  return [...byId.values()].sort((a, b) => distanceKm(a) - distanceKm(b) || a.id.localeCompare(b.id)).slice(0, Math.max(1, maxStations));
+  const ranked = [...byId.values()].sort((a, b) => distanceKm(a) - distanceKm(b) || a.id.localeCompare(b.id));
+  const core = ranked.filter(station => isWithinMarmara(station.lat, station.lon));
+  const outer = ranked.filter(station => !isWithinMarmara(station.lat, station.lon));
+  const limit = Math.max(1, maxStations), coreLimit = Math.max(1, limit - Math.min(8, outer.length));
+  return [...core.slice(0, coreLimit), ...outer.slice(0, limit - Math.min(core.length, coreLimit))].slice(0, limit);
 }
 
 // AFAD's catalog timestamps are UTC. The current Turkey calendar day starts at 21:00 UTC.
@@ -68,6 +80,6 @@ function turkeyDayStartUtc(now = Date.now()) {
 }
 
 module.exports = {
-  MARMARA_BOUNDS, FAST_DATA_MAX_AGE_MS, MAX_ACCEPTED_DATA_AGE_MS,
-  isWithinMarmara, assessStationData, parseMarmaraStationInventory, turkeyDayStartUtc
+  MARMARA_BOUNDS, MARMARA_STATION_SEARCH_BOUNDS, FAST_DATA_MAX_AGE_MS, MAX_ACCEPTED_DATA_AGE_MS,
+  isWithinMarmara, isWithinMarmaraStationSearchArea, assessStationData, parseMarmaraStationInventory, turkeyDayStartUtc
 };
