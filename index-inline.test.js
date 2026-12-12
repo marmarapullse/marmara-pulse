@@ -79,7 +79,7 @@ test('live earthquake list is Marmara-scoped and mobile tabs remain touch-scroll
   assert.ok(html.includes('<button id="t-all" class="on">Marmara çevresi</button>'));
   const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
   assert.match(server, /start: turkeyDayStartUtc\(now.getTime\(\)\)/);
-  assert.match(server, /const REGION = MARMARA_BOUNDS/);
+  assert.match(server, /const REGION = MARMARA_STATION_SEARCH_BOUNDS/);
   assert.ok(css.includes('overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain'));
   assert.ok(css.includes('touch-action:pan-x'));
   assert.ok(css.includes('#tabbar button{flex:0 0 72px'));
