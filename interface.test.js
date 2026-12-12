@@ -58,7 +58,7 @@ test('station map has multiple tile-provider fallbacks and preserves source-qual
   assert.match(html, /tile\.openstreetmap\.org/);
   assert.match(html, /basemaps\.cartocdn\.com/);
   assert.match(html, /tile\.openstreetmap\.fr\/hot/);
-  assert.match(html, /stationRecords\.forEach\(st=>/);
+  assert.match(html, /acceptedRecords\.forEach\(st =>/);
   assert.match(html, /Kabul edilmiş dalga verisi/);
   assert.match(html, /Harita karoları gecikti/);
 });
@@ -79,7 +79,7 @@ test('station map has a third fallback, stable dimensions and resize recovery', 
 });
 
 test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA triggers', () => {
-  assert.match(html, /const delayed=msg\.source==='seedlink'/);
+  assert.match(html, /const delayed=seedAgeMs>5000\|\|msg\.delayed===true/);
   assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
   assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
   assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
