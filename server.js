@@ -1209,7 +1209,6 @@ function startSeedLinkBackground() {
     ws.on('close', (code, reason) => {
       if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
       seedLinkState.connected = false; seedLinkState.transportConnected = false; seedLinkState.handshakeReady = false; seedLinkState.connecting = false;
-      if (!seedLinkState.acceptedStations.length) seedLinkSkipStations.clear();
       seedLinkState.lastError = `SeedLink bağlantısı kapandı (${code}${reason?.length ? `: ${reason.toString()}` : ''}).`;
       scheduleSeedLinkReconnect();
     });
