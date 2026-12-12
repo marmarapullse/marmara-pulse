@@ -246,7 +246,7 @@ test('detailed alert assets are served by the server and the test button uses th
 test('live station panel reports measured sub-five-second stations without changing archive polling', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
-  assert.match(html, /5 sn altı istasyon:/);
+  assert.match(html, /5 sn altı:/);
   assert.match(html, /refreshStationBridgeHealth\(\);\},3000\)/);
   assert.match(server, /const SEEDLINK_FLUSH_INTERVAL_MS = .*\|\| 50/);
   assert.match(server, /const ARCHIVE_POLL_MS=10000/);
