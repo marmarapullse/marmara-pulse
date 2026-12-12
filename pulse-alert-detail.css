@@ -1,0 +1,23 @@
+/* Detailed verified earthquake alert */
+.mp-verified-screen{overflow:auto;align-items:start;padding:clamp(8px,2vw,24px)}
+.mp-verified-card{width:min(980px,100%);max-height:none;margin:auto}
+.mp-alert-intro{display:flex;align-items:center;gap:10px;margin:12px 0 18px;padding:12px 14px;border-radius:14px;background:rgba(255,90,90,.09);border:1px solid rgba(255,120,120,.2);color:#ffd0cc;font-size:.88rem}
+.mp-alert-map{height:clamp(220px,38vh,360px);border:1px solid rgba(148,178,207,.22);border-radius:17px;overflow:hidden;background:#0b1725;margin:14px 0}
+.mp-alert-map .leaflet-container{height:100%;width:100%;background:#102033}
+.mp-alert-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.mp-alert-stat{padding:13px;border:1px solid rgba(148,178,207,.16);border-radius:13px;background:rgba(255,255,255,.035);min-width:0}
+.mp-alert-stat small{display:block;color:#91a7bd;font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.mp-alert-stat b{font-size:1rem;color:#f1f7fc;overflow-wrap:anywhere}
+.mp-alert-section{margin-top:16px;padding:16px;border:1px solid rgba(148,178,207,.15);border-radius:16px;background:rgba(255,255,255,.025)}
+.mp-alert-section h3{margin:0 0 10px;font-size:1.05rem;color:#e9f4fc}
+.mp-alert-section p,.mp-alert-section li{color:#c1d0dd;line-height:1.55;font-size:.88rem}
+.mp-alert-section ul{padding-left:20px;margin:8px 0}
+.mp-alert-estimate{border-left:3px solid #e6a34e;padding:10px 13px;background:rgba(230,163,78,.08);border-radius:0 10px 10px 0;color:#e9d5b2;font-size:.82rem;line-height:1.55}
+.mp-alert-map-legend{display:flex;gap:12px;flex-wrap:wrap;color:#b9c9d8;font-size:.78rem;margin-top:8px}
+.mp-alert-map-legend span{display:inline-flex;align-items:center;gap:6px}
+.mp-alert-map-legend i{width:9px;height:9px;border-radius:50%;background:#ff626c;display:inline-block}
+.mp-alert-map-legend span+span i{background:#55c6ff}
+.mp-alert-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.mp-alert-actions a{color:#8de8df;text-decoration:none;border:1px solid rgba(91,211,199,.25);border-radius:10px;padding:9px 12px;font-size:.82rem}
+.mp-test-screen .mp-verified-card{border-color:rgba(245,181,75,.5)}
+@media(max-width:620px){.mp-alert-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-verified-screen{padding:7px}.mp-verified-card{padding:18px 14px}.mp-alert-map{height:260px}}
