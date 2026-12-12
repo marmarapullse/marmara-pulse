@@ -459,7 +459,7 @@ async function fetchSeedLinkStationMetadata(availableIds) {
   const results = await Promise.all([...groups.entries()].map(async ([network, stations]) => {
     const params = new URLSearchParams({
       network, station: [...stations].join(','), level: 'station',
-      format: 'text', includerestricted: 'true', nodata: '404'
+      format: 'text', includerestricted: 'false', nodata: '404'
     });
     try {
       const result = await fetchFdsnFromProviders('station', params, METADATA_PROVIDERS, { timeoutMs: 12000, accept: 'text/plain' });
