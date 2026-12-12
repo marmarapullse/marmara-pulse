@@ -160,10 +160,10 @@ test('live quake map reuses markers and batches incoming catalog renders', () =>
   const end = html.indexOf("$('list').onclick", start);
   const render = html.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(render, /layer\\.clearLayers\\(\\)/);
-  assert.match(render, /updateQuakeMarker/);
-  assert.match(html, /function scheduleQuakeRender\\(/);
-  assert.match(html, /scheduleQuakeRender\\(q\\.id\\); handleNewQuake\\(q\\)/);
+  assert.ok(!render.includes('layer.clearLayers()'));
+  assert.ok(render.includes('updateQuakeMarker'));
+  assert.ok(html.includes('function scheduleQuakeRender('));
+  assert.ok(html.includes('scheduleQuakeRender(q.id); handleNewQuake(q)'));
 });
 
 test('station map refresh updates existing markers without clearing and rebuilding the layer', () => {
@@ -172,8 +172,8 @@ test('station map refresh updates existing markers without clearing and rebuildi
   const end = html.indexOf('function renderStationList()', start);
   const painter = html.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(painter, /stationLayer\\.clearLayers\\(\\)/);
-  assert.match(painter, /stationMapMarkers\\.get/);
-  assert.match(html, /function scheduleStationUiRefresh\\(/);
-  assert.match(html, /}},5000\\);/);
+  assert.ok(!painter.includes('stationLayer.clearLayers()'));
+  assert.ok(painter.includes('stationMapMarkers.get'));
+  assert.ok(html.includes('function scheduleStationUiRefresh('));
+  assert.ok(html.includes('}},5000);'));
 });
