@@ -1591,7 +1591,8 @@ function paintStationMap() {
     const id = String(st.id);
     activeIds.add(id);
     const state = stationStates.get(st.id);
-    const recent = !!(state && state.source === 'seedlink' && now - state.lastAt < 30000);
+    const sampleAge=state?now-Number(state.sampleTimestamp):Infinity;
+    const recent=!!(state&&sampleAge>=0&&sampleAge<10000);
     const live = recent && !state.delayed, delayed = recent && !!state.delayed;
     const hit = !!(state && state.source === 'seedlink' && state.triggerAt && now - state.triggerAt < 10000);
     const col = hit ? '#fbbf24' : live ? '#34d399' : delayed ? '#fb923c' : st.network === 'KO' ? '#60a5fa' : st.network === 'GF' ? '#f59e0b' : st.network === 'AFAD' ? '#2dd4bf' : st.network === 'MAG' ? '#c084fc' : '#94a3b8';
