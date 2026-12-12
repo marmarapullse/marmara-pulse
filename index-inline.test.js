@@ -266,3 +266,11 @@ test('station list and map expose only stations meeting Marmara and strict laten
   assert.match(server, /maxAgeMs: 9999/);
   assert.match(html, /5–10 saniye arası yalnızca Marmara içindeki istasyonlarda ikincil görüntülemedir/);
 });
+
+
+test('Marmara scope and nearby-city scope use separate geographic windows', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /const MARMARA_AREA = \{ s: 39\.0, n: 42\.2, w: 25\.5, e: 32\.5 \}/);
+  assert.match(html, /const b=s==='mar'\?MARMARA:MARMARA_AREA/);
+  assert.match(html, /Marmara çevresi/);
+});
