@@ -1,4 +1,4 @@
-// MARMARA PULSE — Türkiye geneli AFAD/EMSC kataloğu + Kandilli EIDA MiniSEED arşiv analiz köprüsü. Node 18+ gerekir.
+// MARMARA PULSE — Marmara ve yakın çevresi deprem kataloğu + bölgesel SeedLink istasyon köprüsü. Node 18+ gerekir.
 // Çalıştır: node server.js  ->  http://localhost:3000
 const http = require('http');
 const fs = require('fs');
@@ -146,7 +146,7 @@ function loadHistory() {
   if (HIST.busy) return HIST.busy;
   HIST.busy = (async () => {
     const U = 'https://earthquake.usgs.gov/fdsnws/event/1/', f = ms => new Date(ms).toISOString().slice(0, 19);
-    const box = 'minlatitude=35.5&maxlatitude=42.5&minlongitude=25.5&maxlongitude=45';
+    const box = `minlatitude=${REGION.minLat}&maxlatitude=${REGION.maxLat}&minlongitude=${REGION.minLon}&maxlongitude=${REGION.maxLon}`;
     const r = await fetch(`${U}query?format=geojson&starttime=1999-01-01&minmagnitude=6&orderby=time&${box}`, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error('USGS HTTP ' + r.status);
     const ev = (await r.json()).features.map(x => ({ id: x.id, time: new Date(x.properties.time).toISOString(), mag: x.properties.mag,
@@ -420,7 +420,7 @@ async function fetchStationInventory() {
       return result;
     } catch(error) { errors.push(`${provider.name}: ${error.message}`); }
   }
-  throw Object.assign(new Error(`Türkiye istasyon envanteri hiçbir FDSN sağlayıcısından alınamadı. ${errors.join(' | ')}`),{status:502,details:errors});
+  throw Object.assign(new Error(`Marmara istasyon envanteri hiçbir FDSN sağlayıcısından alınamadı. ${errors.join(' | ')}`),{status:502,details:errors});
 }
 
 async function getMarmaraSeedLinkStations() {
