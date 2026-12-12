@@ -1046,14 +1046,17 @@ function startSeedLinkBackground() {
     seedLinkSocket = ws;
     // Yalnızca Marmara ve yakın çevresinde envanterden seçilmiş tekil istasyonlara abone ol.
     // Marmara dışındaki sınırlı çevre istasyonları 5 saniyeyi aşarsa veri girişinde reddedilir.
-    const plan = seedLinkHandshakePlan([], activeSubscriptions);
+    const plan = seedLinkHandshakePlan([], []);
+    const infoNetworks = [...new Set(activeSubscriptions.map(station => station.network))];
     let pending = [
       ...plan.header.map(command => ({ command, group: null })),
-      ...plan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })))
+      ...infoNetworks.map(network => ({ command: `INFO STATIONS ${network}_*`, group: null, infoNetwork: network }))
     ];
     let inFlight = null;
     let awaitingCommandReply = false;
     let endSent = false;
+    let stationPlanBuilt = false;
+    const availableStationIds = new Set();
     const skippedGroups = new Set(), acceptedGroups = new Set();
     const sendNextHandshakeCommand = () => {
       if (awaitingCommandReply || endSent || ws.readyState !== WebSocket.OPEN) return;
@@ -1062,6 +1065,22 @@ function startSeedLinkBackground() {
         inFlight = pending.shift();
         awaitingCommandReply = true;
         sendSeedLinkCommand(inFlight.command);
+        return;
+      }
+      if (!stationPlanBuilt) {
+        const availableSubscriptions = activeSubscriptions.filter(station => availableStationIds.has(`${station.network}_${station.station}`));
+        if (!availableSubscriptions.length) {
+          seedLinkState.lastError = 'SeedLink INFO STATIONS ile Marmara envanterindeki istasyonların hiçbiri doğrulanmadı; veri aboneliği açılmadı.';
+          try { ws.close(4002, 'no matching Marmara stations'); } catch {}
+          return;
+        }
+        seedLinkState.subscribedStations = availableSubscriptions.map(station => station.id);
+        seedLinkState.stationCatalogCount = availableSubscriptions.length;
+        seedLinkState.stationCatalogSample = availableSubscriptions.slice(0, 12).map(station => station.id);
+        const stationPlan = seedLinkHandshakePlan([], availableSubscriptions);
+        pending = stationPlan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })));
+        stationPlanBuilt = true;
+        sendNextHandshakeCommand();
         return;
       }
       if (!acceptedGroups.size) {
@@ -1157,6 +1176,25 @@ function startSeedLinkBackground() {
       // is obtained through FDSN StationXML/text endpoints; this socket is kept
       // exclusively for the real-time waveform stream.
       const packet = parseSeedLinkPacket(data);
+      if (packet?.format === 'J') {
+        seedLinkState.infoPackets++;
+        if (inFlight?.command?.startsWith('INFO STATIONS ')) {
+          try {
+            const info = JSON.parse(packet.payload.toString('utf8'));
+            if (packet.subformat === 'I' && Array.isArray(info.station)) {
+              for (const item of info.station) if (typeof item?.id === 'string') availableStationIds.add(item.id);
+            } else if (info.error?.message) {
+              seedLinkState.lastError = 'SeedLink INFO STATIONS: ' + info.error.message;
+            }
+          } catch (error) {
+            seedLinkState.lastError = 'SeedLink INFO STATIONS JSON çözümlenemedi: ' + error.message;
+          }
+          awaitingCommandReply = false;
+          inFlight = null;
+          sendNextHandshakeCommand();
+        }
+        return;
+      }
       if (!packet) { seedLinkState.rejectedFrames++; return; }
       seedLinkState.packets++;
       const network = ['6G_2013', ...SEEDLINK_NETWORKS.filter(code => code !== '6G_2013')].find(code => packet.stationId.startsWith(`${code}_`));
