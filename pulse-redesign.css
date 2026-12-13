@@ -242,3 +242,11 @@ input,select,textarea{border-radius:10px}
  #tabbar button svg{width:17px;height:17px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.home-event-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.quake-scope{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025)}
+.quake-scope button{padding:5px 7px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:8px}
+.quake-scope button.on{background:rgba(102,227,197,.15);color:var(--mint);font-weight:850}
+#mapChips{max-width:calc(100% - 24px);flex-wrap:wrap}
+#mapChips .mchip{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(7,20,31,.9);color:#bdd0d9;font-size:8px}
+#mapChips .mchip.on{border-color:rgba(102,227,197,.35);color:var(--mint)}
