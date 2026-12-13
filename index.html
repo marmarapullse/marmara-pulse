@@ -66,183 +66,70 @@
 
 <!-- ===================== CANLI ===================== -->
 <section id="v-canli" class="view">
-  <section class="command-hero" aria-label="Marmara Pulse kontrol merkezi">
-    <div><div class="command-kicker">Marmara Pulse · Afet Bilgi ve Bildirim Merkezi</div><h2>Afetleri tek merkezden takip et.</h2><p>Marmara ve çevresindeki deprem kayıtlarını güvenilir katalog kaynaklarından takip et. Olayların kaynağını, zamanını ve konumunu tek ekranda incele.</p><div class="command-actions"><button class="btn pri" data-go="uyari">Olay merkezini aç</button><button class="btn ghost" data-go="zemin">Zemin ve bina analizi</button></div><div class="command-mini"><span>MARMARA ODAKLI</span><span>KAYNAK KONTROLÜ</span><span>ŞEFFAF OLAY BİLGİSİ</span></div></div>
-    <div class="command-state"><div class="command-state-line"><i class="command-led" id="commandLed"></i><span id="commandStateText">Sistem bileşenleri kontrol ediliyor</span></div><small id="commandStateDetail">AFAD, Kandilli veri aracısı ve EMSC deprem katalogları izleniyor. İstasyon verisi bu arayüzde kullanılmaz.</small><div class="command-mini"><span>Kaynak doğrulama: <b>Etkin</b></span><span>İstasyon akışı: <b>Kapalı</b></span></div></div>
+  <header class="home-welcome">
+    <div class="home-copy">
+      <div class="home-eyebrow"><span class="home-live-dot"></span> MARMARA PULSE <span class="home-eyebrow-sep">/</span> DEPREM BİLGİ PLATFORMU</div>
+      <h2>Marmara’nın nabzını<br><em>veriyle takip et.</em></h2>
+      <p>AFAD, Kandilli ve EMSC kataloglarındaki deprem kayıtlarını tek haritada incele. Zemin ve bina değerlendirmesiyle yaşadığın çevreyi daha iyi tanı.</p>
+      <div class="home-actions">
+        <button class="btn pri" data-go="uyari">Olay merkezini aç <span>↗</span></button>
+        <button class="btn home-secondary" data-go="zemin">Zemin ve binam</button>
+      </div>
+    </div>
+    <div class="home-orbit" aria-hidden="true">
+      <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+      <div class="orbit-core"><svg viewBox="0 0 120 120"><path d="M8 61h22l10-23 15 47 14-34 9 17h34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="orbit-tag orbit-tag-a">MARMARA</span><span class="orbit-tag orbit-tag-b">CANLI KATALOG</span>
+    </div>
+    <div class="home-source-state"><span class="home-state-led" id="commandLed"></span><div><b id="commandStateText">Katalog kaynakları kontrol ediliyor</b><small id="commandStateDetail">Deprem kayıtları kaynaklardan alınıyor. Bu ekran istasyon ölçümü veya erken uyarı göstermez.</small></div></div>
+  </header>
+
+  <div class="home-stat-grid">
+    <article class="home-stat"><span>SON 24 SAAT</span><b id="s-count">—</b><small>Deprem kaydı</small><i>24h</i></article>
+    <article class="home-stat"><span>EN BÜYÜK</span><b id="s-max">—</b><small>Büyüklük</small><i>M</i></article>
+    <article class="home-stat"><span>SON GÜNCELLEME</span><b id="s-age">—</b><small>Katalog kontrolü</small><i>↻</i></article>
+  </div>
+
+  <section class="home-section">
+    <div class="home-section-heading"><div><span class="home-overline">01 / DEPREM KAYITLARI</span><h3>Kaynak akışı</h3></div><button class="text-action" data-go="uyari">Tüm olaylar <span>→</span></button></div>
+    <div class="home-source-card">
+      <div class="home-source-head"><b>Resmî ve uluslararası kataloglar</b><span>Kaynak durumu</span></div>
+      <div id="catalogSourceStatus" class="source-health"><span data-source="afad"><i></i>AFAD · kontrol ediliyor</span><span data-source="kandilli"><i></i>Kandilli · kontrol ediliyor</span><span data-source="emsc"><i></i>EMSC · kontrol ediliyor</span></div>
+      <div id="catalogFeedList"><div class="empty small">Kaynaklardan kayıt bekleniyor…</div></div>
+      <p class="home-source-note">Katalog kayıtları deprem gerçekleştikten sonra yayımlanır; önceden haber veren erken uyarı değildir.</p>
+    </div>
   </section>
 
-  <section class="panel mp-hazard-hub" aria-label="Doğal afet takip kategorileri" style="margin-top:12px"><div class="ph"><span>DEPREM TAKİP MERKEZİ</span><small class="mut">Deprem katalog kapsamı</small></div><div class="mp-hazard-grid"><button class="mp-hazard-tile active" data-hazard="earthquake"><span>🌍</span><b>Deprem</b><small>AFAD · Kandilli · EMSC</small></button><button class="mp-hazard-tile" data-hazard="fire"><span>🔥</span><b>Yangın</b><small>Resmî olay duyuruları</small></button><button class="mp-hazard-tile" data-hazard="flood"><span>🌊</span><b>Sel ve taşkın</b><small>Yetkili kurum bildirimleri</small></button><button class="mp-hazard-tile" data-hazard="weather"><span>⛈️</span><b>Fırtına ve hava</b><small>Meteorolojik uyarılar</small></button></div><p class="tiny mut" id="mpHazardStatus">Deprem katalogları izlenir. Diğer afet türleri bu sürümde etkin değildir.</p></section>
-  <div class="stats" style="margin-top:12px">
-    <div class="stat"><b id="s-count">–</b><span>Son 24 saatte deprem</span></div>
-    <div class="stat"><b id="s-max">–</b><span>En büyük şiddet</span></div>
-    <div class="stat"><b id="s-age">–</b><span>Son güncelleme</span></div>
-  </div>
-  <div class="ops-strip" aria-label="Sistem operasyon durumu">
-    <div class="ops-cell"><b id="opsCatalog">Kontrol</b><small>Deprem kataloğu</small></div>
-    <div class="ops-cell"><b id="opsWs">Bağlantı yok</b><small>İstasyon verisi kullanılmıyor</small></div>
-    <div class="ops-cell"><b id="opsLive">0</b><small>İstasyon dalga verisi</small></div>
-    <div class="ops-cell"><b id="opsCandidates">0</b><small>İstasyon verisi kullanılmıyor</small></div>
-  </div>
-  <div class="panel" id="catalog-feed" style="margin-top:12px">
-    <div class="ph"><span>ULUSAL DEPREM KATALOĞU · 3 KAYNAK</span><small class="mut">Otomatik veri akışı</small></div>
-    <div id="catalogSourceStatus" class="source-health"><span data-source="afad"><i></i>AFAD · kontrol ediliyor</span><span data-source="kandilli"><i></i>Kandilli · kontrol ediliyor</span><span data-source="emsc"><i></i>EMSC · kontrol ediliyor</span></div>
-    <div id="catalogFeedList"><div class="empty small">Kaynaklardan kayıt bekleniyor…</div></div>
-    <p class="tiny mut" style="margin:8px 0 0">AFAD resmî servisinden, EMSC SeismicPortal'dan ve Kandilli verisini sunan topluluk API aracısından alınır. Aynı olay kaynaklar arasında eşleştirilir; kaynak kimlikleri korunur. Katalog kaydı canlı dalga algılama veya erken uyarı değildir.</p>
-  </div>
-  <div class="panel" id="analysis">
-    <div class="top"><span>Marmara bölge durumu</span><span class="lvl" id="lvl">–</span></div>
-    <p id="a1"></p><p id="a2"></p><p id="a3"></p>
-    <p style="font-size:.78rem;margin-top:10px">Bu bölüm tahmin değildir; son 24 saatlik AFAD kayıtlarının özetidir. Resmî uyarılar için AFAD'ı takip edin.</p>
-  </div>
-  <div class="panel" id="regionPulse" style="margin-top:12px">
-    <div class="top"><span>Türkiye · bölgesel katalog hareketliliği</span><small id="regionPeriod" class="mut">Son 24 saat · canlı katalog</small></div>
-    <div id="regionStats" class="module-grid"><div class="empty small">Katalog kayıtları bekleniyor…</div></div>
-    <p id="regionPulseNote" class="tiny mut" style="margin-top:8px">Bölge eşlemesi deprem konum etiketindeki il adına göre yapılır. Bu gösterge deprem tahmini veya tehlike düzeyi değildir; sunucu yalnızca son 24 saati bellekte tutar ve AFAD güncel servisinin son 1000 kayıt sınırı nedeniyle tüm tarihsel olayları kapsamayabilir.</p>
-  </div>
-  <div class="panel" id="near">
-    <div class="top"><span>Yakınımdaki deprem bildirimleri</span><small id="nstat"></small></div>
-    <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Sayfa açıkken bildirimleri aç</button><button class="btn ghost" id="b-test">Sesli kilit ekranı testi</button><button class="btn pri" id="mp-alert-test" type="button">Uyarı ekranı · TEST MODU</button></div>
-    <div class="row">
-      <label>En az büyüklük<select id="p-mag"><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option></select></label>
-      <label>Mesafe<select id="p-dist"><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label>
-    </div>
-    <div class="row"><button class="btn" id="b-sens">Sensör modunu başlat</button><button class="btn ghost" id="b-sim">Tetikleme dene</button></div>
-    <p id="sstat">Telefon sensörü deneyseldir; profesyonel sismik istasyonun yerini tutmaz. Yalnızca tetik bildirimi gönderir, tek başına erken uyarı üretmez.</p>
-    <p id="nnote" style="margin-top:6px">Konumun yalnızca bu cihazda saklanır, sunucuya gönderilmez. Bu bölüm, katalog kaynaklarında yayımlanan deprem kayıtlarına göre yakınlık bildirimi oluşturur; deprem öncesi erken uyarı değildir. Bildirim izinleri ve cihazın arka plan kısıtlamaları çalışma biçimini etkileyebilir.</p>
-  </div>
-  <div class="grid2">
-    <div class="mapbox"><div class="map-hud"><span class="map-hud-live"><i></i> DEPREM OLAY HARİTASI</span><span class="map-hud-coord">MARMARA BÖLGESİ</span></div><div class="map-hud-bottom"><span><i class="map-dot map-dot-red"></i> M4+</span><span><i class="map-dot map-dot-amber"></i> M3–4</span><span><i class="map-dot map-dot-green"></i> M2.5–3</span><small>Yeni olayda harita konuma odaklanır</small></div><div id="map" class="map"></div><div class="map-radar-overlay" aria-hidden="true"><span class="radar-center"></span></div>
-      <div class="mapui tl" id="mapChips"></div>
-      <div class="mapui br"><button class="mfab" id="mapHome" aria-label="Marmara'ya dön"><svg><use href="#i-target"/></svg></button></div>
-    </div>
-    <div class="panel">
-      <div class="ph"><span>Son deprem kayıtları</span><span class="tabs"><button id="t-mar">Marmara</button><button id="t-all" class="on">Marmara çevresi</button></span></div>
-      <div id="list"></div>
-    </div>
-  </div>
-  <div class="panel" id="hist" style="margin-top:14px">
-    <div class="ph"><span>Anadolu deprem sekansları · katalog kapsamı</span>
-      <span class="tabs"><button class="on" data-m="6">M6+</button><button data-m="6.5">M6.5+</button><button data-m="7">M7+</button></span></div>
-    <div id="hbody"><div class="empty">Yükleniyor…</div></div>
-    <div class="seq-player" id="seqPlayer">
-      <div class="row" style="justify-content:space-between;margin-bottom:9px"><div><div class="kicker" style="color:#38bdf8">ZAMANLI DALGA YAYILIMI</div><b style="font-size:.92rem">Kırılma · P dalgası · S dalgası</b></div><span class="chip" id="seqClock">0,0 sn</span></div>
-      <canvas id="seqCanvas" class="seq-canvas" width="900" height="300" aria-label="Tarihsel deprem sekans animasyonu"></canvas>
-      <div class="seq-controls"><button class="btn pri" id="seqPlay">▶ Başlat</button><input id="seqSeek" type="range" min="0" max="1000" value="0" aria-label="Sekans zaman çizgisi"><select id="seqSpeed"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0,5×</option></select></div>
-      <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small mut" id="seqCaption">Sekans verisi yükleniyor; animasyon şematiktir.</span><select id="seqEvent" style="width:auto;max-width:58%;font-size:.76rem;padding:6px 26px 6px 9px"><option value="">En büyük tarihsel olay</option></select></div>
-      <p class="tiny mut" style="margin-top:8px">P ve S dalga hızları şematik sabit değerlerle gösterilir; yerel jeoloji, kırılma yönü, gerçek dalga biçimi ve istasyon ölçümlerinin yerine geçmez. Bu animasyon tahmin veya erken uyarı değildir.</p>
-    </div>
-    <p class="hnote">Kaynak: USGS açık deprem kataloğu (Anadolu ve çevresi). Üstteki çubuk büyüklüğü, alttaki gri çubuk depremden sonraki 30 günde 100 km çevrede olan M4+ artçı sayısını gösterir (yalnızca M6.5+). Bir satıra dokununca harita o depreme gider.</p>
-  </div>
-  <div class="panel" style="margin-top:14px;overflow-x:auto">
-    <div class="ph"><span>Deprem tablosu</span><small style="color:var(--mut);font-weight:400" id="last-update"></small></div>
-    <table><thead><tr><th>Tarih</th><th>Konum</th><th>Derinlik</th><th>Büyüklük</th></tr></thead><tbody id="quake-table-body"></tbody></table>
-  </div>
-  <details class="panel" style="margin-top:14px"><summary class="ph" style="cursor:pointer"><span>Teknik kayıtlar (destek amaçlı)</span></summary><div id="console-logs"></div></details>
-</section>
-
-
-<!-- ===================== İSTASYON AĞI / ERKEN UYARI ===================== -->
-<section id="v-istasyon" class="view" hidden>
-  <div class="station-hero">
-    <div class="kicker" style="color:#38bdf8">MARMARA SİSMİK AĞI · İSTASYON VERİSİ</div>
-    <div class="pulse-mast" aria-label="Marmara Pulse görsel nabız animasyonu; canlı ölçüm göstergesi değildir">
-      <span class="pulse-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h4l2.2-6 4.1 12 2.1-6H22"/></svg></span>
-      <span class="pulse-copy"><b>Marmara'nın nabzı tutuluyor.</b><small>İstasyon envanteri güncelleniyor · gerçek dalga verisi ayrıca doğrulanır</small></span>
-      <span class="pulse-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    </div>
-    <h2>İstasyon dalga verisi ve çoklu istasyon tetik analizi</h2>
-    <p>Yalnızca kabul ölçütlerini karşılayan, kalibre edilmiş gerçek dalga verisi gönderen istasyonlar haritada ve listede görünür. 5 saniye ve altı veri operasyonel kullanıma alınır; 5–10 saniye arası yalnızca Marmara içindeki istasyonlarda ikincil görüntülemedir. 10 saniye ve üzeri veri reddedilir.</p>
-    <div class="st-metrics">
-      <div class="st-metric"><b id="stMetaCount">–</b><small>Kabul edilen istasyon</small></div>
-      <div class="st-metric"><b id="stLiveCount">0</b><small>5 sn ve altı hızlı istasyon</small></div>
-      <div class="st-metric"><b id="stLastAge">—</b><small>Son dalga paketi</small></div>
-      <div class="st-metric"><b id="stMetaUpdated">—</b><small>Metaveri yenilenmesi</small></div>
-    </div>
-  </div>
-
-  <div class="station-layout">
-    <div class="panel station-panel">
-      <div class="ph"><span>İstasyon haritası · Marmara bölgesi</span><div class="station-map-tools"><button id="stMapFit" class="btn ghost" type="button">Marmara’ya odaklan</button><button id="stMapRetry" class="btn ghost" type="button">Haritayı yenile</button><button id="stReload" class="btn" type="button">Veriyi yenile</button></div></div>
-      <div class="station-map-wrap"><div id="stationMap" class="station-map"></div><div id="stationMapState" class="station-map-state">Harita hazırlanıyor…</div></div>
-      <div class="station-map-legend"><span><i style="background:#34d399"></i>5 sn ve altı · operasyonel</span><span><i style="background:#fb923c"></i>5–10 sn · Marmara içi ikincil</span><span><i style="background:#fbbf24"></i>Tetik adayı</span></div>
-    </div>
-    <div class="panel station-panel">
-      <div class="ph"><span>Kabul edilen canlı istasyonlar</span><small id="stMetaState" class="mut">Metaveri bekleniyor</small></div>
-      <div class="station-tools"><input id="stationSearch" type="search" placeholder="İstasyon kodu veya adı ara…" aria-label="İstasyon ara"><select id="stationNetwork" aria-label="Ağ filtresi"><option value="">Tüm ağlar</option></select><select id="stationStatusFilter" aria-label="İstasyon durumu"><option value="">Tüm durumlar</option><option value="live">5 sn ve altı</option><option value="secondary">5–10 sn · ikincil</option><option value="candidate">Tetik adayı</option></select><button id="stExport" class="btn ghost" type="button">CSV dışa aktar</button></div>
-      <div class="station-summary" id="stationSummary">Kaynak sorgusu bekleniyor…</div>
-      <div id="stationList" class="station-list"><div class="empty">İstasyon metaverisi sorgulanıyor…</div></div>
-      <div class="station-source-note">Liste ve harita yalnızca Marmara içindeki 10 saniyeden genç doğrulanmış dalga akışlarını ve Marmara dışındaki 5 saniye veya daha hızlı akışları gösterir. Yalnızca metaverisi bulunan veya kabul eşiğini aşan istasyonlar görünmez.</div>
-    </div>
-  </div>
-
-  <div class="grid2" style="margin-top:14px">
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">İstasyon dalga biçimi</h2><span class="lab-badge" id="stWaveBadge">AKIŞ BEKLENİYOR</span></div>
-      <canvas id="stationWave" class="st-wave" width="900" height="220" aria-label="İstasyon dalga biçimi"></canvas>
-      <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small mut" id="stWaveCaption">Henüz kalibre edilmiş dalga örneği gelmedi.</span><span class="small tnum" id="stPga">PGA —</span></div>
-    </div>
-    <div class="card">
-      <h2>Karar motoru · aşamalı doğrulama</h2>
-      <div class="st-stage">
-        <div id="stStageA"><b>1 · Örnek alımı</b><small>İstasyon dalga paketi</small></div>
-        <div id="stStageB"><b>2 · STA/LTA</b><small>STA/LTA tetik adayı</small></div>
-        <div id="stStageC"><b>3 · Çoklu istasyon</b><small>Zaman/konum tutarlılığı</small></div>
+  <section class="home-section">
+    <div class="home-section-heading"><div><span class="home-overline">02 / COĞRAFİ GÖRÜNÜM</span><h3>Marmara deprem haritası</h3></div><span class="home-section-meta">Marmara ve çevresi</span></div>
+    <div class="home-map-layout">
+      <div class="home-map-card">
+        <div class="home-map-top"><span><i></i> OLAY HARİTASI</span><button id="mapHome" class="map-home-btn" type="button">Marmara’ya dön</button></div>
+        <div id="map" class="map"></div>
+        <div id="mapChips" class="map-chips"><button id="t-mar" class="on" type="button">Marmara</button><button id="t-all" type="button">Geniş görünüm</button></div>
       </div>
-      <div id="stDecision" class="st-status">Henüz gerçek zamanlı istasyon akışı bağlı değil.</div>
-      <p class="tiny mut" style="margin-top:9px">Tarayıcıdaki STA/LTA hesabı yalnızca prototip tetikleyicisidir. P-fazı seçimi, alet yanıtı düzeltmesi, saat eşzamanlaması, gürültü ayrımı, odak/büyüklük çözümü ve yanlış alarm testleri sunucu tarafında ve sismoloji uzmanlarınca doğrulanmalıdır.</p>
+      <aside class="home-event-side"><div class="home-event-title"><b>Son olaylar</b><small>Haritadaki kayıtlara göre</small></div><div id="list"><div class="empty small">Deprem kayıtları bekleniyor…</div></div></aside>
     </div>
-  </div>
+  </section>
 
-  <div class="card" style="margin-top:14px">
-    <h2>İstasyon veri köprüsü</h2>
-    <div class="callout warn" style="margin-bottom:12px"><b>Akışın sınırı:</b> Bu sürümde Kandilli/EIDA FDSN arşivinden gecikmeli veri kuyruğu denenebilir; bu SeedLink veya sürekli gerçek zamanlı yayın değildir. Sürekli düşük gecikmeli akış için istasyonların yetkili SeedLink/kurumsal veri akışında gerçekten yayımlandığı ayrıca doğrulanmalıdır.</div>
-    <div class="f2">
-      <div class="field"><label for="stWsUrl">WebSocket adresi</label><input id="stWsUrl" inputmode="url" placeholder="wss://sunucunuz/ws/stations" autocomplete="url"></div>
-      <div class="field"><label for="stQuorum">Aday için asgari istasyon</label><select id="stQuorum"><option value="3">3 istasyon</option><option value="4">4 istasyon</option><option value="5">5 istasyon</option></select></div>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn pri" id="stConnect">Akışa bağlan</button>
-      <button class="btn" id="stDisconnect" disabled>Bağlantıyı kes</button>
-      <button class="btn ghost" id="stDemo">Çoklu istasyon simülasyonu</button>
-      <button class="btn ghost" id="stClear">Sıfırla</button>
-    </div>
-    <div id="stConnState" class="st-status" style="margin-top:10px">Köprü adresi girilmedi. Simülasyon dışında gerçek zamanlı dalga verisi alınmıyor.</div>
-    <div class="small mut" style="margin:10px 0 5px">Son istasyon olayları</div>
-    <div id="stLog" class="st-log">[başlatıldı] İstasyon modülü hazır. Gerçek akış bekleniyor.</div>
-    <details class="adv">
-      <summary>WebSocket veri biçimi ve tetik koşulları</summary>
-      <div>
-        <p class="small mut">Köprüden her örnek paketi şu alanları göndermelidir: <code>type:"waveform"</code>, <code>station:{network,code,lat,lon}</code>, <code>samples:[...]</code>, <code>sampleRate</code>, <code>unit:"g" | "m/s2" | "gal"</code> ve alet yanıtı giderilmişse <code>calibrated:true</code>. Zaman damgası için ilk örneğin Unix milisaniye zamanını <code>timestamp</code> alanında gönderin.</p>
-        <p class="small mut" style="margin-top:8px">Tarayıcı prototipi kalibre edilmiş örneklerde kısa/uzun pencere RMS oranını (STA/LTA) ve tepe ivmesini izler. Varsayılan tetik eşiği STA/LTA ≥ 3,0 ve PGA ≥ 0,008 g; aynı 8 saniyelik pencerede varsayılan 3 farklı istasyonun 120 km içinde kümelenmesi “aday” üretir. Bu eşikler işletimsel erken uyarı eşiği olarak onaylanmış değildir.</p>
-        <pre style="white-space:pre-wrap;word-break:break-word;font-size:.7rem;color:#a7f3d0;margin-top:8px">{"type":"waveform","station":{"network":"KO","code":"ORNEK","lat":40.7,"lon":29.0},"sampleRate":100,"unit":"g","calibrated":true,"timestamp":1796640000000,"samples":[0.001,-0.002,0.004]}</pre>
-      </div>
-    </details>
-  </div>
+  <section class="home-section home-near-card" id="near">
+    <div><span class="home-overline">03 / KİŞİSEL BİLDİRİMLER</span><h3>Yakınındaki deprem kayıtları</h3><p id="nnote">Konumuna yakın katalog kayıtları için cihaz bildirimlerini ayarlayabilirsin. Bu özellik deprem öncesi erken uyarı değildir.</p></div>
+    <div class="home-near-controls"><div class="home-near-status" id="nstat">Konum ayarlanmadı</div><div class="home-near-buttons"><button class="btn" id="b-loc" type="button">Konumumu kullan</button><button class="btn" id="b-not" type="button">Bildirimleri aç</button><button class="btn ghost" id="b-test" type="button">Ses testi</button><button class="btn pri" id="mp-alert-test" type="button">Ekran testi</button></div><div class="home-filter-row"><label>En az büyüklük<select id="p-mag"><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option></select></label><label>Mesafe<select id="p-dist"><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label></div></div>
+    <span id="sstat" hidden></span><button id="b-sens" hidden type="button"></button><button id="b-sim" hidden type="button"></button>
+  </section>
 
-  <div class="card" style="margin-top:14px" id="kandilliArchiveCard">
-    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Kandilli arşiv dalga verisi denemesi</h2><span class="lab-badge" id="koeriHealthBadge">SERVİS KONTROLÜ BEKLENİYOR</span></div>
-    <p class="small mut" style="margin:8px 0 12px">Bu araç Kandilli/EIDA ve erişilebilir AFAD-TU FDSN arşivinden seçilen istasyonun veri bulunabilirliğini kontrol eder ve varsa MiniSEED dosyasını indirir. Kalibrasyon için kanalın tam StationXML alet yanıtı kullanılır. Canlı kuyruğu seçilen kanalı gecikmeli FDSN arşiv sorgularıyla izler; SeedLink değildir ve arşiv gecikmesine bağlıdır.</p>
-    <div class="f2">
-      <div class="field"><label for="koeriStation">Marmara çevresi istasyonları (arşiv incelemesi)</label><select id="koeriStation" multiple size="5"><option value="">Önce istasyon metaverisi yüklensin</option></select></div>
-      <div class="field"><label for="koeriChannel">Kanal</label><select id="koeriChannel"><option>HHZ</option><option>HHN</option><option>HHE</option><option>BHZ</option><option>BH1</option><option>BH2</option><option>BHN</option><option>BHE</option></select></div>
-      <div class="field"><label for="koeriStart">Başlangıç (UTC)</label><input id="koeriStart" type="datetime-local"></div>
-      <div class="field"><label for="koeriEnd">Bitiş (UTC)</label><input id="koeriEnd" type="datetime-local"></div>
-    </div>
-    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="koeriCheck">Veri bulunabilirliğini kontrol et</button><button class="btn pri" id="koeriDownload">MiniSEED dosyasını indir</button><button class="btn" id="koeriPlot">Ham dalgayı çöz ve göster</button><button class="btn" id="koeriCalibrate">StationXML ile kalibre et</button><button class="btn" id="koeriLiveStart">Gecikmeli arşiv kuyruğunu başlat</button><button class="btn ghost" id="koeriLiveStop">Akışı durdur</button><button class="btn ghost" id="koeriHealth">EIDA servislerini test et</button></div>
-    <div id="koeriResult" class="st-status" style="margin-top:10px">Henüz Kandilli arşiv sorgusu yapılmadı.</div>
-    <pre id="koeriAvailability" style="display:none;white-space:pre-wrap;max-height:180px;overflow:auto;font-size:.72rem;color:#a7f3d0;margin-top:8px"></pre>
-    <div id="koeriTracePanel" style="display:none;margin-top:12px"><div class="small mut" id="koeriTraceMeta"></div><canvas id="koeriTraceCanvas" height="210" style="width:100%;height:210px;display:block;background:#07111e;border:1px solid var(--line);border-radius:12px;margin-top:8px"></canvas><p class="tiny mut">Grafik ham sayım değeridir; fiziksel ivme (g veya m/s²) değildir. Alet yanıtı kaldırılmamıştır.</p></div>
-  </div>
+  <section class="home-section home-analysis-grid">
+    <article class="home-analysis-card"><span class="home-overline">MARMARA ÖZETİ</span><h3>Bölgesel görünüm</h3><span class="lvl" id="lvl">—</span><p id="a1"></p><p id="a2"></p><p id="a3"></p><p class="home-disclaimer">Bu özet katalog kayıtlarına dayanır; deprem tahmini değildir.</p></article>
+    <article class="home-analysis-card"><span class="home-overline">KATALOG İSTATİSTİĞİ</span><h3>Bölgesel hareketlilik</h3><small id="regionPeriod">Son 24 saat</small><div id="regionStats" class="module-grid"><div class="empty small">Kayıtlar yükleniyor…</div></div><p id="regionPulseNote" class="home-disclaimer">Bölgesel dağılım, katalog konum etiketlerine göre hazırlanır.</p></article>
+  </section>
 
-  <div class="card" style="margin-top:14px">
-    <h2>Veri kaynakları ve erişim durumu</h2>
-    <div class="st-source-grid">
-      <div class="st-source"><b>AFAD · TDVMS</b><small>AFAD, Kandilli, TÜBİTAK MAM ve üniversite/kamu ağlarından gelen verileri bir araya getiren kurum portalı. İstasyon envanteri ve sürekli veri indirme sayfaları vardır; uygulamaya toplu liste/akış aktarmak için erişim ve yeniden kullanım koşulları teyit edilmelidir.</small><a href="https://tdvms.afad.gov.tr/select-from-station" target="_blank" rel="noopener">İstasyon seçimi ↗</a> · <a href="https://tdvms.afad.gov.tr/continuous_data" target="_blank" rel="noopener">Sürekli veri portalı ↗</a></div>
-      <div class="st-source"><b>Kandilli EIDA · KO / IJ / TL / 6G_2013</b><small>Dalga verisi KOERI FDSN DataSelect üzerinden, StationXML kalibrasyon bilgisi ise önce EIDA Federator üzerinden aranır. KOERI Station ucu erişilemezse federatör yedeği kullanılır. Arşiv kuyruğu SeedLink değildir.</small><a href="https://federator.orfeus-eu.org/fdsnws/station/1/" target="_blank" rel="noopener">EIDA Federator StationXML ↗</a></div>
-      <div class="st-source"><b>TÜBİTAK MAM</b><small>Marmara Bölgesi'nde işletilen sismoloji istasyonları ve sınırlı sayıda canlı sismogram örneği hakkında kurum sayfası. Görsel sayfa, doğrudan makine tarafından okunabilir bir akış API'si olarak kabul edilmez.</small><a href="https://mam.tubitak.gov.tr/en/real-time-seismogram-examples/" target="_blank" rel="noopener">Canlı sismogram örnekleri ↗</a></div>
-    </div>
-    <div class="callout warn" style="margin-top:12px"><b>Güvenlik notu:</b> Bu modül şu haliyle istasyon envanterini ve bağlandığınız köprüden gelen örnekleri izler; AFAD'ın resmî erken uyarı sistemi değildir ve hayati kararlar için kullanılamaz. AFAD'ın yayımladığı deprem kataloğu, olay olduktan sonra gelen kayıttır. Gerçek uyarı altyapısı için kurum veri paylaşımı, güvenilir ağ bağlantısı, düşük gecikmeli sunucu, kalibrasyon, sahada test ve resmî yetkilendirme gerekir.</div>
-  </div>
+  <section class="home-section home-history" id="hist">
+    <div class="home-section-heading"><div><span class="home-overline">04 / TARİHSEL KAYITLAR</span><h3>Deprem sekansı</h3></div><span id="last-update" class="home-section-meta"></span></div>
+    <div id="hbody"></div>
+    <div class="seq-player" id="seqPlayer"><div class="seq-top"><b>Tarihsel olay zaman çizgisi</b><span id="seqClock">—</span></div><canvas id="seqCanvas" width="900" height="140"></canvas><div class="seq-controls"><button class="btn" id="seqPlay" type="button">Oynat</button><input id="seqSeek" type="range" min="0" max="100" value="0"><select id="seqSpeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div><p id="seqCaption" class="tiny mut"></p><select id="seqEvent" hidden></select></div>
+  </section>
+  <div class="home-footer-note">Marmara Pulse bir bilgilendirme ve eğitim platformudur. Zemin/bina sonuçları ön değerlendirmedir; mühendislik incelemesi yerine geçmez.</div>
+  <div class="home-legacy-hidden" hidden><span id="opsCatalog"></span><span id="opsWs"></span><span id="opsLive"></span><span id="opsCandidates"></span><span id="mpHazardStatus"></span><span id="regionPulse"></span><span id="quake-table-body"></span><span id="console-logs"></span><span id="t-all"></span></div>
 </section>
 
 <!-- ===================== ZEMİN VE BİNA ===================== -->
@@ -414,113 +301,15 @@
     </div>
   </section>
 
-<!-- ===================== OLAY LABORATUVARI ===================== -->
-<section id="v-laboratuvar" class="view" hidden aria-hidden="true"></section>
-
-
-<!-- ===================== KEŞİF MERKEZİ ===================== -->
-<section id="v-kesfet" class="view" hidden>
-  <div class="feature-hero">
-    <div class="kicker">MARMARA PULSE · ÖZELLİK MERKEZİ</div>
-    <h2>Canlı haritadan bilimsel incelemeye</h2>
-    <p>Deprem kataloğunu, tarihsel olayları, istasyon kayıtlarını ve bölgesel katmanları tek merkezden keşfedin. Her modülün veri kapsamı ve sınırları açıkça belirtilir.</p>
-    <div class="feature-hero-actions"><button class="btn pri" data-feature-go="canli">Canlı haritayı aç</button><button class="btn" data-feature-go="istasyon">İstasyon ağını incele</button></div>
-  </div>
-
-  <section class="panel feature-section" id="feature-live-intro">
-    <div class="ph"><span>Canlı Harita ile Ne Yapabilirsiniz?</span><small class="mut">Giriş ve hızlı erişim</small></div>
-    <div class="feature-grid">
-      <article class="feature-card"><span class="feature-icon">◉</span><h3>Depremleri canlı izle</h3><p>AFAD, Kandilli ve EMSC katalog kayıtlarını aynı akışta görüntüleyin; yeni olaylarda haritanın odağı ve olay dalgası güncellenir.</p><button class="btn ghost" data-feature-go="canli">Canlı haritaya git →</button></article>
-      <article class="feature-card"><span class="feature-icon">⌁</span><h3>İstasyon dalga akışı</h3><p>Gerçek istasyon paketlerini, istasyon envanterini ve araştırma tetik adaylarını birbirinden ayrı takip edin.</p><button class="btn ghost" data-feature-go="istasyon">İstasyon ağı →</button></article>
-      <article class="feature-card"><span class="feature-icon">▦</span><h3>Özet İstatistikler</h3><p>Mevcut katalog havuzundaki olay sayısı, en büyük büyüklük ve büyüklük aralıklarının dağılımı.</p><a href="#featureSummary" class="feature-anchor">İstatistik tablosu ↓</a></article>
-    </div>
-    <div id="featureSummary" class="feature-summary" aria-live="polite"></div>
-  </section>
-
-  <section class="panel feature-section" id="feature-aftershocks">
-    <div class="ph"><span>Artçı Deprem Takibi</span><small class="mut">Ana şok sonrası katalog analizi</small></div>
-    <p class="feature-note">USGS tarihsel sorgusundaki M6+ olaylar için, M6.5+ ana şokların ardından 30 gün ve 100 km çevresindeki M4+ kayıt sayısı gösterilir. Bu özet her ana şok için hesaplanmış toplu sayıdır; canlı artçı dizisi veya olasılıksal tahmin değildir.</p>
-    <div id="featureAftershockList" class="feature-event-list"><div class="empty small">Tarihsel olay verisi yükleniyor…</div></div>
-    <button class="btn ghost" data-feature-go="canli">Güncel katalog akışına dön →</button>
-  </section>
-
-  <section class="panel feature-section" id="feature-shakemap">
-    <div class="ph"><span>ShakeMap · Sarsıntı Şiddeti ve İvme</span><small class="mut">USGS ürün entegrasyonu</small></div>
-    <div class="feature-callout"><b>Veri dürüstlüğü:</b> USGS kalitesinde, olay bazlı ShakeMap/GMPE rasterı şu an bu uygulamaya bağlı değil. Bu nedenle tahmini renkli alanları ölçülmüş PGA veya resmî şiddet haritası gibi göstermiyoruz.</div>
-    <p>ShakeMap; istasyon ivme ölçümleri, makrosismik bildirimler ve yer hareketi modelleri birleştirilerek üretilir. Resmî ürün ve metodoloji için USGS kaynaklarını açabilirsiniz.</p>
-    <div class="feature-links"><a href="https://earthquake.usgs.gov/data/shakemap/" target="_blank" rel="noopener">USGS ShakeMap veri ve metodoloji ↗</a><a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener">USGS deprem haritası ↗</a></div>
-  </section>
-
-  <section class="panel feature-section" id="feature-tectonics">
-    <div class="ph"><span>Fay Hatları ve Tektonik Katmanlar</span><small class="mut">Harita katmanları</small></div>
-    <p>Canlı haritadaki sarı kesikli çizgiler bölgesel fay geometrisinin şematik gösterimidir; resmî MTA diri fay poligonu veya mühendislik amaçlı koordinat katmanı değildir. Zemin noktaları da ön değerlendirme amaçlıdır.</p>
-    <div class="feature-grid compact">
-      <article class="feature-card"><h3>Şematik fay çizgileri</h3><p>Marmara ve çevresindeki tanımlı segmentleri haritada açın.</p><button class="btn" id="featureShowFaults">Fay katmanını haritada göster</button></article>
-      <article class="feature-card"><h3>Zemin noktaları</h3><p>Uygulamadaki ön sınıflandırma noktalarını harita üzerinde inceleyin.</p><button class="btn" id="featureShowSoil">Zemin katmanını haritada göster</button></article>
-    </div>
-    <div class="feature-links"><a href="https://www.mta.gov.tr/" target="_blank" rel="noopener">MTA resmî sitesi ↗</a></div>
-  </section>
-
-  <section class="panel feature-section" id="feature-century">
-    <div class="ph"><span>Anadolu Sismik Tarihi · 100 Yıllık Yürüyüş</span><small class="mut">Tarihsel katalog ve zaman animasyonu</small></div>
-    <p>Uygulamadaki USGS tarihsel sorgusu şu anda 1999'dan itibaren Türkiye ve çevresindeki M6+ olayları getirir; bu nedenle tek başına 1926–2026 arası eksiksiz bir 100 yıllık envanter değildir. Mevcut kapsamdaki olayları büyüklük eşiğiyle inceleyebilir, zaman animasyonunu çalıştırabilirsiniz.</p>
-    <div class="feature-metrics" id="featureHistoryStats"></div>
-    <button class="btn pri" data-feature-go="canli">Canlı sayfadaki tarihsel sekansı aç</button>
-  </section>
-
-  <section class="panel feature-section" id="feature-date-filter">
-    <div class="ph"><span>Tarih Seçimi ve Gelişmiş Filtreleme</span><small class="mut">Katalog ve tarihsel kayıtlar</small></div>
-    <div class="feature-filter-grid">
-      <label>Hızlı tarih<input id="featureDatePreset" type="button" value="14.05.2026"></label>
-      <label>Başlangıç tarihi<input id="featureFrom" type="date"></label>
-      <label>Bitiş tarihi<input id="featureTo" type="date"></label>
-      <label>En az büyüklük<select id="featureMinMag"><option value="0">Tümü</option><option value="2.5">M2.5+</option><option value="3">M3+</option><option value="4">M4+</option><option value="5">M5+</option></select></label>
-      <label>En fazla derinlik<select id="featureMaxDepth"><option value="999">Tümü</option><option value="10">10 km</option><option value="30">30 km</option><option value="70">70 km</option><option value="150">150 km</option></select></label>
-      <label class="feature-search">Konumda ara<input id="featurePlace" type="search" placeholder="İl veya bölge adı"></label>
-    </div>
-    <div class="row feature-filter-actions"><button class="btn pri" id="featureApplyFilters">Filtrele</button><button class="btn ghost" id="featureResetFilters">Temizle</button><span class="small mut" id="featureFilterCount">Mevcut canlı katalog havuzu</span></div>
-    <div class="table-wrap"><table class="feature-table"><thead><tr><th>Tarih</th><th>Konum</th><th>Derinlik</th><th>Büyüklük</th></tr></thead><tbody id="featureFilterRows"><tr><td colspan="4">Katalog bekleniyor…</td></tr></tbody></table></div>
-    <p class="tiny mut">Canlı katalog belleği son 24 saatle sınırlıdır. Seçilen tarih aralığı bu pencerenin dışına taşıyorsa eski olaylar için tarihsel USGS bölümünü kullanın.</p>
-  </section>
-
-  <section class="panel feature-section" id="feature-more">
-    <div class="ph"><span>Daha Fazla Özellik</span><small class="mut">Modüller ve araçlar</small></div>
-    <div class="feature-list-grid">
-      <article><b>Bölgesel Sallantılar</b><p>Türkiye'nin yedi coğrafi bölgesindeki son 24 saatlik katalog sayımlarını karşılaştırın.</p><button data-feature-go="canli">Bölgesel görünüm →</button></article>
-      <article><b>Ne Salladı? · Deprem Ayrıntısı</b><p>Olayın konumunu, büyüklüğünü, derinliğini ve zamanını canlı listeden açın.</p><button data-feature-go="canli">Olay listesi →</button></article>
-      <article><b>Sismograf Kaydı</b><p>İstasyon dalga biçimlerini ve kalibre edilmiş paket bilgilerini inceleyin.</p><button data-feature-go="istasyon">Dalga kayıtları →</button></article>
-      <article><b>Harita ve Alan Taraması</b><p>Haritada bölgeye yakınlaşın; katalog kapsamını Türkiye veya Marmara olarak değiştirin.</p><button data-feature-go="canli">Haritayı aç →</button></article>
-      <article><b>Büyüklük Katmanları</b><p>Olay işaretçileri büyüklüklerine göre farklı renk ve yarıçapla çizilir.</p><button data-feature-go="canli">Büyüklük görünümü →</button></article>
-      <article><b>Ana Sayfada İleri Düzey Görünüm</b><p>Canlı katalog, kaynak sağlık durumu, bölgesel istatistik ve istasyon özetleri tek ekranda.</p><button data-feature-go="canli">Kontrol merkezine git →</button></article>
-      <article><b>Anlık Uyarı ve Bildirimler</b><p>Katalog tabanlı bildirim tercihlerini ve doğrulanmış kamu uyarısı kapısını inceleyin; katalog bildirimi erken uyarı değildir.</p><button data-feature-go="uyari">Uyarı merkezine git →</button></article>
-      <article><b>Çoklu Senaryo Karşılaştırması</b><p>Kaydedilmiş zemin/bina senaryolarını seçip yan yana karşılaştırın.</p><button data-feature-go="katalog">Senaryo kataloğu →</button></article>
-      <article><b>Bölgesel Risk Değerlendirmesi</b><p>Seçilen konum için zemin ve senaryo girdilerine dayalı deneysel ön değerlendirme.</p><button data-feature-go="zemin">Zemin ve bina →</button></article>
-      <article><b>Mobil Uygulama Deneyimi</b><p>Bu web uygulaması mobil uyumludur ve desteklenen tarayıcılarda ana ekrana kurulabilir. Henüz App Store veya Google Play mağaza yayını iddia edilmemektedir.</p><span class="feature-status">PWA / mağaza yayını yok</span></article>
-      <article><b>Telegram ve X'te Paylaşım</b><p>Uygulama bağlantısını sosyal kanallarda paylaşın.</p><button id="featureShareTelegram">Telegram'da paylaş</button><button id="featureShareX">X'te paylaş</button></article>
-      <article><b>Yapay Zekâ Benzeri Ritimler</b><p>Otomatik AI yorumlayıcı henüz bağlı değil. Mevcut bölgesel özetler katalog istatistiğidir; yapay zekâ tahmini olarak sunulmaz.</p><span class="feature-status">Henüz etkin değil</span></article>
-    </div>
-  </section>
-  <section class="panel feature-section">
-    <div class="ph"><span>Veri Kapsamı ve Güvenilirlik</span><small class="mut">Önemli sınırlar</small></div>
-    <p class="feature-note">Deprem tahmini yapılmaz. Katalog kaydı, istasyon dalga algısı, araştırma tetik adayı ve resmî erken uyarı farklı veri ürünleridir. Bu uygulamadaki şematik fay çizgileri, zemin ön sınıfları ve deneysel senaryolar resmî tehlike haritası veya bina güvenlik raporu değildir.</p>
-  </section>
-</section>
-
-<!-- ===================== KATALOG ===================== -->
-<section id="v-katalog" class="view" hidden><div id="catBox" style="margin-top:12px"></div></section>
 <!-- ===================== HESAP ===================== -->
 <section id="v-profil" class="view" hidden><div id="profBox" style="margin-top:12px;max-width:640px;margin-left:auto;margin-right:auto"></div></section>
 </main>
 
-<nav id="tabbar" aria-label="Sekmeler">
-  <button data-go="canli" class="on"><svg><use href="#i-pulse"/></svg>Canlı</button>
-  <button data-go="istasyon"><svg><use href="#i-pulse"/></svg>İstasyon</button>
-  <button data-go="uyari"><svg><use href="#i-shield"/></svg>Uyarı</button>
-  <button data-go="laboratuvar"><svg><use href="#i-grid"/></svg>Laboratuvar</button>
-  <button data-go="zemin"><svg><use href="#i-build"/></svg>Zemin</button>
-  <button data-go="katalog"><svg><use href="#i-grid"/></svg>Katalog</button>
-  <button data-go="kesfet"><svg><use href="#i-layers"/></svg>Keşfet</button>
-  <button data-go="profil"><svg><use href="#i-user"/></svg>Hesabım</button>
+<nav id="tabbar" aria-label="Ana menü">
+  <button data-go="canli" class="on"><svg><use href="#i-pulse"/></svg><span>Genel</span></button>
+  <button data-go="uyari"><svg><use href="#i-shield"/></svg><span>Olaylar</span></button>
+  <button data-go="zemin"><svg><use href="#i-build"/></svg><span>Zemin & Bina</span></button>
+  <button data-go="profil"><svg><use href="#i-user"/></svg><span>Hesabım</span></button>
 </nav>
 
 <div id="scrim"></div>
@@ -532,7 +321,7 @@
   <div class="box">
     <canvas id="wcv" width="800" height="168"></canvas>
     <h1>MARMARA PULSE</h1>
-    <p class="sub">Deprem kataloğu, istasyon verisi araştırması ve deneysel zemin/bina analizleri — Marmara için.</p>
+    <p class="sub">Marmara deprem kayıtları, zemin ve bina ön değerlendirmesi — tek platformda.</p>
     <div class="feat"><div class="ic" style="background:rgba(16,185,129,.18);color:var(--green2)"><svg><use href="#i-pulse"/></svg></div><div><b>AFAD deprem kataloğu</b><small>Son kayıtlar ve katalog temelli bildirimler</small></div></div>
     <div class="feat"><div class="ic" style="background:rgba(59,130,246,.18);color:#93c5fd"><svg><use href="#i-layers"/></svg></div><div><b>Mahalle bazında zemin</b><small>Zemin sınıfı, sıvılaşma ve etüt ihtiyacı</small></div></div>
     <div class="feat"><div class="ic" style="background:rgba(245,158,11,.18);color:#fcd34d"><svg><use href="#i-build"/></svg></div><div><b>Binanız için batma ve eğilme</b><small>Kat sayısına göre tahmini hasar ve önlemler</small></div></div>
@@ -3508,7 +3297,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TAB
 
 /* ---------- Başlat ---------- */
 function init() {
-  renderAvatar(); initLiveMap(); initSequencePlayer(); initResearchModules(); loadHist(); startStream(); bindZemin(); loadDraft(); syncInputs();
+  renderAvatar(); initLiveMap(); initSequencePlayer(); loadHist(); startStream(); bindZemin(); loadDraft(); syncInputs();
   if (!Z.layers.length) { Z.layers = P[0].l.map(x => x.slice()); }
   if (Z.site) { renderLoc(); }
   renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
