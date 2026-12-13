@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v17';
+const CACHE='marmara-pulse-shell-v18';
 const SHELL=['/','/interface.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js','/assets/marmara-pulse-alarm.mp3'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -24,10 +24,10 @@ self.addEventListener('fetch',event=>{
   if(url.pathname.startsWith('/kandilli/')||url.pathname==='/stream'||url.pathname==='/health'||
      url.pathname==='/station-health'||url.pathname==='/early-warning-health'||
      url.pathname==='/sources'||url.pathname==='/history'||url.pathname==='/config')return;
-  if(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/interface.css'){
+  if(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/interface.css'||url.pathname==='/pulse-redesign.css'){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
-      const cacheKey=url.pathname==='/interface.css'?new Request('/interface.css'):request;
+      const cacheKey=(url.pathname==='/interface.css'||url.pathname==='/pulse-redesign.css')?new Request(url.pathname):request;
       try{
         const response=await fetch(request);
         if(response.ok)cache.put(cacheKey,response.clone());
