@@ -35,3 +35,5 @@
 .mp-countdown-map{height:clamp(210px,34vh,330px);margin:14px 0}
 .mp-countdown-card .mp-test-foot{text-align:left}
 @media(max-width:620px){.mp-countdown-card{padding:18px 13px}.mp-countdown-map{height:235px}}
+
+.mp-test-close-bottom{position:fixed;z-index:3100;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 28px));min-height:54px;border:1px solid rgba(255,255,255,.2);border-radius:15px;background:linear-gradient(135deg,#e3444d,#b91f38);color:#fff;font-weight:900;letter-spacing:.08em;box-shadow:0 14px 42px rgba(0,0,0,.48);cursor:pointer}.mp-test-close-bottom:active{transform:translateX(-50%) scale(.985)}.mp-test-screen .mp-verified-card{padding-bottom:88px}
