@@ -21,3 +21,17 @@
 .mp-alert-actions a{color:#8de8df;text-decoration:none;border:1px solid rgba(91,211,199,.25);border-radius:10px;padding:9px 12px;font-size:.82rem}
 .mp-test-screen .mp-verified-card{border-color:rgba(245,181,75,.5)}
 @media(max-width:620px){.mp-alert-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-verified-screen{padding:7px}.mp-verified-card{padding:18px 14px}.mp-alert-map{height:260px}}
+
+/* Full-screen countdown used only by the explicitly started TEST simulation. */
+.mp-countdown-screen{background:radial-gradient(ellipse at 50% 38%,rgba(10,56,87,.58),rgba(2,7,14,.96) 72%)}
+.mp-countdown-card{width:min(760px,100%);text-align:center}
+.mp-countdown-card .mp-verified-top{ text-align:left }
+.mp-countdown-card h2{margin:18px 0 12px}
+.mp-countdown-box{display:flex;flex-direction:column;align-items:center;gap:7px;padding:18px 14px 20px;border:1px solid rgba(244,184,77,.32);border-radius:19px;background:linear-gradient(180deg,rgba(108,65,19,.25),rgba(8,18,30,.72));box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.mp-countdown-box>span{color:#d5b987;font-size:.69rem;font-weight:850;letter-spacing:.15em}
+.mp-countdown-box>strong{font-size:clamp(3.8rem,16vw,6.5rem);line-height:1;font-variant-numeric:tabular-nums;color:#f7f5f0;letter-spacing:-.075em;text-shadow:0 0 28px rgba(244,184,77,.2)}
+.mp-countdown-box>small{color:#c2d1df;font-size:.9rem}
+.mp-countdown-box>b{margin-top:5px;padding:8px 16px;border-radius:999px;background:rgba(244,155,47,.16);border:1px solid rgba(244,184,77,.32);color:#ffd58a;font-size:.75rem;letter-spacing:.12em}
+.mp-countdown-map{height:clamp(210px,34vh,330px);margin:14px 0}
+.mp-countdown-card .mp-test-foot{text-align:left}
+@media(max-width:620px){.mp-countdown-card{padding:18px 13px}.mp-countdown-map{height:235px}}
