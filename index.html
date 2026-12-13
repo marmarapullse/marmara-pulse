@@ -450,15 +450,7 @@ const SOURCES = [
   ]}
 ];
 
-SOURCES.push({g:'İstasyon ağı ve erken uyarı — veri erişimi', items:[
-  ['AFAD Türkiye Deprem Veri Merkezi Sistemi (TDVMS) — Sürekli sismik veri portalı','https://tdvms.afad.gov.tr/continuous_data','İstasyonlardan MiniSEED / envanter veri talebi; gerçek zamanlı erişim koşulları sağlayıcı ile teyit edilmeli'],
-  ['EIDA Federator — FDSN istasyon metaverisi','https://federator.orfeus-eu.org/fdsnws/station/1/','KO, IJ, TL ve 6G_2013 dahil herkese açık EIDA istasyon metaverisi'],
-  ['Kandilli EIDA — FDSN dalga biçimi servisi','https://eida.koeri.boun.edu.tr/fdsnws/dataselect/1/','MiniSEED arşiv erişimi; erişilemezse EIDA Federator yedeği denenir. Tek başına canlı akış değildir'],
-  ['TÜBİTAK MAM — Gerçek zamanlı sismogram örnekleri','https://mam.tubitak.gov.tr/en/real-time-seismogram-examples/','Marmara istasyon ağından bazı canlı sismogram örnekleri'],
-  ['AFAD — Deprem Web Servisi','https://deprem.afad.gov.tr/event-service','Son 1000 olay kaydı; dalga biçimi akışı değildir'],
-  ['AFAD — Aletsel Deprem Kataloğu (1900–günümüz, M≥4.0)','https://deprem.afad.gov.tr/event-instrumental','Tarih aralığı ve büyüklük filtreli resmî katalog görünümü'],
-  ['MTA — Türkiye Diri Fay Haritası 2026','https://www.mta.gov.tr/arastirmalar/jeoloji-arastirmalari/diri-fay-ve-paleosismoloji-arastirmalari1','Resmî diri fay bilgisi; uygulamadaki eski çizgiler bu geometri değildir']
-]});
+
 
 /* ---- Ek ilçeler: Marmara'nın kalan illeri (ilçe merkezi koordinatları yaklaşık; ön sınıf jeoloji haritalarına göre genel) ---- */
 const GEN = {
@@ -573,8 +565,7 @@ function closeSheet() { $('sheet').classList.remove('on'); sheetOpen = false; if
 function openMenu() {
   const n = simList().length;
   $('menu').innerHTML = `
-    <button data-m="katalog">${icon('grid')}Simülasyon kataloğu${n ? `<span class="cnt">${n}</span>` : ''}</button>
-    <button data-m="istasyon">${icon('pulse')}İstasyon ağı ve erken uyarı</button>
+    <button data-m="olay">${icon('shield')}Olaylar ve bildirimler</button>
     <button data-m="zemin">${icon('build')}Zemin ve bina analizi</button>
     <button data-m="profil">${icon('user')}Hesabım ve oturum</button><hr>
     <button data-m="yontem">${icon('info')}Yöntem ve sınırlar</button>
@@ -590,7 +581,8 @@ $('shX').onclick = closeSheet;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closeSheet(); } });
 $('menu').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const m = b.dataset.m; closeMenu();
-  if (m === 'katalog' || m === 'zemin' || m === 'profil' || m === 'istasyon') go(m);
+  if (m === 'olay') go('uyari');
+  else if (m === 'zemin' || m === 'profil') go(m);
   else if (m === 'kaynak') showSources();
   else if (m === 'yontem') showMethod();
   else if (m === 'ev') showInstall();
