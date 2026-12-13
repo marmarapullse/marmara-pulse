@@ -1344,7 +1344,8 @@ function startStream() {
       if(packet.type==='waveform'&&(!stationSocket||stationSocket.readyState!==WebSocket.OPEN||Date.now()-stationLastWsWaveAt>12000))handleStationMessage(packet);
     } catch(err) { stationLog('SSE istasyon paketi çözümlenemedi: '+err.message); }
   });
-  es.addEventListener('quake', e => {
+  es.addEventListener('verified-quake', e => { touch(); try { const q=JSON.parse(e.data); if(typeof window.MarmaraPulseCatalogAlert==='function')window.MarmaraPulseCatalogAlert(q); } catch(err) { logMessage('Doğrulanmış olay bildirimi işlenemedi: '+err.message); } });
+   es.addEventListener('quake', e => {
     touch(); const q = JSON.parse(e.data);
     const at = quakes.findIndex(x => x.id === q.id);
     if (at >= 0) quakes[at] = q; else quakes.unshift(q);
