@@ -92,7 +92,7 @@
 
   <section class="home-section">
     <div class="home-section-heading"><div><span class="home-overline">01 / DEPREM KAYITLARI</span><h3>Kaynak akışı</h3></div><button class="text-action" data-go="uyari">Tüm olaylar <span>→</span></button></div>
-    <div class="home-source-card">
+    <div class="home-source-card" id="catalog-feed">
       <div class="home-source-head"><b>Resmî ve uluslararası kataloglar</b><span>Kaynak durumu</span></div>
       <div id="catalogSourceStatus" class="source-health"><span data-source="afad"><i></i>AFAD · kontrol ediliyor</span><span data-source="kandilli"><i></i>Kandilli · kontrol ediliyor</span><span data-source="emsc"><i></i>EMSC · kontrol ediliyor</span></div>
       <div id="catalogFeedList"><div class="empty small">Kaynaklardan kayıt bekleniyor…</div></div>
@@ -129,7 +129,7 @@
     <div class="seq-player" id="seqPlayer"><div class="seq-top"><b>Tarihsel olay zaman çizgisi</b><span id="seqClock">—</span></div><canvas id="seqCanvas" width="900" height="140"></canvas><div class="seq-controls"><button class="btn" id="seqPlay" type="button">Oynat</button><input id="seqSeek" type="range" min="0" max="100" value="0"><select id="seqSpeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div><p id="seqCaption" class="tiny mut"></p><select id="seqEvent" hidden></select></div>
   </section>
   <div class="home-footer-note">Marmara Pulse bir bilgilendirme ve eğitim platformudur. Zemin/bina sonuçları ön değerlendirmedir; mühendislik incelemesi yerine geçmez.</div>
-  <div class="home-legacy-hidden" hidden><span id="opsCatalog"></span><span id="opsWs"></span><span id="opsLive"></span><span id="opsCandidates"></span><span id="mpHazardStatus"></span><span id="regionPulse"></span><span id="quake-table-body"></span><span id="console-logs"></span><span id="t-all"></span></div>
+  <div class="home-legacy-hidden" hidden><span id="opsCatalog"></span><span id="opsWs"></span><span id="opsLive"></span><span id="opsCandidates"></span><span id="mpHazardStatus"></span><span id="regionPulse"></span><span id="quake-table-body"></span><span id="console-logs"></span></div>
 </section>
 
 <!-- ===================== ZEMİN VE BİNA ===================== -->
