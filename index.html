@@ -49,8 +49,11 @@
     <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#0b0f19"/><circle cx="24" cy="24" r="4.2" fill="#10b981"/><circle cx="24" cy="24" r="9.2" fill="none" stroke="#10b981" stroke-width="1.8"/><circle cx="24" cy="24" r="14" fill="none" stroke="#10b981" stroke-opacity=".45" stroke-width="1.6"/><circle cx="24" cy="24" r="19" fill="none" stroke="#10b981" stroke-opacity=".2" stroke-width="1.4"/></svg>
     <div><h1>MARMARA PULSE</h1><p>Marmara'nın nabzı · deprem izleme ve bilimsel analiz</p></div>
   </div>
-  <nav id="deskNav" class="grow-nav" aria-label="Bölümler" style="margin-left:18px">
-    <button data-go="canli" class="on">Canlı</button><button data-go="istasyon">İstasyon Ağı</button><button data-go="uyari">Uyarı Merkezi</button><button data-go="laboratuvar">Olay Laboratuvarı</button><button data-go="zemin">Zemin ve Bina</button><button data-go="katalog">Katalog</button><button data-go="kesfet">Keşfet</button><button data-go="profil">Hesabım</button>
+  <nav id="deskNav" class="grow-nav" aria-label="Ana bölümler">
+    <button data-go="canli" class="on">Genel Bakış</button>
+    <button data-go="uyari">Olaylar ve Uyarılar</button>
+    <button data-go="zemin">Zemin ve Bina</button>
+    <button data-go="profil">Hesabım</button>
   </nav>
   <div class="grow"></div>
   <div class="badge off" id="badge"><span class="dot"></span><span id="bt" class="bt-l">Bağlanıyor…</span></div>
@@ -63,8 +66,8 @@
 <!-- ===================== CANLI ===================== -->
 <section id="v-canli" class="view">
   <section class="command-hero" aria-label="Marmara Pulse kontrol merkezi">
-    <div><div class="command-kicker">Marmara Pulse · Afet Bilgi ve Bildirim Merkezi</div><h2>Afetleri tek merkezden takip et.</h2><p>Deprem, yangın, sel ve şiddetli hava olaylarını güvenilir kaynaklardan izle. Kaynağı doğrulanan olayları bildirim olarak al; test simülasyonları gerçek olaylardan ayrı tutulur.</p><div class="command-mini"><span>ÇOKLU AFET TAKİBİ</span><span>RESMÎ KAYNAK KONTROLÜ</span><span>ANLIK BİLDİRİM</span></div></div>
-    <div class="command-state"><div class="command-state-line"><i class="command-led" id="commandLed"></i><span id="commandStateText">Sistem bileşenleri kontrol ediliyor</span></div><small id="commandStateDetail">AFAD, Kandilli ve EMSC deprem katalogları izleniyor. İstasyon dalga alımı kapalıdır.</small><div class="command-mini"><span>Kaynak doğrulama: <b>Etkin</b></span><span>İstasyon akışı: <b>Kapalı</b></span></div></div>
+    <div><div class="command-kicker">Marmara Pulse · Afet Bilgi ve Bildirim Merkezi</div><h2>Afetleri tek merkezden takip et.</h2><p>Marmara ve çevresindeki deprem kayıtlarını güvenilir katalog kaynaklarından takip et. Olayların kaynağını, zamanını ve konumunu tek ekranda incele.</p><div class="command-mini"><span>ÇOKLU AFET TAKİBİ</span><span>RESMÎ KAYNAK KONTROLÜ</span><span>ANLIK BİLDİRİM</span></div></div>
+    <div class="command-state"><div class="command-state-line"><i class="command-led" id="commandLed"></i><span id="commandStateText">Sistem bileşenleri kontrol ediliyor</span></div><small id="commandStateDetail">AFAD, Kandilli veri aracısı ve EMSC deprem katalogları izleniyor. İstasyon verisi bu arayüzde kullanılmaz.</small><div class="command-mini"><span>Kaynak doğrulama: <b>Etkin</b></span><span>İstasyon akışı: <b>Kapalı</b></span></div></div>
   </section>
 
   <section class="panel mp-hazard-hub" aria-label="Doğal afet takip kategorileri" style="margin-top:12px"><div class="ph"><span>DOĞAL AFET TAKİP MERKEZİ</span><small class="mut">Çoklu tehlike kapsamı</small></div><div class="mp-hazard-grid"><button class="mp-hazard-tile active" data-hazard="earthquake"><span>🌍</span><b>Deprem</b><small>AFAD · Kandilli · EMSC</small></button><button class="mp-hazard-tile" data-hazard="fire"><span>🔥</span><b>Yangın</b><small>Resmî olay duyuruları</small></button><button class="mp-hazard-tile" data-hazard="flood"><span>🌊</span><b>Sel ve taşkın</b><small>Yetkili kurum bildirimleri</small></button><button class="mp-hazard-tile" data-hazard="weather"><span>⛈️</span><b>Fırtına ve hava</b><small>Meteorolojik uyarılar</small></button></div><p class="tiny mut" id="mpHazardStatus">Deprem katalogları etkin. Diğer afet kaynakları bağlanıp doğrulanana kadar hazırlık aşamasındadır; doğrulanmamış olay bildirimi üretilmez.</p></section>
@@ -75,9 +78,9 @@
   </div>
   <div class="ops-strip" aria-label="Sistem operasyon durumu">
     <div class="ops-cell"><b id="opsCatalog">Kontrol</b><small>Deprem kataloğu</small></div>
-    <div class="ops-cell"><b id="opsWs">Bağlantı yok</b><small>İstasyon alımı: kapalı</small></div>
+    <div class="ops-cell"><b id="opsWs">Bağlantı yok</b><small>İstasyon verisi kullanılmıyor</small></div>
     <div class="ops-cell"><b id="opsLive">0</b><small>İstasyon dalga verisi</small></div>
-    <div class="ops-cell"><b id="opsCandidates">0</b><small>İstasyon tetikleri: kapalı</small></div>
+    <div class="ops-cell"><b id="opsCandidates">0</b><small>İstasyon verisi kullanılmıyor</small></div>
   </div>
   <div class="panel" id="catalog-feed" style="margin-top:12px">
     <div class="ph"><span>ULUSAL DEPREM KATALOĞU · 3 KAYNAK</span><small class="mut">Otomatik veri akışı</small></div>
@@ -107,7 +110,7 @@
     <p id="nnote" style="margin-top:6px">Konumun yalnızca bu cihazda saklanır, sunucuya gönderilmez. Bu bölüm AFAD katalog kaydı geldikten sonra bildirim verir; erken uyarı değildir. Gerçek istasyon tabanlı erken uyarı için İstasyon Ağı bölümündeki yetkili dalga köprüsü gerekir. Bildirimler sayfa açıkken çalışır.</p>
   </div>
   <div class="grid2">
-    <div class="mapbox"><div class="map-hud"><span class="map-hud-live"><i></i> CANLI SİSMİK RADAR</span><span class="map-hud-coord">MARMARA BÖLGESİ</span></div><div class="map-hud-bottom"><span><i class="map-dot map-dot-red"></i> M4+</span><span><i class="map-dot map-dot-amber"></i> M3–4</span><span><i class="map-dot map-dot-green"></i> M2.5–3</span><small>Yeni olayda harita konuma odaklanır</small></div><div id="map" class="map"></div><div class="map-radar-overlay" aria-hidden="true"><span class="radar-center"></span></div>
+    <div class="mapbox"><div class="map-hud"><span class="map-hud-live"><i></i> DEPREM OLAY HARİTASI</span><span class="map-hud-coord">MARMARA BÖLGESİ</span></div><div class="map-hud-bottom"><span><i class="map-dot map-dot-red"></i> M4+</span><span><i class="map-dot map-dot-amber"></i> M3–4</span><span><i class="map-dot map-dot-green"></i> M2.5–3</span><small>Yeni olayda harita konuma odaklanır</small></div><div id="map" class="map"></div><div class="map-radar-overlay" aria-hidden="true"><span class="radar-center"></span></div>
       <div class="mapui tl" id="mapChips"></div>
       <div class="mapui br"><button class="mfab" id="mapHome" aria-label="Marmara'ya dön"><svg><use href="#i-target"/></svg></button></div>
     </div>
@@ -368,87 +371,50 @@
 
 <!-- ===================== UYARI MERKEZİ ===================== -->
 <section id="v-uyari" class="view" hidden>
-  <div class="module-hero"><div class="kicker">MARMARA PULSE · OLAY VE UYARI DURUMU</div><h2>Uyarı merkezi</h2><p>Bu ekran mevcut katalog ve istasyon köprüsünün doğrulanmış durumunu gösterir. Gerçek istasyon sağlayıcısı bağlanmadan ve algoritma bilimsel olarak doğrulanmadan erken uyarı gönderilmez.</p></div>
-  <div class="card alert-panel">
-    <h2>Mevcut sistem kararı <span class="sp"></span><span class="chip" id="alertLevel">İZLEME</span></h2>
-    <div class="status-line"><span class="status-light" id="alertLight"></span><div><b id="alertHeadline">Gerçek istasyon verisi bekleniyor</b><div class="small mut" id="alertExplain">Katalog depremleri, istasyon dalga biçimi yerine geçmez.</div></div></div>
-    <div class="module-grid">
-      <div class="module-stat"><b id="alertStations">0</b><small>Son 10 saniyede veri alan gerçek istasyon</small></div>
-      <div class="module-stat"><b id="alertTriggers">0</b><small>Son 10 saniyedeki geçici tetik adayı</small></div>
+    <div class="redesign-page-head">
+      <div class="eyebrow">MARMARA PULSE / OLAY MERKEZİ</div>
+      <h2>Olaylar ve bildirimler</h2>
+      <p>Bu merkez, AFAD, Kandilli verisini sunan topluluk aracısı ve EMSC deprem kataloglarından alınan olay kayıtlarını gösterir. Katalog kaydı, deprem sonrası yayımlanır; erken uyarı veya deprem tahmini değildir.</p>
     </div>
-    <div class="callout warn"><b>Güvenlik notu</b>Bu prototip şu anda otomatik erken uyarı, siren veya acil durum bildirimi üretmez. Tetik kümeleri araştırma adayıdır; P dalgası doğrulaması ve saha kalibrasyonu gerektirir. Resmî uyarılar için AFAD ve yetkili kurumları takip edin.</div>
-    <div class="alert-quick"><button class="btn pri" data-go="istasyon">İstasyon haritasını aç</button><button class="btn" data-go="laboratuvar">Dalga analiz laboratuvarı</button><button class="btn ghost" id="alertRefresh">Durumu şimdi yenile</button></div>
-  </div>
-  <div class="card alert-chain"><h2>Karar zinciri</h2><div id="alertChain" class="small mut">1. Yetkili gerçek veri kaynağı bekleniyor → 2. Kalibrasyon ve kalite kontrolü → 3. Faz algılama → 4. Çoklu istasyon karşılaştırması → 5. Bölgesel etki hesabı. Bu aşamalar tamamlanmadan uyarı verilmez.</div></div>
-  <div class="card alert-panel" id="earlyWarningPipeline">
-    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Erken uyarı motoru · canlı hazırlık</h2><span class="chip" id="eewOverall">UYARI KİLİTLİ</span></div>
-    <div class="module-grid">
-      <div class="module-stat"><b id="eewSourceMode">Kontrol ediliyor</b><small>Veri kaynağı</small></div>
-      <div class="module-stat"><b id="eewDataAge">—</b><small>Son SeedLink veri gecikmesi</small></div>
-      <div class="module-stat"><b id="eewStations">0 / 4</b><small>Güncel kalibre SeedLink istasyonu</small></div>
-      <div class="module-stat"><b id="eewCandidates">0</b><small>STA/LTA tetik adayı</small></div>
-    </div>
-    <div class="eew-freshness" id="eewFreshness" data-state="unknown" aria-live="polite">
-      <div class="eew-fresh-head"><b>Veri güncelliği</b><span id="eewFreshLabel">Ölçülüyor</span></div>
-      <div class="eew-fresh-track" aria-hidden="true"><i id="eewFreshProgress"></i></div>
-      <div class="eew-fresh-steps">
-        <div class="eew-fresh-step" data-tier="live"><span class="eew-fresh-dot"></span><b>Canlı</b><small>0–5 sn</small></div>
-        <div class="eew-fresh-step" data-tier="delayed"><span class="eew-fresh-dot"></span><b>Gecikmeli</b><small>5–15 sn</small></div>
-        <div class="eew-fresh-step" data-tier="old"><span class="eew-fresh-dot"></span><b>Eski</b><small>15 sn üzeri</small></div>
+    <div class="redesign-status-card">
+      <div class="redesign-status-icon">⌁</div>
+      <div class="redesign-status-copy">
+        <span class="eyebrow">KAYNAK DURUMU</span>
+        <h3 id="alertHeadline">Deprem katalogları kontrol ediliyor</h3>
+        <p id="alertExplain">Kaynak bağlantıları doğrulanıyor. Yeni olaylar geldikçe burada listelenir.</p>
       </div>
-      <p id="eewFreshNote" class="tiny mut">Veri yaşı ölçülüyor. Erken uyarı için yalnızca 5 saniyeden yeni canlı veri kabul edilir.</p>
+      <span class="redesign-status-pill" id="alertLevel">KONTROL EDİLİYOR</span>
     </div>
-    <div class="st-stage" style="margin-top:12px">
-      <div id="eewStage1"><b>1 · Canlı veri</b><small>Yetkili SeedLink akışı</small></div>
-      <div id="eewStage2"><b>2 · Kalibrasyon</b><small>Fiziksel ivme ve kalite kontrolü</small></div>
-      <div id="eewStage3"><b>3 · İstasyon kümesi</b><small>En az dört güncel istasyon</small></div>
-      <div id="eewStage4"><b>4 · P-dalgası seçimi</b><small>Bilimsel doğrulama bekleniyor</small></div>
-      <div id="eewStage5"><b>5 · Olay konumu</b><small>Varış zamanları ve hız modeli gerekli</small></div>
-      <div id="eewStage6"><b>6 · Uyarı kapısı</b><small>Şimdilik devre dışı</small></div>
+    <div class="redesign-metrics">
+      <div><span>Son 24 saatteki kayıt</span><b id="alertEventCount">—</b></div>
+      <div><span>Kontrol edilen katalog</span><b id="alertSourceCount">3</b></div>
+      <div><span>İstasyon tabanlı alarm</span><b>Etkin değil</b></div>
     </div>
-    <div class="callout warn" id="eewBlockReason" style="margin-top:12px">Erken uyarı hazırlığı ölçülüyor. P-dalgası ve olay konumu doğrulanmadan alarm üretilemez.</div>
-    <p class="tiny mut" style="margin-top:8px">Bu panel kaynak gecikmesini ve hazırlık koşullarını izler. P-fazı seçimi, olay konumu ve kamuya açık alarm henüz etkin değildir; bu ekran resmî erken uyarı hizmeti değildir.</p>
-  </div>
-  <div class="sound-panel">
-    <h3>Uyarı sesi ve titreşim denemesi</h3>
-    <p class="small mut">Uygulama için tasarlanmış kısa, özgün bir test tonu. Ses yalnızca düğmeye dokununca çalar; arka planda müzik veya otomatik deprem alarmı yoktur.</p>
-    <div class="sound-pref-row">
-      <label class="sound-pref"><input id="mpCatalogSound" type="checkbox"> Katalog yakın-deprem bildirimlerinde ses</label>
-      <label class="sound-pref"><input id="mpAlertVibration" type="checkbox"> Bildirimde titreşim</label>
-      <label class="sound-pref"><input id="mpVerifiedSiren" type="checkbox"> Yalnızca doğrulanmış istasyon uyarısında siren sesi</label>
+    <div class="panel redesign-event-panel">
+      <div class="ph"><span>Son deprem kayıtları</span><button class="btn ghost" id="alertRefresh" type="button">Yenile</button></div>
+      <div id="alertEventList"><div class="empty">Katalog kayıtları bekleniyor…</div></div>
+      <p class="redesign-footnote">Olay bilgileri kaynakların yayımladığı katalog kayıtlarıdır. Uygulama bu verilerden istasyon ölçümü, P-dalgası algılaması veya önceden uyarı üretmez.</p>
     </div>
-    <div class="sound-controls">
-      <div class="field"><label for="alertTone">Ses deseni</label><select id="alertTone"><option value="double">İki çift kısa ton</option><option value="triple">Üç kısa vuruş</option><option value="rising">Yükselen ton</option></select></div>
-      <div class="field"><label for="alertVolume">Test sesi seviyesi</label><input id="alertVolume" type="range" min="10" max="70" step="5" value="35"></div>
+    <div class="sound-panel redesign-sound">
+      <div class="eyebrow">CİHAZ AYARLARI</div>
+      <h3>Bildirim sesi ve titreşim testi</h3>
+      <p>Bu kontroller yalnızca cihazındaki test sesini ve titreşimi denemek içindir. Test sesi gerçek deprem uyarısı değildir.</p>
+      <div class="sound-pref-row">
+        <label class="sound-pref"><input id="mpCatalogSound" type="checkbox"> Katalog olaylarında ses</label>
+        <label class="sound-pref"><input id="mpAlertVibration" type="checkbox"> Bildirimde titreşim</label>
+        <label class="sound-pref"><input id="mpVerifiedSiren" type="checkbox" disabled> İstasyon sireni <span class="tiny mut">kullanıma kapalı</span></label>
+      </div>
+      <div class="sound-controls">
+        <div class="field"><label for="alertTone">Test sesi</label><select id="alertTone"><option value="double">İki çift kısa ton</option><option value="triple">Üç kısa vuruş</option><option value="rising">Yükselen ton</option></select></div>
+        <div class="field"><label for="alertVolume">Ses seviyesi</label><input id="alertVolume" type="range" min="10" max="70" step="5" value="35"></div>
+      </div>
+      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
+      <div id="alertSoundStatus" class="tiny mut" role="status" aria-live="polite" style="margin-top:9px">Test bekliyor.</div>
     </div>
-    <div class="row"><button class="btn pri" id="alertSoundTest">♫ Test sesini çal</button><button class="btn" id="alertSirenTest">Siren testini çal</button><button class="btn" id="alertVibrateTest">Titreşimi dene</button></div>
-    <p class="sound-note">Siren sesi yalnızca ayrıca etkinleştirilirse ve sunucudan P-fazı, olay konumu, en az dört istasyon ve yetkili uyarı kapısı doğrulamasını taşıyan bir olay gelirse çalar. Tarayıcı ses izni ve açık/etkin sayfa gerekebilir; web sayfası arka planda veya cihaz sessizdeyken sireni garanti edemez. Test sesi gerçek uyarı değildir. STA/LTA tetik adayları siren başlatmaz.</p>
-    <div id="alertSoundStatus" class="tiny mut" role="status" aria-live="polite" style="margin-top:7px">Ses testi bekliyor.</div>
-  </div>
-</section>
+  </section>
 
 <!-- ===================== OLAY LABORATUVARI ===================== -->
-<section id="v-laboratuvar" class="view" hidden>
- <div class="module-hero"><div class="kicker">Araştırma çalışma alanı · 1.6</div><h2>Veriyi incele, yöntemi doğrula, sonucu raporla</h2><p>Laboratuvar sonuçları deneysel analizdir. Gerçek istasyon dalga biçimi, örnekleme frekansı ve kalibrasyon bilgisi olmadan P-dalgası tespiti veya erken uyarı performansı iddia edilmez.</p></div>
-  <div class="module-hero"><div class="kicker">ARAŞTIRMA MODÜLÜ · ÇEVRİMDIŞI ANALİZ</div><h2>Olay laboratuvarı</h2><p>Geçmiş bir istasyon kaydını CSV olarak yükleyerek STA/LTA tetik davranışını incele. Dosyanın örnekleme hızı ve bilinen P başlangıç örneği girilirse algılama gecikmesini hesaplayabiliriz. Bu araç tek başına deprem erken uyarısı değildir.</p></div>
-  <div class="card">
-    <h2>Kayıt içe aktar</h2>
-    <div class="f2">
-      <div class="field"><label for="labFile">CSV dosyası · genlik sütunu</label><input id="labFile" type="file" accept=".csv,.txt,text/csv,text/plain"></div>
-      <div class="field"><label for="labRate">Örnekleme hızı (Hz)</label><input id="labRate" type="number" min="1" max="2000" value="100"></div>
-      <div class="field"><label for="labUnits">Genlik birimi</label><select id="labUnits"><option value="unknown">Bilinmiyor / sayısal</option><option value="counts">Ham sayım (kalibre değil)</option><option value="m/s2">m/s²</option><option value="g">g</option><option value="gal">Gal</option></select></div>
-      <div class="field"><label for="labOnset">Bilinen P başlangıç örneği (isteğe bağlı)</label><input id="labOnset" type="number" min="0" placeholder="Örn. 1250"></div>
-      <div class="field lab-extra"><label><input id="labDemean" type="checkbox"> Ortalama bileşeni çıkar (DC offset)</label><small class="tiny mut">İşaretlenirse analizden önce kayıt ortalaması çıkarılır; özgün dosya değiştirilmez.</small></div>
-      <div class="field"><label for="labSta">Kısa pencere (saniye)</label><input id="labSta" type="number" min="0.1" max="10" step="0.1" value="0.5"></div>
-      <div class="field"><label for="labLta">Uzun pencere (saniye)</label><input id="labLta" type="number" min="0.5" max="60" step="0.5" value="5"></div>
-      <div class="field"><label for="labThreshold">STA/LTA eşiği</label><input id="labThreshold" type="number" min="1.1" max="20" step="0.1" value="3"></div>
-      <div class="field"><label for="labHold">Eşiğin üzerinde kalma (s)</label><input id="labHold" type="number" min="0" max="5" step="0.05" value="0.10"></div>
-    </div>
-    <div class="row" style="margin-top:12px"><button class="btn pri" id="labAnalyze">Kaydı analiz et</button><button class="btn" id="labDemo">Açıkça etiketli sentetik örnek</button><button class="btn ghost" id="labExport" disabled>Sonuç CSV'sini indir</button></div>
-    <p class="tiny mut" id="labFileInfo" style="margin-top:9px">Henüz kayıt yüklenmedi. CSV dosyasında genlik/amplitude/amp/value başlıklı sütun tercih edilir; bu başlık yoksa son sayısal sütun kullanılır. Örnekleme hızı ve birim dosyanın gerçek metaverisinden girilmelidir.</p>
-  </div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h2>Dalga biçimi ve tetik oranı</h2><span class="chip" id="labMode">KAYIT BEKLENİYOR</span></div><canvas id="labCanvas" class="wave-lab" width="1200" height="520"></canvas><div class="module-grid"><div class="module-stat"><b id="labSamples">—</b><small>Örnek sayısı</small></div><div class="module-stat"><b id="labPeak">—</b><small>En büyük mutlak genlik</small></div><div class="module-stat"><b id="labRms">—</b><small>RMS genlik</small></div><div class="module-stat"><b id="labMaxRatio">—</b><small>En yüksek STA/LTA</small></div><div class="module-stat"><b id="labTrigger">—</b><small>İlk STA/LTA tetik zamanı</small></div><div class="module-stat"><b id="labLatency">—</b><small>Bilinen başlangıca göre gecikme</small></div><div class="module-stat"><b id="labAssessment">—</b><small>Etiketli P başlangıcına göre</small></div></div><div class="callout" id="labConclusion">Analiz için CSV kaydı yükle veya sentetik örneği çalıştır. Sentetik sonuçlar gerçek deprem performansı kanıtı değildir.</div></div>
-</section>
+<section id="v-laboratuvar" class="view" hidden aria-hidden="true"></section>
 
 
 <!-- ===================== KEŞİF MERKEZİ ===================== -->
@@ -3148,7 +3114,7 @@ function renderProfile() {
     <div style="min-width:0"><h2 style="margin:0;font-size:1.2rem">${esc(shownName)}</h2><div class="small mut" style="overflow-wrap:anywhere">${esc(session.email || '')} · ${session.provider === 'google' ? 'Google hesabı' : 'Cihaz hesabı'}</div></div></div>
     <div class="profile-edit"><div><label class="small mut" for="profileDisplayName">Uygulamada görünen ad</label><input id="profileDisplayName" maxlength="32" value="${esc(shownName)}" placeholder="Görünen ad"></div><div><label class="small mut">Avatarını seç</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${['🌊','🌍','🛰️','🌋','🧭','🔬','⚡','🟢'].map(e=>`<button type="button" class="avatar-choice ${avatarEmoji===e?'on':''}" data-avatar="${e}" aria-label="${e} avatarı">${e}</button>`).join('')}</div></div></div>
     <button class="btn pri wide" id="saveProfilePrefs" style="margin-top:12px">Profili kaydet</button><p class="tiny mut" style="margin-top:7px">Görünen ad ve avatar yalnızca bu cihazda saklanır; hesap e-postanız ve giriş bilgileriniz değişmez.</p></div>
-    <div class="card"><div class="lrow"><div class="t"><b>Kayıtlı simülasyon</b><small>${n} adet</small></div><button class="btn" data-pg="katalog">Kataloğu aç</button></div>
+    <div class="card"><div class="lrow"><div class="t"><b>Kayıtlı simülasyon</b><small>${n} adet</small></div><button class="btn" data-pg="canli">Deprem kayıtlarına dön</button></div>
     <div class="lrow"><div class="t"><b>Evim</b><small>${home ? home.lat.toFixed(3) + '°K, ' + home.lon.toFixed(3) + '°D' : 'Canlı sekmesinde "Konumumu kullan" ile kaydedin'}</small></div>${home ? '<button class="btn" data-pg="evim">Analiz et</button>' : ''}</div>
     <div class="lrow"><div class="t"><b>Uyarı eşiği</b><small>M ${prefs.mag}+ · ${prefs.dist} km</small></div><button class="btn" data-pg="canli">Değiştir</button></div></div>
     <div class="card"><button class="btn wide" data-pg="out">${icon('out')}Çıkış yap</button><button class="btn danger wide" style="margin-top:8px" data-pg="del">Hesabı ve kayıtlarımı bu cihazdan sil</button></div>`;
@@ -3397,30 +3363,26 @@ async function refreshEarlyWarningPanel(){
   }finally{window.__eewBusy=false;}
 }
 function updateOpsPanels(){
+  const badge=$('badge'), badgeText=$('bt');
+  const catalogOk=!!(badge&&!badge.classList.contains('off'));
+  const sourceLabel=badgeText?.textContent?.trim() || 'Kaynak durumu kontrol ediliyor';
+  const recent=quakes.filter(q=>Number.isFinite(Date.parse(q.time)) && Date.now()-Date.parse(q.time)<=86400000);
+  if($('alertLevel'))$('alertLevel').textContent=catalogOk?'KATALOG AKTİF':'KAYNAK KONTROLÜ';
+  if($('alertHeadline'))$('alertHeadline').textContent=catalogOk?'Deprem katalogları izleniyor':'Katalog bağlantısı doğrulanamadı';
+  if($('alertExplain'))$('alertExplain').textContent=catalogOk?sourceLabel:'Kaynaklardan güncel veri alınamıyor. Son kayıtlar eski olabilir.';
+  if($('alertEventCount'))$('alertEventCount').textContent=String(recent.length);
+  if($('alertSourceCount'))$('alertSourceCount').textContent='3';
+  if($('alertEventList')){
+    const rows=recent.slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,8);
+    $('alertEventList').innerHTML=rows.length?rows.map(q=>'<div class="redesign-event-row"><span class="redesign-mag">M '+Number(q.mag).toFixed(1)+'</span><div><b>'+esc(q.place||'Konum bilgisi yok')+'</b><small>'+new Date(q.time).toLocaleString('tr-TR')+' · '+(Number.isFinite(+q.depth)?Number(q.depth).toFixed(1)+' km':'Derinlik yok')+'</small></div></div>').join(''):'<div class="empty">Son 24 saatte görüntülenecek katalog kaydı bulunmuyor.</div>';
+  }
+  if($('commandLed'))$('commandLed').className='command-led '+(catalogOk?'live':'');
+  if($('commandStateText'))$('commandStateText').textContent=catalogOk?'Deprem katalogları izleniyor':'Kaynak bağlantısı kontrol ediliyor';
+  if($('commandStateDetail'))$('commandStateDetail').textContent=catalogOk?'AFAD, Kandilli veri aracısı ve EMSC katalog kayıtları kontrol ediliyor. İstasyon dalga akışı kullanılmıyor.':'Katalog kaynaklarından doğrulanabilir güncel kayıt bekleniyor. İstasyon verisi kullanılmıyor.';
+  if($('commandCatalogCount'))$('commandCatalogCount').textContent=String(recent.length);
   initAlertSoundDemo();
-  const live=[...stationStates.values()].filter(x=>!x.simulated&&x.source==='seedlink'&&Date.now()-x.sampleTimestamp>=0&&Date.now()-x.sampleTimestamp<=5000).length;
-  const candidates=stationTriggers.filter(x=>!x.simulated&&Date.now()-x.time<=5000);
-  const connected=!!(stationSocket&&stationSocket.readyState===WebSocket.OPEN);
-  const srcOk=!!($('badge')&&!$('badge').classList.contains('off')); 
-  if($('opsCatalog'))$('opsCatalog').textContent=srcOk?'Çalışıyor':'Kontrol gerekli';
-  if($('opsWs'))$('opsWs').textContent=connected?'Bağlı':'Bağlı değil';
-  if($('opsLive'))$('opsLive').textContent=String(live);
-  if($('opsCandidates'))$('opsCandidates').textContent=String(candidates.length);
-  if($('alertStations'))$('alertStations').textContent=String(live);
-  if($('alertTriggers'))$('alertTriggers').textContent=String(candidates.length);
-  const quorum=Math.max(3,Number($('stQuorum')?.value)||3);
-  const level=$('alertLevel'),light=$('alertLight');
-  if(level)level.textContent=candidates.length>=quorum?'ADAY KÜMESİ':'İZLEME';
-  if(light)light.className='status-light '+(candidates.length>=quorum?'warn':live?'good':'');
-  if($('alertHeadline'))$('alertHeadline').textContent=candidates.length>=quorum?'Çoklu istasyon tetik adayı oluştu':'Gerçek istasyon verisi bekleniyor';
-  if($('alertExplain'))$('alertExplain').textContent=candidates.length>=quorum?`${candidates.length} istasyonda geçici tetik gözlendi; bu doğrulanmış deprem veya uyarı değildir.`:live?`${live} gerçek istasyondan 5 saniye veya daha yeni paket alındı; faz ve olay doğrulaması yapılmış sayılmaz.`:'Köprü bağlantısı tek başına dalga verisi alındığını göstermez.';
-  if($('commandLiveCount'))$('commandLiveCount').textContent=String(live);
-  if($('commandTriggerCount'))$('commandTriggerCount').textContent=String(candidates.length);
-  if($('commandLed'))$('commandLed').className='command-led '+(candidates.length>=quorum?'warn':live?'live':'');
-  if($('commandStateText'))$('commandStateText').textContent=candidates.length>=quorum?'Araştırma tetik kümesi var':live?'İstasyonlardan canlı dalga geliyor':'İzleme · canlı dalga bekleniyor';
-  if($('commandStateDetail'))$('commandStateDetail').textContent=candidates.length>=quorum?'Tetikler inceleniyor; henüz doğrulanmış deprem veya alarm değildir.':live?`${live} istasyondan 5 saniye veya daha yeni örnek alındı. P-fazı ve olay doğrulaması ayrı aşamalardır.`:'Katalog ve istasyon bağlantısı ayrı göstergelerdir. Yalnızca kabul edilen canlı istasyonlar gösterilir.';
-  refreshEarlyWarningPanel();
 }
+
 function drawLab(){
  const cv=$('labCanvas');if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);c.fillStyle='#080e19';c.fillRect(0,0,W,H);
  if(!labResult||!labSamples.length){c.fillStyle='rgba(148,163,184,.8)';c.font='22px system-ui';c.fillText('CSV kaydı veya sentetik test bekleniyor',28,H/2);return;}
@@ -3537,7 +3499,7 @@ $('featureShareX')?.addEventListener('click',()=>window.open('https://twitter.co
 
 /* ---------- Yönlendirme ---------- */
 let curTab = 'canli';
-const TABS = ['canli', 'istasyon', 'uyari', 'laboratuvar', 'zemin', 'katalog', 'kesfet', 'profil'];
+const TABS = ['canli', 'uyari', 'zemin', 'profil'];
 function go(tab, nohash) {
   if (!TABS.includes(tab)) tab = 'canli'; curTab = tab; closeSheet(); closeMenu();
   TABS.forEach(t => { $('v-' + t).hidden = t !== tab; });
