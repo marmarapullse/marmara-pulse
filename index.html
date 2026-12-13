@@ -3351,34 +3351,49 @@ $('featureShareX')?.addEventListener('click',()=>window.open('https://twitter.co
 let curTab = 'canli';
 const TABS = ['canli', 'uyari', 'zemin', 'profil'];
 function go(tab, nohash) {
-  if (!TABS.includes(tab)) tab = 'canli'; curTab = tab; closeSheet(); closeMenu();
-  TABS.forEach(t => { $('v-' + t).hidden = t !== tab; });
+  if (!TABS.includes(tab)) tab = 'canli';
+  curTab = tab;
+  // Bir menü/alt panel hatası sayfa geçişini engellemesin.
+  try { closeSheet(); } catch (e) { console.warn('[nav] sheet kapatma:', e); }
+  try { closeMenu(); } catch (e) { console.warn('[nav] menu kapatma:', e); }
+  TABS.forEach(t => { const view = $('v-' + t); if (view) view.hidden = t !== tab; });
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
   if (!nohash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
-  if (tab === 'zemin') { initZMap(); setTimeout(() => { zmap && zmap.invalidateSize(); drawSim(simP); }, 60); }
-  if (tab === 'canli') setTimeout(() => map && map.invalidateSize(), 60);
-  if (tab === 'istasyon') { initStationModule(); initStationMap(); setTimeout(() => stationMap && stationMap.invalidateSize(), 80); drawStationWave(); drawSequenceFrame(seqProgress); }
-  if (tab === 'katalog') renderCatalog(); if (tab === 'profil') renderProfile(); if (tab === 'kesfet') renderFeatureHub();
-  if (tab === 'uyari' || tab === 'canli') updateOpsPanels(); if (tab === 'laboratuvar') { initResearchModules(); drawLab(); }
-  scrollTo({ top: 0 });
+  try {
+    if (tab === 'zemin') { initZMap(); setTimeout(() => { if (zmap) zmap.invalidateSize(); drawSim(simP); }, 100); }
+    if (tab === 'canli') setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+    if (tab === 'profil') renderProfile();
+    if (tab === 'uyari' || tab === 'canli') updateOpsPanels();
+  } catch (e) { console.error('[nav] bölüm hazırlanamadı:', tab, e); }
+  try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
 }
+window.MarmaraPulseNavigate = go;
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== curTab) go(h, true); });
 
 /* ---------- Başlat ---------- */
 function init() {
-  // Katalog akışını önce başlat: harita/animasyon tarafındaki bir hata veri bağlantısını engellemesin.
-  startStream();
-  renderAvatar();
-  try { initLiveMap(); } catch (error) { console.error('[map] başlatılamadı:', error); const host=$('map'); if(host)host.innerHTML='<div class="empty">Harita şu anda yüklenemedi. Deprem kayıtları arka planda güncellenmeye devam eder.</div>'; }
-  try { initSequencePlayer(); } catch (error) { console.error('[sequence] başlatılamadı:', error); }
-  loadHist(); bindZemin(); loadDraft(); syncInputs();
-  if (!Z.layers.length) { Z.layers = P[0].l.map(x => x.slice()); }
-  if (Z.site) { renderLoc(); }
-  renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
-  const hs = location.hash.slice(1); go(TABS.includes(hs) ? hs : 'canli', true);
-  // İlk açılışta tam ekran karşılama penceresi gösterilmez; ana arayüz doğrudan kullanılabilir.
-  matchMedia('(prefers-reduced-motion:reduce)');
+  // Her modül bağımsız başlatılır; bir modüldeki hata tüm arayüzü kilitlemez.
+  const run = (name, fn) => { try { fn(); } catch (error) { console.error('[init:' + name + ']', error); } };
+  run('stream', startStream);
+  run('avatar', renderAvatar);
+  run('map', () => {
+    initLiveMap();
+    if (!map && $('map') && HAS_L) $('map').innerHTML = '<div class="empty">Harita başlatılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
+  });
+  run('sequence', initSequencePlayer);
+  run('history', loadHist);
+  run('soil-bindings', bindZemin);
+  run('draft', loadDraft);
+  run('inputs', syncInputs);
+  run('soil-layers-default', () => { if (!Z.layers.length) Z.layers = P[0].l.map(x => x.slice()); });
+  run('soil-render', () => {
+    if (Z.site) renderLoc();
+    renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
+  });
+  const hs = location.hash.slice(1);
+  run('navigation', () => go(TABS.includes(hs) ? hs : 'canli', true));
+  run('motion-preference', () => matchMedia('(prefers-reduced-motion:reduce)'));
 }
 try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div class="callout bad" style="margin:16px">Başlatma hatası: ' + esc(e.message) + '</div>'); }
 
