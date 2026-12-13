@@ -66,6 +66,7 @@ body{background:radial-gradient(850px 460px at 82% -10%,rgba(51,191,166,.12),tra
 .btn.ghost{background:transparent}
 input,select,textarea{border-radius:11px;background:#091a2a;border-color:var(--line-strong)}
 #v-istasyon,#v-laboratuvar,#v-kesfet,#v-katalog{display:none!important}
+#v-canli .mp-hazard-hub{display:none!important}
 #v-uyari{max-width:1040px;margin-inline:auto}
 .redesign-page-head{padding:9px 2px 20px}
 .redesign-page-head h2{margin:8px 0 7px;font-size:clamp(25px,3vw,36px);letter-spacing:-1px}
