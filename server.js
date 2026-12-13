@@ -910,6 +910,7 @@ const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
   if (req.url === '/favicon.ico') { res.writeHead(204); return res.end(); }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(404); return res.end(); }
+  if (req.url === '/assets/marmara-pulse-alarm.mp3' || req.url.startsWith('/assets/marmara-pulse-alarm.mp3?')) return sendStatic(req, res, 'assets/marmara-pulse-alarm.mp3', 'audio/mpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   if (req.url === '/sw.js') return sendStatic(req, res, 'sw.js', 'application/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/' });
   if (req.url === '/interface.css' || req.url.startsWith('/interface.css?')) return sendStatic(req, res, 'interface.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-alert-ux.css' || req.url.startsWith('/pulse-alert-ux.css?')) return sendStatic(req, res, 'pulse-alert-ux.css', 'text/css; charset=utf-8');
