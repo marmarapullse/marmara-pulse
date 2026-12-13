@@ -63,10 +63,11 @@
 <!-- ===================== CANLI ===================== -->
 <section id="v-canli" class="view">
   <section class="command-hero" aria-label="Marmara Pulse kontrol merkezi">
-    <div><div class="command-kicker">Marmara Pulse · Sismik Kontrol Merkezi</div><h2>Marmara’yı istasyonlardan izle.</h2><p>Canlı katalog, istasyon dalga akışı ve araştırma tetiklerini tek ekranda takip et. Her gösterge kendi veri kaynağına göre değerlendirilir; katalog kaydı, canlı dalga veya doğrulanmış erken uyarı yerine geçmez.</p><div class="command-mini"><span>ODAK · MARMARA</span><span>İZNİK · ÖZEL İZLEME</span><span>DALGA · İSTASYON BAZLI</span></div></div>
-    <div class="command-state"><div class="command-state-line"><i class="command-led" id="commandLed"></i><span id="commandStateText">Sistem bileşenleri kontrol ediliyor</span></div><small id="commandStateDetail">Katalog, SeedLink bağlantısı ve son dalga örnekleri ayrı ayrı izlenir.</small><div class="command-mini"><span>İstasyon: <b id="commandLiveCount">0</b></span><span>Tetik adayı: <b id="commandTriggerCount">0</b></span></div></div>
+    <div><div class="command-kicker">Marmara Pulse · Afet Bilgi ve Bildirim Merkezi</div><h2>Afetleri tek merkezden takip et.</h2><p>Deprem, yangın, sel ve şiddetli hava olaylarını güvenilir kaynaklardan izle. Kaynağı doğrulanan olayları bildirim olarak al; test simülasyonları gerçek olaylardan ayrı tutulur.</p><div class="command-mini"><span>ÇOKLU AFET TAKİBİ</span><span>RESMÎ KAYNAK KONTROLÜ</span><span>ANLIK BİLDİRİM</span></div></div>
+    <div class="command-state"><div class="command-state-line"><i class="command-led" id="commandLed"></i><span id="commandStateText">Sistem bileşenleri kontrol ediliyor</span></div><small id="commandStateDetail">AFAD, Kandilli ve EMSC deprem katalogları izleniyor. İstasyon dalga alımı kapalıdır.</small><div class="command-mini"><span>Kaynak doğrulama: <b>Etkin</b></span><span>İstasyon akışı: <b>Kapalı</b></span></div></div>
   </section>
 
+  <section class="panel mp-hazard-hub" aria-label="Doğal afet takip kategorileri" style="margin-top:12px"><div class="ph"><span>DOĞAL AFET TAKİP MERKEZİ</span><small class="mut">Çoklu tehlike kapsamı</small></div><div class="mp-hazard-grid"><button class="mp-hazard-tile active" data-hazard="earthquake"><span>🌍</span><b>Deprem</b><small>AFAD · Kandilli · EMSC</small></button><button class="mp-hazard-tile" data-hazard="fire"><span>🔥</span><b>Yangın</b><small>Resmî olay duyuruları</small></button><button class="mp-hazard-tile" data-hazard="flood"><span>🌊</span><b>Sel ve taşkın</b><small>Yetkili kurum bildirimleri</small></button><button class="mp-hazard-tile" data-hazard="weather"><span>⛈️</span><b>Fırtına ve hava</b><small>Meteorolojik uyarılar</small></button></div><p class="tiny mut" id="mpHazardStatus">Deprem katalogları etkin. Diğer afet kaynakları bağlanıp doğrulanana kadar hazırlık aşamasındadır; doğrulanmamış olay bildirimi üretilmez.</p></section>
   <div class="stats" style="margin-top:12px">
     <div class="stat"><b id="s-count">–</b><span>Son 24 saatte deprem</span></div>
     <div class="stat"><b id="s-max">–</b><span>En büyük şiddet</span></div>
@@ -74,9 +75,9 @@
   </div>
   <div class="ops-strip" aria-label="Sistem operasyon durumu">
     <div class="ops-cell"><b id="opsCatalog">Kontrol</b><small>Deprem kataloğu</small></div>
-    <div class="ops-cell"><b id="opsWs">Bağlantı yok</b><small>İstasyon köprüsü</small></div>
-    <div class="ops-cell"><b id="opsLive">0</b><small>Son 30 sn dalga alan istasyon</small></div>
-    <div class="ops-cell"><b id="opsCandidates">0</b><small>Araştırma tetik adayı</small></div>
+    <div class="ops-cell"><b id="opsWs">Bağlantı yok</b><small>İstasyon alımı: kapalı</small></div>
+    <div class="ops-cell"><b id="opsLive">0</b><small>İstasyon dalga verisi</small></div>
+    <div class="ops-cell"><b id="opsCandidates">0</b><small>İstasyon tetikleri: kapalı</small></div>
   </div>
   <div class="panel" id="catalog-feed" style="margin-top:12px">
     <div class="ph"><span>ULUSAL DEPREM KATALOĞU · 3 KAYNAK</span><small class="mut">Otomatik veri akışı</small></div>
