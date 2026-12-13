@@ -1318,14 +1318,7 @@ function startStream() {
     streamPrimed = true;
     logMessage('Deprem veri havuzu yüklendi: ' + quakes.length + ' kayıt');
   });
-  es.addEventListener('station_waveform', e => {
-    touch();
-    try {
-      const packet=JSON.parse(e.data);
-      // WebSocket ana taşıma yoludur. Paket 12 sn içinde WS üzerinden gelmediyse SSE yedeği devreye girer.
-      if(packet.type==='waveform'&&(!stationSocket||stationSocket.readyState!==WebSocket.OPEN||Date.now()-stationLastWsWaveAt>12000))handleStationMessage(packet);
-    } catch(err) { stationLog('SSE istasyon paketi çözümlenemedi: '+err.message); }
-  });
+  // İstasyon dalga akışı bu sürümde kullanıcı arayüzüne veya uyarı sistemine bağlanmaz.
   es.addEventListener('verified-quake', e => { touch(); try { const q=JSON.parse(e.data); if(typeof window.MarmaraPulseCatalogAlert==='function')window.MarmaraPulseCatalogAlert(q); } catch(err) { logMessage('Doğrulanmış olay bildirimi işlenemedi: '+err.message); } });
    es.addEventListener('quake', e => {
     touch(); const q = JSON.parse(e.data);
@@ -1348,8 +1341,7 @@ function startStream() {
     if (streamStatusOk !== s.ok) logMessage(s.ok ? 'Katalog kaynakları yeniden sağlıklı.' : 'HATA: ' + (s.error || 'AFAD/EMSC yanıt vermiyor'));
     streamStatusOk = s.ok;
   });
-  es.addEventListener('sensor', e => { touch(); const x = JSON.parse(e.data); $('sstat').textContent = 'Sensör tetiklemesi: ' + x.devices + ' cihaz (uyarı için ' + x.need + ' gerekli).'; });
-  es.addEventListener('warn', e => { touch(); const w = JSON.parse(e.data); const message = 'Deneysel sensör kümesi: ' + w.devices + ' cihaz. Bu doğrulanmış deprem veya resmî uyarı değildir.'; $('sstat').textContent = message; logMessage(message); toast(message); });
+  // Cihaz/istasyon tetik kümeleri bu sürümde bildirim veya uyarı üretmez.
   es.onerror = () => {
     $('badge').classList.add('off'); $('bt').textContent = 'Bağlantı koptu, yeniden bağlanıyor';
     // CLOSED: tarayıcı vazgeçti (HTTP hatası/sunucu yeniden başlıyor) → kendimiz yeniden bağlan. CONNECTING: tarayıcı kendisi dener.
