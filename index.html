@@ -1080,14 +1080,43 @@ function scheduleQuakeRender(newId) {
     render(id);
   });
 }
+function applyCatalogStatus(s) {
+  if (!s || typeof s !== 'object') return;
+  const sources = s.sources || {};
+  catalogSourceState = sources;
+  renderAfadFeed();
+  const sourceValues = Object.values(sources);
+  const ok = typeof s.ok === 'boolean' ? s.ok : sourceValues.some(source => source && source.ok);
+  const sourceTimes = sourceValues.map(source => Number(source?.lastOk) || 0);
+  if (s.emscRealtime?.lastMessageAt) sourceTimes.push(Number(s.emscRealtime.lastMessageAt) || 0);
+  lastOk = Number(s.lastOk) || Math.max(0, ...sourceTimes) || null;
+  const badge = $('badge'), label = $('bt');
+  if (badge && label) {
+    badge.classList.toggle('off', !ok);
+    label.textContent = ok ? 'Katalog aktif' : 'Kaynaklar yanıt vermiyor';
+  }
+  if (streamStatusOk !== ok) logMessage(ok ? 'Katalog kaynakları erişilebilir.' : 'Katalog kaynaklarına erişilemiyor.');
+  streamStatusOk = ok;
+}
+async function refreshCatalogStatus() {
+  try {
+    const response = await fetch('/sources', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    applyCatalogStatus(await response.json());
+  } catch (error) {
+    const label = $('bt');
+    if (label && label.textContent === 'Bağlanıyor…') label.textContent = 'Kaynak durumu kontrol ediliyor';
+  }
+}
 function startStream() {
-  if (typeof EventSource === 'undefined') return;
+  refreshCatalogStatus();
+  if (typeof EventSource === 'undefined') { const label=$('bt'); if(label)label.textContent='Canlı akış desteklenmiyor'; return; }
   clearTimeout(streamTimer); streamTimer = 0;
   if (streamES) { streamES.onerror = null; streamES.close(); streamES = null; }
   const es = streamES = new EventSource('/stream');
   const touch = () => { streamLastEvent = Date.now(); };
   touch();
-  es.onopen = () => { touch(); streamRetry = 0; };
+  es.onopen = () => { touch(); streamRetry = 0; refreshCatalogStatus(); };
   es.addEventListener('hb', touch);
   es.addEventListener('snapshot', e => {
     touch();
@@ -1115,12 +1144,7 @@ function startStream() {
     // Katalog revizyonu yeni deprem değildir; ikinci kez alarm/animasyon oluşturmaz.
   });
   es.addEventListener('status', e => {
-    touch(); const s = JSON.parse(e.data); lastOk = s.lastOk;
-    catalogSourceState = s.sources || {}; renderAfadFeed();
-    $('badge').classList.toggle('off', !s.ok);
-    $('bt').textContent = s.ok ? 'Canlı' : 'Kaynaklar yanıt vermiyor';
-    if (streamStatusOk !== s.ok) logMessage(s.ok ? 'Katalog kaynakları yeniden sağlıklı.' : 'HATA: ' + (s.error || 'AFAD/EMSC yanıt vermiyor'));
-    streamStatusOk = s.ok;
+    touch(); applyCatalogStatus(JSON.parse(e.data));
   });
   // Cihaz/istasyon tetik kümeleri bu sürümde bildirim veya uyarı üretmez.
   es.onerror = () => {
@@ -1136,6 +1160,8 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!streamES || Date.now() - streamLastEvent > 20000)) startStream(); });
 addEventListener('online', () => startStream());
 setInterval(() => { if (lastOk) $('s-age').textContent = Math.round((Date.now() - lastOk) / 1000) + ' sn önce'; }, 1000);
+// SSE olayı gecikse veya mobil ağda kaybolsa bile kaynak rozeti HTTP sorgusuyla güncel kalır.
+setInterval(refreshCatalogStatus, 20000);
 
 
 /* =====================================================================
@@ -3289,7 +3315,12 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TAB
 
 /* ---------- Başlat ---------- */
 function init() {
-  renderAvatar(); initLiveMap(); initSequencePlayer(); loadHist(); startStream(); bindZemin(); loadDraft(); syncInputs();
+  // Katalog akışını önce başlat: harita/animasyon tarafındaki bir hata veri bağlantısını engellemesin.
+  startStream();
+  renderAvatar();
+  try { initLiveMap(); } catch (error) { console.error('[map] başlatılamadı:', error); const host=$('map'); if(host)host.innerHTML='<div class="empty">Harita şu anda yüklenemedi. Deprem kayıtları arka planda güncellenmeye devam eder.</div>'; }
+  try { initSequencePlayer(); } catch (error) { console.error('[sequence] başlatılamadı:', error); }
+  loadHist(); bindZemin(); loadDraft(); syncInputs();
   if (!Z.layers.length) { Z.layers = P[0].l.map(x => x.slice()); }
   if (Z.site) { renderLoc(); }
   renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
