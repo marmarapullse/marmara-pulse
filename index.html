@@ -389,7 +389,7 @@
     <div class="redesign-metrics">
       <div><span>Son 24 saatteki kayıt</span><b id="alertEventCount">—</b></div>
       <div><span>Kontrol edilen katalog</span><b id="alertSourceCount">3</b></div>
-      <div><span>İstasyon tabanlı alarm</span><b>Etkin değil</b></div>
+      <div><span>Otomatik erken uyarı</span><b>Etkin değil</b></div>
     </div>
     <div class="panel redesign-event-panel">
       <div class="ph"><span>Son deprem kayıtları</span><button class="btn ghost" id="alertRefresh" type="button">Yenile</button></div>
@@ -403,7 +403,7 @@
       <div class="sound-pref-row">
         <label class="sound-pref"><input id="mpCatalogSound" type="checkbox"> Katalog olaylarında ses</label>
         <label class="sound-pref"><input id="mpAlertVibration" type="checkbox"> Bildirimde titreşim</label>
-        <label class="sound-pref"><input id="mpVerifiedSiren" type="checkbox" disabled> İstasyon sireni <span class="tiny mut">kullanıma kapalı</span></label>
+        <label class="sound-pref"><input id="mpVerifiedSiren" type="checkbox" disabled> Otomatik siren <span class="tiny mut">kullanıma kapalı</span></label>
       </div>
       <div class="sound-controls">
         <div class="field"><label for="alertTone">Test sesi</label><select id="alertTone"><option value="double">İki çift kısa ton</option><option value="triple">Üç kısa vuruş</option><option value="rising">Yükselen ton</option></select></div>
@@ -3371,7 +3371,7 @@ function updateOpsPanels(){
   }
   if($('commandLed'))$('commandLed').className='command-led '+(catalogOk?'live':'');
   if($('commandStateText'))$('commandStateText').textContent=catalogOk?'Deprem katalogları izleniyor':'Kaynak bağlantısı kontrol ediliyor';
-  if($('commandStateDetail'))$('commandStateDetail').textContent=catalogOk?'AFAD, Kandilli veri aracısı ve EMSC katalog kayıtları kontrol ediliyor. İstasyon dalga akışı kullanılmıyor.':'Katalog kaynaklarından doğrulanabilir güncel kayıt bekleniyor. İstasyon verisi kullanılmıyor.';
+  if($('commandStateDetail'))$('commandStateDetail').textContent=catalogOk?'AFAD, Kandilli veri aracısı ve EMSC katalog kayıtları kontrol ediliyor. Bu sürümde yalnızca deprem katalog kayıtları kullanılır.':'Katalog kaynaklarından doğrulanabilir güncel kayıt bekleniyor. Yalnızca katalog verisi kullanılır.';
   if($('commandCatalogCount'))$('commandCatalogCount').textContent=String(recent.length);
   initAlertSoundDemo();
 }
