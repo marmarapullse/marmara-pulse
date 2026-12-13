@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/interface.css?v=5">
 <link rel="stylesheet" href="/pulse-alert-ux.css?v=3">
 <link rel="stylesheet" href="/pulse-alert-detail.css?v=2">
-<link rel="stylesheet" href="/pulse-redesign.css?v=2">
+<link rel="stylesheet" href="/pulse-redesign.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -57,10 +57,62 @@
     <button data-go="profil">Hesabım</button>
   </nav>
   <div class="grow"></div>
-  <div class="badge off" id="badge"><span class="dot"></span><span id="bt" class="bt-l">Bağlanıyor…</span></div>
+  <div class="badge off" id="badge"><span class="dot"></span><span id="bt" class="bt-l">Kaynaklar kontrol ediliyor</span></div>
   <button class="ibtn avatar" id="avatar" aria-label="Hesap"></button>
   <button class="ibtn" id="menuBtn" aria-label="Menü" aria-haspopup="true"><svg><use href="#i-dots"/></svg></button>
 </div></header>
+
+<script>
+/* Bağımsız katalog bağlantı göstergesi: ana uygulama betiği hata verse bile kaynak durumunu gösterir. */
+(function () {
+  const badge = document.getElementById('badge');
+  const label = document.getElementById('bt');
+  if (!badge || !label) return;
+  let busy = false;
+  async function checkCatalogSources() {
+    if (busy) return;
+    busy = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    try {
+      const response = await fetch('/sources', {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' },
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const payload = await response.json();
+      const sources = payload && payload.sources && typeof payload.sources === 'object'
+        ? Object.values(payload.sources) : [];
+      const active = sources.filter(source => source && source.ok === true);
+      const newest = sources.reduce((value, source) => Math.max(value, Number(source && source.lastOk) || 0), 0);
+      badge.classList.toggle('off', active.length === 0);
+      if (active.length) {
+        label.textContent = 'Katalog aktif · ' + active.length + '/3 kaynak';
+        badge.title = newest ? 'Son başarılı kaynak sorgusu: ' + new Date(newest).toLocaleTimeString('tr-TR') : 'Katalog kaynağı yanıt veriyor';
+      } else {
+        label.textContent = 'Kaynaklar yanıt vermiyor';
+        badge.title = 'Sunucu yanıt verdi ancak henüz başarılı katalog kaynağı yok.';
+      }
+    } catch (error) {
+      badge.classList.add('off');
+      label.textContent = 'Kaynak durumu alınamadı';
+      badge.title = error && error.name === 'AbortError'
+        ? 'Kaynak durumu isteği 7 saniyede yanıt vermedi.'
+        : 'Kaynak durumu isteği başarısız: ' + (error && error.message ? error.message : 'bilinmeyen hata');
+    } finally {
+      clearTimeout(timeout);
+      busy = false;
+    }
+  }
+  checkCatalogSources();
+  setInterval(checkCatalogSources, 12000);
+  window.addEventListener('online', checkCatalogSources);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkCatalogSources();
+  });
+})();
+</script>
 
 <main class="wrap" id="main">
 
