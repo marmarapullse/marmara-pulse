@@ -173,6 +173,7 @@ const broadcast = (type, data) => {
 };
 
 const catalogPrimed = { afad: false, kandilli: false, emsc: false };
+const catalogAlertSent = new Set();
 const emscRealtime = { connected: false, connectedAt: null, lastMessageAt: null, messages: 0, error: null, reconnects: 0 };
 let afadBusy = false, kandilliBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
 function ingest(records, source) {
@@ -180,6 +181,8 @@ function ingest(records, source) {
   const scoped = records.filter(q => isWithinMarmaraNearbyArea(q.lat, q.lon));
   const excluded = records.length - scoped.length;
   const { fresh, updated } = quakeStore.ingest(scoped, now);
+  // Public alerts require independent cross-source corroboration; this is not early warning.
+  for (const q of [...fresh, ...updated]) { const sources=[...new Set(q.sources||[q.source])], ageMs=now-Date.parse(q.time); if(sources.length>=2&&ageMs>=-120000&&ageMs<=600000&&!catalogAlertSent.has(q.id)){catalogAlertSent.add(q.id);if(catalogAlertSent.size>2000)catalogAlertSent.delete(catalogAlertSent.values().next().value);broadcast('verified-quake',{type:'catalog-event',eventId:q.id,time:q.time,lat:q.lat,lon:q.lon,depth:q.depth,mag:q.mag,place:q.place,sources,sourceCount:sources.length,verification:'cross-source-corroborated',isEarlyWarning:false});} }
   for (const q of fresh) {
     q.detectedAt = now;
     if (catalogPrimed[source]) q.latencySec = Math.max(0, Math.round((now - Date.parse(q.time)) / 1000));
