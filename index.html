@@ -2116,7 +2116,7 @@ function initStationModule() {
   };
   $('stMapFit').onclick=fitStationMap;
   $('stMapRetry').onclick=()=>{if(!HAS_L&&window.L){HAS_L=true;}initStationMap(true);setTimeout(()=>{stationMap&&stationMap.invalidateSize({animate:false});paintStationMap();},180);};
-  $('alertRefresh')?.addEventListener('click',()=>{window.__eewAt=0;refreshEarlyWarningPanel();toast('Uyarı durumu yenileniyor');});
+  $('alertRefresh')?.addEventListener('click',()=>{updateOpsPanels();startStream();toast('Deprem katalogları yenileniyor');});
   $('stWsUrl').value=`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/stations`;
   $('stQuorum').onchange=()=>{stationCandidateKey='';stationLog('Çoklu istasyon eşiği: '+$('stQuorum').value);};
   initStationMap();drawStationWave();
