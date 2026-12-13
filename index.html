@@ -67,7 +67,7 @@
 <!-- ===================== CANLI ===================== -->
 <section id="v-canli" class="view">
   <section class="command-hero" aria-label="Marmara Pulse kontrol merkezi">
-    <div><div class="command-kicker">Marmara Pulse · Afet Bilgi ve Bildirim Merkezi</div><h2>Afetleri tek merkezden takip et.</h2><p>Marmara ve çevresindeki deprem kayıtlarını güvenilir katalog kaynaklarından takip et. Olayların kaynağını, zamanını ve konumunu tek ekranda incele.</p><div class="command-mini"><span>ÇOKLU AFET TAKİBİ</span><span>RESMÎ KAYNAK KONTROLÜ</span><span>ANLIK BİLDİRİM</span></div></div>
+    <div><div class="command-kicker">Marmara Pulse · Afet Bilgi ve Bildirim Merkezi</div><h2>Afetleri tek merkezden takip et.</h2><p>Marmara ve çevresindeki deprem kayıtlarını güvenilir katalog kaynaklarından takip et. Olayların kaynağını, zamanını ve konumunu tek ekranda incele.</p><div class="command-actions"><button class="btn pri" data-go="uyari">Olay merkezini aç</button><button class="btn ghost" data-go="zemin">Zemin ve bina analizi</button></div><div class="command-mini"><span>MARMARA ODAKLI</span><span>KAYNAK KONTROLÜ</span><span>ŞEFFAF OLAY BİLGİSİ</span></div></div>
     <div class="command-state"><div class="command-state-line"><i class="command-led" id="commandLed"></i><span id="commandStateText">Sistem bileşenleri kontrol ediliyor</span></div><small id="commandStateDetail">AFAD, Kandilli veri aracısı ve EMSC deprem katalogları izleniyor. İstasyon verisi bu arayüzde kullanılmaz.</small><div class="command-mini"><span>Kaynak doğrulama: <b>Etkin</b></span><span>İstasyon akışı: <b>Kapalı</b></span></div></div>
   </section>
 
@@ -100,7 +100,7 @@
     <p id="regionPulseNote" class="tiny mut" style="margin-top:8px">Bölge eşlemesi deprem konum etiketindeki il adına göre yapılır. Bu gösterge deprem tahmini veya tehlike düzeyi değildir; sunucu yalnızca son 24 saati bellekte tutar ve AFAD güncel servisinin son 1000 kayıt sınırı nedeniyle tüm tarihsel olayları kapsamayabilir.</p>
   </div>
   <div class="panel" id="near">
-    <div class="top"><span>Yakınımdaki deprem uyarısı</span><small id="nstat"></small></div>
+    <div class="top"><span>Yakınımdaki deprem bildirimleri</span><small id="nstat"></small></div>
     <div class="row"><button class="btn" id="b-loc"><svg><use href="#i-target"/></svg>Konumumu kullan</button><button class="btn" id="b-not">Sayfa açıkken bildirimleri aç</button><button class="btn ghost" id="b-test">Sesli kilit ekranı testi</button><button class="btn pri" id="mp-alert-test" type="button">Uyarı ekranı · TEST MODU</button></div>
     <div class="row">
       <label>En az büyüklük<select id="p-mag"><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option></select></label>
@@ -116,7 +116,7 @@
       <div class="mapui br"><button class="mfab" id="mapHome" aria-label="Marmara'ya dön"><svg><use href="#i-target"/></svg></button></div>
     </div>
     <div class="panel">
-      <div class="ph"><span>Canlı akış</span><span class="tabs"><button id="t-mar">Marmara</button><button id="t-all" class="on">Marmara çevresi</button></span></div>
+      <div class="ph"><span>Son deprem kayıtları</span><span class="tabs"><button id="t-mar">Marmara</button><button id="t-all" class="on">Marmara çevresi</button></span></div>
       <div id="list"></div>
     </div>
   </div>
