@@ -153,3 +153,7 @@ input,select,textarea{border-radius:11px;background:#091a2a;border-color:var(--l
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.command-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.command-actions .btn{min-width:148px}
+@media(max-width:720px){.command-actions{display:grid;grid-template-columns:1fr 1fr}.command-actions .btn{min-width:0;padding-inline:9px;font-size:10px}}
