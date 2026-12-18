@@ -1180,7 +1180,26 @@ function startStream() {
     streamPrimed = true;
     logMessage('Deprem veri havuzu yüklendi: ' + quakes.length + ' kayıt');
   });
-  // İstasyon dalga akışı bu sürümde kullanıcı arayüzüne veya uyarı sistemine bağlanmaz.
+  // İstasyon dalga verisi yalnızca istasyon modülü açıkken işlenir. WebSocket asıl taşıyıcıdır;
+  // mobil ağlarda WebSocket 12 sn'den uzun süre dalga paketi taşımadıysa SSE yedeği devreye girer.
+  // Aynı örnek paketi WebSocket/SSE yarışında iki kez işlenmesin diye processStationWaveform
+  // içindeki station state.lastPacketKey denetimi korunur.
+  es.addEventListener('station_waveform', e => {
+    touch();
+    if (Date.now() - stationLastWsWaveAt <= 12000) return;
+    try {
+      const packet = JSON.parse(e.data);
+      if (!packet || packet.type !== 'waveform' || packet.source !== 'seedlink') return;
+      const id = stationId(packet.station || {});
+      if (!id || id === '.') return;
+      const packetKey = id + ':' + String(packet.timestamp) + ':' + String(packet.samples?.length || 0);
+      const state = stationStates.get(id);
+      if (state?.lastPacketKey === packetKey) return;
+      handleStationMessage(packet);
+    } catch (err) {
+      stationLog('SSE istasyon yedeği çözümlenemedi: ' + err.message);
+    }
+  });
   es.addEventListener('verified-quake', e => { touch(); try { const q=JSON.parse(e.data); if(typeof window.MarmaraPulseCatalogAlert==='function')window.MarmaraPulseCatalogAlert(q); } catch(err) { logMessage('Doğrulanmış olay bildirimi işlenemedi: '+err.message); } });
    es.addEventListener('quake', e => {
     touch(); const q = JSON.parse(e.data);
