@@ -158,6 +158,7 @@
       <div class="home-map-card">
         <div class="home-map-top"><span><i></i> OLAY HARİTASI</span><button id="mapHome" class="map-home-btn" type="button">Marmara’ya dön</button></div>
         <div id="map" class="map"></div>
+        <div class="map-radar-overlay" aria-hidden="true"><span class="radar-center"></span></div>
         <div id="mapChips" class="map-chips"></div>
       </div>
       <aside class="home-event-side"><div class="home-event-title"><div><b>Son olaylar</b><small>Haritadaki kayıtlara göre</small></div><div class="quake-scope"><button id="t-mar" class="on" type="button">Marmara</button><button id="t-all" type="button">Tümü</button></div></div><div id="list"><div class="empty small">Deprem kayıtları bekleniyor…</div></div></aside>
@@ -348,8 +349,9 @@
         <div class="field"><label for="alertTone">Test sesi</label><select id="alertTone"><option value="double">İki çift kısa ton</option><option value="triple">Üç kısa vuruş</option><option value="rising">Yükselen ton</option></select></div>
         <div class="field"><label for="alertVolume">Ses seviyesi</label><input id="alertVolume" type="range" min="10" max="70" step="5" value="35"></div>
       </div>
-      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
+      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertSirenTest" type="button">EEW alarm sesi testi</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
       <div id="alertSoundStatus" class="tiny mut" role="status" aria-live="polite" style="margin-top:9px">Test bekliyor.</div>
+      <p class="tiny mut">Bu ses testi yalnızca cihazdaki sesi dener. İstasyon tetik adayları, telefon sensörleri veya simülasyonlar kamuya açık deprem uyarısı değildir; otomatik siren yalnızca tam doğrulanmış uyarı paketiyle ve ayrıca etkinleştirilirse kullanılabilir.</p>
     </div>
   </section>
 
