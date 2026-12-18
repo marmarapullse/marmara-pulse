@@ -56,10 +56,16 @@ test('experimental phone-sensor clusters never trigger the audible/system quake 
   const sensorEnd = html.indexOf("$('b-sim').onclick", sensorStart);
   const sensor = html.slice(sensorStart, sensorEnd);
   assert.ok(sensorStart >= 0 && sensorEnd > sensorStart, 'experimental sensor control must be isolated');
-  assert.match(sensor, /sendTrigger\(\)/);
-  assert.match(sensor, /resmî deprem uyarısı değildir/);
+  assert.match(sensor, /window\.addEventListener\('devicemotion', onMotion\)/);
   assert.doesNotMatch(sensor, /notify\(|handleVerifiedPublicWarning|showNotification|new Notification/,
-    'phone sensor observations may not call any public alert or system notification path');
+    'sensor activation may not call any public alert or system notification path');
+  const motionStart = html.indexOf('function onMotion(e)');
+  const motionEnd = html.indexOf('async function stopSens', motionStart);
+  const motion = html.slice(motionStart, motionEnd);
+  assert.ok(motionStart >= 0 && motionEnd > motionStart, 'sensor sample handler must exist');
+  assert.match(motion, /sendTrigger\(\)/);
+  assert.match(motion, /bu resmî deprem uyarısı değildir/i);
+  assert.doesNotMatch(motion, /notify\(|handleVerifiedPublicWarning|showNotification|new Notification/);
   const notifyStart = html.indexOf('function notify(title, body)');
   const notifyEnd = html.indexOf('\n}', notifyStart);
   const notify = html.slice(notifyStart, notifyEnd);
