@@ -1188,6 +1188,9 @@ function startStream() {
   // içindeki station state.lastPacketKey denetimi korunur.
   es.addEventListener('station_waveform', e => {
     touch();
+    // Station diagnostics are lazy-loaded and are not part of the public catalog screen.
+    // Do not process waveform packets until the station module's actual controls exist.
+    if (!$('stWaveBadge') || !$('stConnect')) return;
     if (Date.now() - stationLastWsWaveAt <= 12000) return;
     try {
       const packet = JSON.parse(e.data);
