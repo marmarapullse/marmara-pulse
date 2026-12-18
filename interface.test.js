@@ -4,12 +4,13 @@ const fs = require('node:fs');
 const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
-test('custom command dashboard and accessible live status are present', () => {
-  for (const id of ['commandLed','commandStateText','commandStateDetail','commandLiveCount','commandTriggerCount']) {
-    assert.match(html, new RegExp(`id="${id}"`));
+test('public home dashboard exposes accessible catalog status and current summary metrics', () => {
+  for (const id of ['commandLed','commandStateText','commandStateDetail','s-count','s-max','s-age']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /Marmara’yı istasyonlardan izle/);
-  assert.match(html, /İZNİK · ÖZEL İZLEME/);
+  assert.match(html, /Yalnızca yayımlanmış katalog olayları gösterilir/);
+  assert.match(html, /Marmara’nın nabzını/);
+  assert.doesNotMatch(html, /İstasyon bağlantısı var.*erken uyarı hazır/i);
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {
@@ -22,9 +23,9 @@ test('sound and vibration are opt-in and have manual test controls', () => {
 });
 
 test('research trigger candidates cannot be represented as a verified public alarm', () => {
-  assert.match(html, /bu doğrulanmış deprem veya uyarı değildir/i);
-  assert.match(html, /P-dalgası seçici henüz devrede değil|P-dalgası doğrulaması/i);
-  assert.match(html, /otomatik erken uyarı, siren veya acil durum bildirimi üretmez/i);
+  assert.match(html, /P-fazı doğrulaması ve erken uyarı değildir/i);
+  assert.match(html, /İstasyon tetik adayları.*kamuya açık deprem uyarısı değildir/i);
+  assert.match(html, /otomatik alarm gönderilmedi/i);
 });
 
 test('delayed SeedLink frames are excluded from live trigger analysis', () => {
@@ -34,7 +35,7 @@ test('delayed SeedLink frames are excluded from live trigger analysis', () => {
 });
 
 test('siren is separate, opt-in, and accepts only a fully verified warning packet', () => {
-  assert.match(html, /id="mpVerifiedSiren" type="checkbox"/);
+  assert.match(html, /id="mpVerifiedSiren" type="checkbox" disabled/);
   assert.match(html, /id="alertSirenTest"/);
   assert.match(html, /verifiedSirenEnabled:false/);
   assert.match(html, /msg\.publicWarningAuthorized===true/);
@@ -83,7 +84,7 @@ test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA
   assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
   assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
   assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
-  assert.match(html, /5 sn ve altı hızlı istasyon/);
+  assert.match(html, /5 sn altı:/);
 });
 
 test('soil workspace presents a clear sequence and site-scale building simulation', () => {
