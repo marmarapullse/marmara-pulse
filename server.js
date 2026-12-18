@@ -32,6 +32,7 @@ try { for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').s
 const PORT = process.env.PORT || 3000;
 const STATION_INGEST_TOKEN = process.env.STATION_INGEST_TOKEN || '';
 const SEEDLINK_URL = process.env.SEEDLINK_URL || 'wss://rtserve.earthscope.org/seedlink';
+const ENABLE_SEEDLINK = process.env.ENABLE_SEEDLINK === '1';
 // Flush complete MiniSEED records promptly; configurable for constrained hosts.
 const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(25, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 50));
 const STATION_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -783,7 +784,6 @@ const server = http.createServer((req, res) => {
     return json(res, 200, { ok: true, ...readiness });
   }
   if (req.method === 'GET' && req.url === '/station-health') {
-    return json(res, 200, { ok: true, mode: 'disabled-by-product-decision', liveStream: false, dataIngestion: false, message: 'İstasyon dalga verisi ve otomatik istasyon alımı durduruldu. İstasyon bölümü yalnızca bilgilendirme amaçlıdır.' });
     const now = Date.now();
     const feeds = [...kandilliPolls.values()];
     const recent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt >= 0 && now - x.lastDataAt < 10000);
@@ -943,8 +943,9 @@ let seedLinkReconnectTimer = null;
 let seedLinkReconnectDelay = 5000;
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname === '/ws/stations' || url.pathname === '/ws/kandilli-live') { socket.write('HTTP/1.1 410 Gone\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
-  socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy(); return;
+  if (url.pathname !== '/ws/stations' && url.pathname !== '/ws/kandilli-live') {
+    socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); socket.destroy(); return;
+  }
   const origin = String(req.headers.origin || '');
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
@@ -1480,7 +1481,12 @@ try { getStatic('index.html'); getStatic('sw.js'); } catch (error) { console.war
 if (process.env.MARMARA_TEST_MODE !== '1') {
   pollAFAD(); pollKandilli(); pollEMSC();
   startEmscRealtime();
-  // Station waveform ingestion intentionally paused by product decision.
+  if (ENABLE_SEEDLINK) {
+    console.info('[SeedLink] Arka plan istasyon köprüsü etkinleştirildi; yalnızca gerçek, kalibre edilmiş örnekler ölçüme alınır.');
+    startSeedLinkBackground();
+  } else {
+    console.warn('[SeedLink] ENABLE_SEEDLINK=1 olmadığı için canlı istasyon köprüsü kapalı; katalog akışı bundan bağımsız çalışır.');
+  }
   setInterval(pollAFAD, AFAD_POLL_MS);
   setInterval(pollKandilli, KANDILLI_POLL_MS);
   setInterval(pollEMSC, EMSC_POLL_MS);

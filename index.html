@@ -158,6 +158,7 @@
       <div class="home-map-card">
         <div class="home-map-top"><span><i></i> OLAY HARİTASI</span><button id="mapHome" class="map-home-btn" type="button">Marmara’ya dön</button></div>
         <div id="map" class="map"></div>
+        <div class="map-radar-overlay" aria-hidden="true"><span class="radar-center"></span></div>
         <div id="mapChips" class="map-chips"></div>
       </div>
       <aside class="home-event-side"><div class="home-event-title"><div><b>Son olaylar</b><small>Haritadaki kayıtlara göre</small></div><div class="quake-scope"><button id="t-mar" class="on" type="button">Marmara</button><button id="t-all" type="button">Tümü</button></div></div><div id="list"><div class="empty small">Deprem kayıtları bekleniyor…</div></div></aside>
@@ -348,10 +349,107 @@
         <div class="field"><label for="alertTone">Test sesi</label><select id="alertTone"><option value="double">İki çift kısa ton</option><option value="triple">Üç kısa vuruş</option><option value="rising">Yükselen ton</option></select></div>
         <div class="field"><label for="alertVolume">Ses seviyesi</label><input id="alertVolume" type="range" min="10" max="70" step="5" value="35"></div>
       </div>
-      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
+      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertSirenTest" type="button">EEW alarm sesi testi</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
       <div id="alertSoundStatus" class="tiny mut" role="status" aria-live="polite" style="margin-top:9px">Test bekliyor.</div>
+      <p class="tiny mut">Bu ses testi yalnızca cihazdaki sesi dener. İstasyon tetik adayları, telefon sensörleri veya simülasyonlar kamuya açık deprem uyarısı değildir; otomatik siren yalnızca tam doğrulanmış uyarı paketiyle ve ayrıca etkinleştirilirse kullanılabilir.</p>
     </div>
   </section>
+
+<!-- ===================== İSTASYON MERKEZİ ===================== -->
+<section id="v-istasyon" class="view" hidden>
+  <div class="redesign-page-head">
+    <div class="eyebrow">MARMARA PULSE / MÜHENDİSLİK GÖRÜNÜMÜ</div>
+    <h2>Canlı istasyon ağı</h2>
+    <p>Yalnızca gerçek, kalibre edilmiş ve zaman damgası doğrulanmış dalga örnekleri kabul edilir. Bağlantı kurulması tek başına canlı veri sayılmaz.</p>
+  </div>
+  <div class="card station-panel">
+    <div class="row" style="align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><b>İstasyon köprüsü</b><div id="stConnState" class="st-status" role="status" aria-live="polite">Köprü bağlantısı henüz başlatılmadı.</div></div>
+      <div class="station-map-tools">
+        <button class="btn pri" id="stConnect" type="button">Bağlan</button>
+        <button class="btn" id="stDisconnect" type="button" disabled>Bağlantıyı kes</button>
+        <button class="btn" id="stReload" type="button">Metaveriyi yenile</button>
+      </div>
+    </div>
+    <div class="field" style="margin-top:10px"><label for="stWsUrl">WebSocket adresi</label><input id="stWsUrl" type="url" autocomplete="off"></div>
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <label class="tiny mut" for="stQuorum">Araştırma tetik eşiği</label>
+      <select id="stQuorum"><option value="3">3 istasyon</option><option value="4" selected>4 istasyon</option><option value="5">5 istasyon</option></select>
+      <button class="btn" id="stDemo" type="button">Yerel dalga simülasyonu</button>
+      <button class="btn" id="stClear" type="button">Görünümü temizle</button>
+      <button class="btn" id="stExport" type="button">Kabul edilenleri CSV indir</button>
+    </div>
+    <p class="tiny mut" style="margin-top:9px">Simülasyon gerçek istasyon verisi değildir; P-dalgası doğrulaması veya kamu uyarısı üretmez. STA/LTA adayları da doğrulanmış deprem ya da erken uyarı değildir.</p>
+  </div>
+
+  <div class="home-stat-grid" style="margin-top:12px">
+    <article class="home-stat"><span>KABUL EDİLEN</span><b id="stMetaCount">0</b><small>Gerçek canlı istasyon</small></article>
+    <article class="home-stat"><span>5 SN ALTI</span><b id="stLiveCount">0</b><small>Hızlı veri</small></article>
+    <article class="home-stat"><span>SON DALGA</span><b id="stLastAge">—</b><small>Veri yaşı</small></article>
+  </div>
+  <div class="station-layout" style="margin-top:12px">
+    <section class="card station-panel">
+      <div class="row" style="justify-content:space-between;align-items:center"><b>Marmara istasyon haritası</b><div class="station-map-tools"><button class="btn" id="stMapFit" type="button">İstasyonlara odaklan</button><button class="btn" id="stMapRetry" type="button">Haritayı yenile</button></div></div>
+      <div class="station-map-wrap" style="margin-top:10px">
+        <div id="stationMap" class="station-map" role="img" aria-label="Kabul edilen canlı istasyonların haritası"></div>
+        <div id="stationMapState" class="station-map-state" role="status">Canlı istasyon verisi bekleniyor.</div>
+      </div>
+      <div class="station-map-legend"><span>● Hızlı veri ≤5 sn</span><span>● İkincil veri 5–10 sn</span><span>Simülasyonlar haritada kabul edilmez</span></div>
+    </section>
+    <section class="card station-panel">
+      <div class="row" style="justify-content:space-between;align-items:center"><b>İstasyon listesi</b><span id="stMetaState" class="tiny mut">Metaveri bekleniyor</span></div>
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+        <input id="stationSearch" type="search" placeholder="İstasyon ara" aria-label="İstasyon ara">
+        <select id="stationNetwork" aria-label="Ağ filtresi"><option value="">Tüm ağlar</option></select>
+        <select id="stationStatusFilter" aria-label="Veri durumu filtresi"><option value="">Tüm durumlar</option><option value="live">5 sn altı hızlı</option><option value="secondary">5–10 sn ikincil</option><option value="candidate">Tetik adayı</option></select>
+      </div>
+      <p id="stationSummary" class="tiny mut" role="status" aria-live="polite">Henüz kabul koşullarını karşılayan gerçek istasyon verisi yok.</p>
+      <div id="stationList" class="station-list"><div class="empty small">Gerçek dalga verisi bekleniyor.</div></div>
+    </section>
+  </div>
+
+  <section class="card station-panel" style="margin-top:12px">
+    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
+      <b>Gerçek dalga biçimi ve doğrulama</b>
+      <span id="stWaveBadge" class="badge">VERİ BEKLENİYOR</span>
+    </div>
+    <canvas id="stationWave" width="1000" height="220" style="display:block;width:100%;height:220px;margin-top:10px" aria-label="Son kabul edilen istasyon dalga biçimi"></canvas>
+    <p id="stWaveCaption" class="tiny mut">Henüz doğrulanmış dalga paketi yok.</p>
+    <div class="home-stat-grid">
+      <article class="home-stat"><span>PGA</span><b id="stPga">—</b><small>İvme</small></article>
+      <article class="home-stat"><span>METAVERİ</span><b id="stMetaUpdated">—</b><small>Son güncelleme</small></article>
+      <article class="home-stat"><span>AKTİF DALGA</span><b>Dalga ayrıntısı aşağıda</b><small>Son örnek durumu</small></article>
+    </div>
+    <div class="st-stages" style="margin-top:12px">
+      <div id="stStageA" class="st-stage"><b>1 · Veri</b><small>Gerçek örnek paketi bekleniyor</small></div>
+      <div id="stStageB" class="st-stage"><b>2 · Kalibrasyon</b><small>Alet yanıtı ve fiziksel birim doğrulaması</small></div>
+      <div id="stStageC" class="st-stage"><b>3 · Çoklu istasyon</b><small>STA/LTA tetik adayı; P-fazı doğrulaması değildir</small></div>
+    </div>
+    <div id="stDecision" class="st-status" role="status" aria-live="polite" style="margin-top:10px">Kamu uyarısı kilitli. P-dalgası seçimi ve olay konumu doğrulaması tamamlanmadı.</div>
+  </section>
+
+  <details class="adv" style="margin-top:12px">
+    <summary>İleri düzey · KOERI/EIDA arşiv sorgusu ve mühendislik günlüğü</summary>
+    <div class="card station-panel">
+      <div class="f2">
+        <div class="field"><label for="koeriStation">İstasyon</label><select id="koeriStation"><option value="">Kabul edilmiş canlı istasyon yok</option></select></div>
+        <div class="field"><label for="koeriChannel">Kanal</label><select id="koeriChannel"><option value="">Kanal seç</option></select></div>
+        <div class="field"><label for="koeriStart">Başlangıç</label><input id="koeriStart" type="datetime-local"></div>
+        <div class="field"><label for="koeriEnd">Bitiş</label><input id="koeriEnd" type="datetime-local"></div>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" id="koeriCheck" type="button">Arşiv erişimini kontrol et</button>
+        <button class="btn" id="koeriDownload" type="button">Dalga verisini indir</button>
+        <button class="btn" id="koeriHealth" type="button">Sağlık kontrolü</button>
+      </div>
+      <div id="koeriHealthBadge" class="tiny mut" role="status">Arşiv sorgusu henüz yapılmadı.</div>
+      <div id="koeriAvailability" class="tiny mut"></div>
+      <div id="koeriResult" class="tiny mut"></div>
+      <div id="koeriTracePanel" hidden><canvas id="koeriTraceCanvas" width="900" height="180"></canvas><p id="koeriTraceMeta" class="tiny mut"></p></div>
+      <pre id="stLog" class="st-log" aria-live="polite">İstasyon tanılama günlüğü hazır.</pre>
+    </div>
+  </details>
+</section>
 
 <!-- ===================== HESAP ===================== -->
 <section id="v-profil" class="view" hidden><div id="profBox" style="margin-top:12px;max-width:640px;margin-left:auto;margin-right:auto"></div></section>
@@ -360,6 +458,7 @@
 <nav id="tabbar" aria-label="Ana menü">
   <button data-go="canli" class="on"><svg><use href="#i-pulse"/></svg><span>Genel</span></button>
   <button data-go="uyari"><svg><use href="#i-shield"/></svg><span>Olaylar</span></button>
+  <button data-go="istasyon"><svg><use href="#i-pulse"/></svg><span>İstasyon</span></button>
   <button data-go="zemin"><svg><use href="#i-build"/></svg><span>Zemin & Bina</span></button>
   <button data-go="profil"><svg><use href="#i-user"/></svg><span>Hesabım</span></button>
 </nav>
@@ -716,7 +815,7 @@ function segLen(sg) { let s = 0; for (let i = 1; i < sg.ll.length; i++) s += kmD
    ===================================================================== */
 const MARMARA = { s: 39.9, n: 41.6, w: 26.0, e: 30.7 };
 const MARMARA_AREA = { s: 39.0, n: 42.2, w: 25.5, e: 32.5 };
-let quakes = [], scope = 'all', lastOk = null, audioCtx = null;
+let quakes = [], scope = 'mar', lastOk = null, audioCtx = null;
 const inMar = q => q.lat >= MARMARA.s && q.lat <= MARMARA.n && q.lon >= MARMARA.w && q.lon <= MARMARA.e;
 const color = m => m >= 5 ? '#ef4444' : m >= 4 ? '#f59e0b' : m >= 3 ? '#fde047' : '#10b981';
 
@@ -1180,7 +1279,29 @@ function startStream() {
     streamPrimed = true;
     logMessage('Deprem veri havuzu yüklendi: ' + quakes.length + ' kayıt');
   });
-  // İstasyon dalga akışı bu sürümde kullanıcı arayüzüne veya uyarı sistemine bağlanmaz.
+  // İstasyon dalga verisi yalnızca istasyon modülü açıkken işlenir. WebSocket asıl taşıyıcıdır;
+  // mobil ağlarda WebSocket 12 sn'den uzun süre dalga paketi taşımadıysa SSE yedeği devreye girer.
+  // Aynı örnek paketi WebSocket/SSE yarışında iki kez işlenmesin diye processStationWaveform
+  // içindeki station state.lastPacketKey denetimi korunur.
+  es.addEventListener('station_waveform', e => {
+    touch();
+    // Station diagnostics are lazy-loaded and are not part of the public catalog screen.
+    // Do not process waveform packets until the station module's actual controls exist.
+    if (!$('stWaveBadge') || !$('stConnect')) return;
+    if (Date.now() - stationLastWsWaveAt <= 12000) return;
+    try {
+      const packet = JSON.parse(e.data);
+      if (!packet || packet.type !== 'waveform' || packet.source !== 'seedlink') return;
+      const id = stationId(packet.station || {});
+      if (!id || id === '.') return;
+      const packetKey = id + ':' + String(packet.timestamp) + ':' + String(packet.samples?.length || 0);
+      const state = stationStates.get(id);
+      if (state?.lastPacketKey === packetKey) return;
+      handleStationMessage(packet);
+    } catch (err) {
+      stationLog('SSE istasyon yedeği çözümlenemedi: ' + err.message);
+    }
+  });
   es.addEventListener('verified-quake', e => { touch(); try { const q=JSON.parse(e.data); if(typeof window.MarmaraPulseCatalogAlert==='function')window.MarmaraPulseCatalogAlert(q); } catch(err) { logMessage('Doğrulanmış olay bildirimi işlenemedi: '+err.message); } });
    es.addEventListener('quake', e => {
     touch(); const q = JSON.parse(e.data);
@@ -3349,7 +3470,7 @@ $('featureShareX')?.addEventListener('click',()=>window.open('https://twitter.co
 
 /* ---------- Yönlendirme ---------- */
 let curTab = 'canli';
-const TABS = ['canli', 'uyari', 'zemin', 'profil'];
+const TABS = ['canli', 'uyari', 'istasyon', 'zemin', 'profil'];
 function go(tab, nohash) {
   if (!TABS.includes(tab)) tab = 'canli';
   curTab = tab;
@@ -3362,6 +3483,7 @@ function go(tab, nohash) {
   try {
     if (tab === 'zemin') { initZMap(); setTimeout(() => { if (zmap) zmap.invalidateSize(); drawSim(simP); }, 100); }
     if (tab === 'canli') setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+    if (tab === 'istasyon') { initStationModule(); setTimeout(() => { if (stationMap) stationMap.invalidateSize({animate:false}); }, 120); }
     if (tab === 'profil') renderProfile();
     if (tab === 'uyari' || tab === 'canli') updateOpsPanels();
   } catch (e) { console.error('[nav] bölüm hazırlanamadı:', tab, e); }
