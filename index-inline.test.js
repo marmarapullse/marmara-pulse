@@ -53,7 +53,7 @@ test('service worker cache key is versioned and CSS query strings share an offli
 test('experimental phone-sensor clusters never trigger the audible/system quake notification path', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const sensorStart = html.indexOf("$('b-sens').onclick = async () =>");
-  const sensorEnd = html.indexOf('async function stopSens', sensorStart);
+  const sensorEnd = html.indexOf("$('b-sim').onclick", sensorStart);
   const sensor = html.slice(sensorStart, sensorEnd);
   assert.ok(sensorStart >= 0 && sensorEnd > sensorStart, 'experimental sensor control must be isolated');
   assert.match(sensor, /sendTrigger\(\)/);
