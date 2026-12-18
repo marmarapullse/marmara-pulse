@@ -718,7 +718,7 @@ function segLen(sg) { let s = 0; for (let i = 1; i < sg.ll.length; i++) s += kmD
    ===================================================================== */
 const MARMARA = { s: 39.9, n: 41.6, w: 26.0, e: 30.7 };
 const MARMARA_AREA = { s: 39.0, n: 42.2, w: 25.5, e: 32.5 };
-let quakes = [], scope = 'all', lastOk = null, audioCtx = null;
+let quakes = [], scope = 'mar', lastOk = null, audioCtx = null;
 const inMar = q => q.lat >= MARMARA.s && q.lat <= MARMARA.n && q.lon >= MARMARA.w && q.lon <= MARMARA.e;
 const color = m => m >= 5 ? '#ef4444' : m >= 4 ? '#f59e0b' : m >= 3 ? '#fde047' : '#10b981';
 
