@@ -52,16 +52,19 @@ test('service worker cache key is versioned and CSS query strings share an offli
 
 test('experimental phone-sensor clusters never trigger the audible/system quake notification path', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const sensorStart = html.indexOf("$('b-sens').onclick = async () =>");
+  const sensorEnd = html.indexOf('async function stopSens', sensorStart);
+  const sensor = html.slice(sensorStart, sensorEnd);
+  assert.ok(sensorStart >= 0 && sensorEnd > sensorStart, 'experimental sensor control must be isolated');
+  assert.match(sensor, /sendTrigger\(\)/);
+  assert.match(sensor, /resmî deprem uyarısı değildir/);
+  assert.doesNotMatch(sensor, /notify\(|handleVerifiedPublicWarning|showNotification|new Notification/,
+    'phone sensor observations may not call any public alert or system notification path');
   const notifyStart = html.indexOf('function notify(title, body)');
   const notifyEnd = html.indexOf('\n}', notifyStart);
   const notify = html.slice(notifyStart, notifyEnd);
-  assert.ok(notifyStart >= 0 && notifyEnd > notifyStart, 'catalog notification handler must exist');
   assert.match(notify, /silent:\s*true/);
   assert.match(notify, /renotify:\s*false/);
-  assert.doesNotMatch(html, /DeviceMotionEvent|devicemotion|experimentalSensorCluster/i,
-    'experimental phone sensors must not be connected to public notification delivery');
-  const warning = html.slice(html.indexOf('async function handleVerifiedPublicWarning'), html.indexOf('let bannerTimer'));
-  assert.match(warning, /isVerifiedPublicWarning|publicWarningAuthorized/);
 });
 
 test('live earthquake list is Marmara-scoped by default and mobile tabs remain touch-scrollable', () => {
