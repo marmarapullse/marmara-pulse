@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix-soil-building-station-map-dec-2026]
+    branches: [main, fix-soil-building-station-map-dec-2026, repair-seedlink-bridge-dec-2026]
 permissions:
   contents: read
 jobs:
