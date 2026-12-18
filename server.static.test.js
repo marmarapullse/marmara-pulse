@@ -98,6 +98,7 @@ test('station waveform SSE fallback is emitted and consumed only when WebSocket 
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(server, /broadcast\('station_waveform', packet\)/);
   assert.match(html, /addEventListener\('station_waveform'/);
-  assert.match(html, /stationLastWsWaveAt>12000/);
-  assert.match(html, /lastPacketKey/);
+  assert.match(html, /Date\.now\(\)\s*-\s*stationLastWsWaveAt\s*<=\s*12000/);
+  assert.match(html, /state\?\.lastPacketKey|state\.lastPacketKey/);
+  assert.match(html, /handleStationMessage\(packet\)/);
 });
