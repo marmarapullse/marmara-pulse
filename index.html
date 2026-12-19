@@ -530,7 +530,7 @@
   </div>
 </div>
 
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="(function(){function load(src,next){var s=document.createElement('script');s.src=src;s.onload=function(){if(typeof HAS_L!=='undefined')HAS_L=!!(window.L&&L.map);if(typeof initStationMap==='function')initStationMap(true);if(typeof initLiveMap==='function'&&!window.map)try{initLiveMap()}catch(e){}};s.onerror=next||function(){var h=document.getElementById('stationMapState');if(h)h.textContent='Harita kütüphanesi yüklenemedi. Ağ bağlantınızı kontrol edip yeniden deneyin.';};document.head.appendChild(s)}load('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',function(){load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js')})})()"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onload="window.MarmaraPulseLeafletLoaded&&window.MarmaraPulseLeafletLoaded()" onerror="(function(){function load(src,next){var s=document.createElement('script');s.src=src;s.onload=function(){if(typeof HAS_L!=='undefined')HAS_L=!!(window.L&&L.map);if(typeof initStationMap==='function')initStationMap(true);if(typeof initLiveMap==='function'&&!window.map)try{initLiveMap()}catch(e){}};s.onerror=next||function(){var h=document.getElementById('stationMapState');if(h)h.textContent='Harita kütüphanesi yüklenemedi. Ağ bağlantınızı kontrol edip yeniden deneyin.';};document.head.appendChild(s)}load('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',function(){load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js')})})()"></script>
 <script>
 const SEGMENTS = [
   {id:'ganos', n:'Ganos (Saros–Gaziköy)', rate:20, last:1912, lastEq:'9 Ağustos 1912 Mürefte–Şarköy (Mw 7.3)', ll:[[40.55,26.40],[40.62,26.80],[40.72,27.10],[40.80,27.40]]},
@@ -3641,7 +3641,6 @@ function init() {
   run('soil-layer-default', () => { if (!Z.layers.length) Z.layers = P[0].l.map(x => x.slice()); });
   const hs = location.hash.slice(1);
   run('navigation', () => go(TABS.includes(hs) ? hs : 'canli', true));
-  appBooting = false;
   const warmTasks = [
     ['live-map', () => ensureLiveMap()],
     ['station-workspace', () => initStationModule()],
