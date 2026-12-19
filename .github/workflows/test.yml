@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix-soil-building-station-map-dec-2026]
+    branches: [main, fix-soil-building-station-map-dec-2026, rebuild/2026-12-19-foundation]
 permissions:
   contents: read
 jobs:

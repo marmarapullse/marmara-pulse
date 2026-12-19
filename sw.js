@@ -1,60 +1,9 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v21';
-const SHELL=['/','/interface.css','/pulse-redesign.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js','/assets/marmara-pulse-alarm.mp3'];
-self.addEventListener('install',event=>{
-  event.waitUntil((async()=>{
-    const cache=await caches.open(CACHE);
-    await Promise.allSettled(SHELL.map(url=>cache.add(new Request(url,{cache:'reload'}))));
-    await self.skipWaiting();
-  })());
-});
-self.addEventListener('activate',event=>{
-  event.waitUntil((async()=>{
-    const keys=await caches.keys();
-    await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-self.addEventListener('fetch',event=>{
-  const request=event.request;
-  if(request.method!=='GET')return;
-  const url=new URL(request.url);
-  if(url.origin!==self.location.origin)return;
-  // Never cache live catalogs, station metadata, waveforms, health or SSE/API responses.
-  if(url.pathname.startsWith('/kandilli/')||url.pathname==='/stream'||url.pathname==='/health'||
-     url.pathname==='/station-health'||url.pathname==='/early-warning-health'||
-     url.pathname==='/sources'||url.pathname==='/history'||url.pathname==='/config')return;
-  if(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/interface.css'||url.pathname==='/pulse-redesign.css'){
-    event.respondWith((async()=>{
-      const cache=await caches.open(CACHE);
-      const cacheKey=(url.pathname==='/interface.css'||url.pathname==='/pulse-redesign.css')?new Request(url.pathname):request;
-      try{
-        const response=await fetch(request);
-        if(response.ok)cache.put(cacheKey,response.clone());
-        return response;
-      }catch(error){
-        const cached=await cache.match(cacheKey);
-        if(cached)return cached;
-        throw error;
-      }
-    })());
-  }
-});
-
-
-// Open Marmara Pulse when the user taps a system notification.
-self.addEventListener('notificationclick',event=>{
-  event.notification.close();
-  const target = event.notification.data && event.notification.data.url || '/';
-  event.waitUntil((async()=>{
-    const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    for (const client of windows) {
-      if ('focus' in client) {
-        await client.focus();
-        if ('navigate' in client) await client.navigate(target);
-        return;
-      }
-    }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
-  })());
-});
+const CACHE='marmara-pulse-shell-v23';
+const SHELL=['/','/app.css','/app.js','/assets/marmara-pulse-alarm.mp3'];
+self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.allSettled(SHELL.map(u=>c.add(new Request(u,{cache:'reload'}))));await self.skipWaiting();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
+self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==self.location.origin)return;
+if(['/stream','/health','/sources','/history','/station-health','/early-warning-health','/config'].includes(u.pathname)||u.pathname.startsWith('/kandilli/'))return;
+if(['/','/index.html','/app.js','/app.css'].includes(u.pathname)){event.respondWith((async()=>{const c=await caches.open(CACHE);const key=u.pathname==='/index.html'?new Request('/'):new Request(u.pathname);try{const res=await fetch(r);if(res.ok)c.put(key,res.clone());return res;}catch(e){const old=await c.match(key);if(old)return old;throw e;}})());}});
+self.addEventListener('notificationclick',event=>{event.notification.close();const target=event.notification.data&&event.notification.data.url||'/';event.waitUntil((async()=>{const wins=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of wins){if('focus'in c){await c.focus();if('navigate'in c)await c.navigate(target);return;}}if(self.clients.openWindow)await self.clients.openWindow(target);})());});
