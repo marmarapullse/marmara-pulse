@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/pulse-alert-ux.css?v=3">
 <link rel="stylesheet" href="/pulse-alert-detail.css?v=2">
 <link rel="stylesheet" href="/pulse-redesign.css?v=3">
-<link rel="stylesheet" href="/ui-performance.css?v=1">
+<link rel="stylesheet" href="/ui-performance.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -480,6 +480,38 @@
   <button data-go="zemin"><svg><use href="#i-build"/></svg><span>Zemin & Bina</span></button>
   <button data-go="profil"><svg><use href="#i-user"/></svg><span>Hesabım</span></button>
 </nav>
+
+<script>
+/* Fast navigation bootstrap: the tab bars remain usable even if a later feature module fails. */
+(function () {
+  const tabs = ['canli', 'istasyon', 'uyari', 'zemin', 'profil'];
+  function fallbackNavigate(tab) {
+    if (!tabs.includes(tab)) return;
+    tabs.forEach(name => {
+      const view = document.getElementById('v-' + name);
+      if (view) view.hidden = name !== tab;
+    });
+    document.querySelectorAll('[data-go]').forEach(button => {
+      button.classList.toggle('on', button.dataset.go === tab);
+      button.setAttribute('aria-current', button.dataset.go === tab ? 'page' : 'false');
+    });
+    if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+  }
+  ['tabbar', 'deskNav'].forEach(id => {
+    const nav = document.getElementById(id);
+    if (!nav) return;
+    nav.addEventListener('click', event => {
+      const button = event.target instanceof Element ? event.target.closest('button[data-go]') : null;
+      if (!button || !nav.contains(button)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const navigate = window.MarmaraPulseNavigate;
+      if (typeof navigate === 'function') navigate(button.dataset.go);
+      else fallbackNavigate(button.dataset.go);
+    }, false);
+  });
+})();
+</script>
 
 <div id="scrim"></div>
 <div id="menu" role="menu"></div>
@@ -3513,7 +3545,44 @@ $('featureShareX')?.addEventListener('click',()=>window.open('https://twitter.co
 
 /* ---------- Yönlendirme ---------- */
 let curTab = 'canli';
+let appBooting = true;
+let liveMapStarted = false, historyStarted = false, sequenceStarted = false, zeminStarted = false;
 const TABS = ['canli', 'istasyon', 'uyari', 'zemin', 'profil'];
+function ensureLiveMap() {
+  if (liveMapStarted) return;
+  liveMapStarted = true;
+  const el = $('map');
+  if (!el) return;
+  initLiveMap();
+  if (!map && HAS_L) el.innerHTML = '<div class="empty">Harita başlatılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
+  if (map) requestAnimationFrame(() => map.invalidateSize({ animate: false }));
+}
+function ensureHistory() {
+  if (historyStarted) return;
+  historyStarted = true;
+  loadHist();
+}
+function ensureSequence() {
+  if (sequenceStarted) return;
+  sequenceStarted = true;
+  initSequencePlayer();
+}
+function ensureZemin() {
+  if (!zeminStarted) {
+    bindZemin();
+    if (!Z.layers.length) Z.layers = P[0].l.map(x => x.slice());
+    if (Z.site) renderLoc();
+    renderLayers();
+    renderEq();
+    renderSoil();
+    recompute(true);
+    renderReg();
+    zeminStarted = true;
+  }
+  initZMap();
+  drawSim(simP);
+  if (zmap) requestAnimationFrame(() => zmap.invalidateSize({ animate: false }));
+}
 function go(tab, nohash) {
   if (!TABS.includes(tab)) tab = 'canli';
   curTab = tab;
@@ -3524,41 +3593,50 @@ function go(tab, nohash) {
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
   if (!nohash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   try {
-    if (tab === 'istasyon') { initStationModule(); setTimeout(() => { if (stationMap) stationMap.invalidateSize({animate:false}); }, 120); }
-    if (tab === 'zemin') { initZMap(); setTimeout(() => { if (zmap) zmap.invalidateSize(); drawSim(simP); }, 100); }
-    if (tab === 'canli') setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+    if (tab === 'istasyon') {
+      initStationModule();
+      setTimeout(() => { if (stationMap) stationMap.invalidateSize({ animate: false }); }, 120);
+    }
+    if (tab === 'zemin') ensureZemin();
+    if (tab === 'canli') {
+      if (!appBooting) { ensureLiveMap(); ensureHistory(); ensureSequence(); }
+      setTimeout(() => { if (map) map.invalidateSize({ animate: false }); }, 100);
+    }
     if (tab === 'profil') renderProfile();
     if (tab === 'uyari' || tab === 'canli') updateOpsPanels();
   } catch (e) { console.error('[nav] bölüm hazırlanamadı:', tab, e); }
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
 }
 window.MarmaraPulseNavigate = go;
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+document.addEventListener('click', e => {
+  if (e.target instanceof Element) {
+    const b = e.target.closest('[data-go]');
+    if (b) go(b.dataset.go);
+  }
+});
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h) && h !== curTab) go(h, true); });
 
 /* ---------- Başlat ---------- */
 function init() {
-  // Her modül bağımsız başlatılır; bir modüldeki hata tüm arayüzü kilitlemez.
+  // Keep the first screen responsive; expensive panels are created only when needed.
   const run = (name, fn) => { try { fn(); } catch (error) { console.error('[init:' + name + ']', error); } };
   run('stream', startStream);
   run('station-relay', initStationRelayBackground);
   run('avatar', renderAvatar);
-  run('map', () => {
-    initLiveMap();
-    if (!map && $('map') && HAS_L) $('map').innerHTML = '<div class="empty">Harita başlatılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
-  });
-  run('sequence', initSequencePlayer);
-  run('history', loadHist);
-  run('soil-bindings', bindZemin);
   run('draft', loadDraft);
   run('inputs', syncInputs);
-  run('soil-layers-default', () => { if (!Z.layers.length) Z.layers = P[0].l.map(x => x.slice()); });
-  run('soil-render', () => {
-    if (Z.site) renderLoc();
-    renderLayers(); renderEq(); renderSoil(); recompute(true); renderReg();
-  });
+  run('soil-layer-default', () => { if (!Z.layers.length) Z.layers = P[0].l.map(x => x.slice()); });
   const hs = location.hash.slice(1);
   run('navigation', () => go(TABS.includes(hs) ? hs : 'canli', true));
+  appBooting = false;
+  const idle = () => {
+    if (document.hidden || curTab !== 'canli') return;
+    run('idle-live-map', ensureLiveMap);
+    run('idle-sequence', ensureSequence);
+    run('idle-history', ensureHistory);
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(idle, { timeout: 2200 });
+  else setTimeout(idle, 1000);
   run('motion-preference', () => matchMedia('(prefers-reduced-motion:reduce)'));
 }
 try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div class="callout bad" style="margin:16px">Başlatma hatası: ' + esc(e.message) + '</div>'); }

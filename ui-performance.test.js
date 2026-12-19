@@ -9,7 +9,7 @@ const css = fs.readFileSync(path.join(__dirname, 'ui-performance.css'), 'utf8');
 test('loads one Leaflet stylesheet and the performance layer', () => {
   const leafletCss = [...html.matchAll(/href="https:\/\/[^"]*leaflet[^"]*\.css"/g)];
   assert.equal(leafletCss.length, 1, 'duplicate Leaflet CSS downloads waste bandwidth');
-  assert.match(html, /ui-performance\.css\?v=1/);
+  assert.match(html, /ui-performance\.css\?v=2/);
 });
 
 test('dashboard panels avoid repeated list reconstruction and high-frequency polling', () => {
