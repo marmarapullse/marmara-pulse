@@ -152,7 +152,7 @@ body{background:radial-gradient(900px 560px at 85% -15%,rgba(53,194,163,.13),tra
 #v-zemin .zsteps{border-color:var(--line)}
 #v-zemin .mapbox{overflow:hidden;border:1px solid var(--line);border-radius:17px}
 #v-profil{max-width:850px;margin-inline:auto}
-#tabbar{position:fixed;z-index:950;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100% - 28px));height:66px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;border:1px solid rgba(166,201,218,.2);border-radius:19px;background:rgba(6,19,30,.94);box-shadow:0 14px 44px rgba(0,0,0,.38);backdrop-filter:blur(20px)}
+#tabbar{position:fixed;z-index:950;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100% - 28px));height:66px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border:1px solid rgba(166,201,218,.2);border-radius:19px;background:rgba(6,19,30,.94);box-shadow:0 14px 44px rgba(0,0,0,.38);backdrop-filter:blur(20px)}
 #tabbar button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:13px;background:transparent;color:#9eb4c1;font-size:9px;font-weight:700}
 #tabbar button svg{width:18px;height:18px;opacity:.85}
 #tabbar button.on{background:rgba(102,227,197,.13);color:var(--mint)}
