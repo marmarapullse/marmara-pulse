@@ -22,3 +22,5 @@ Dağıtım öncesi bağımlılık kurulumu, testler, canlı kaynak doğrulaması
 - Tarihsel deprem notları: Bolu İRAP (2021), özellikle 1944 Gerede, 1957 Abant ve 1999 Düzce kayıtları: https://bolu.afad.gov.tr/kurumlar/bolu.afad/il-Planlari/Bolu_irap_01_11_2021.pdf
 - KRDAE büyük depremler listesi: https://www.koeri.boun.edu.tr/sismo/2/deprem-bilgileri/buyuk-depremler/
 - Sakarya mahalle envanteri için referans (2021 revize plan; güncel belediye teyidi gereklidir): https://webdosya.csb.gov.tr/db/sakarya/duyurular/sakarya-il-sifir-atik-yonetim-sistemi-plani-2021-yili-revize-plan-20210929094459.pdf
+
+- KOERI istasyon metaverisi için ORFEUS StationBook: https://orfeus-eu.org/stationbook/networks/KO/1971/ (KO.ADVT İznik, KO.GEML Gemlik, KO.ARMT Armutlu, KO.GULT Taraklı). Bu, istasyonun canlı dalga akışının şu an erişilebilir olduğunu kanıtlamaz.
