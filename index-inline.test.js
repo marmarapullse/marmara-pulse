@@ -32,7 +32,7 @@ test('verified Marmara reference station inventory is present and clearly marked
 test('first launch does not place a full-screen welcome layer over the app controls', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const initStart = html.indexOf('function init()');
-  const initEnd = html.indexOf('/* ---------- Başlat ---------- */', initStart);
+  const initEnd = html.indexOf('try { init(); }', initStart);
   assert.ok(initStart >= 0 && initEnd > initStart);
   const init = html.slice(initStart, initEnd);
   assert.doesNotMatch(init, /showWelcome\(\)/);
@@ -104,11 +104,11 @@ test('stale quake events cannot start live animations or alerts and navigation e
   const handlerStart = html.indexOf('function handleNewQuake(q)');
   const handlerEnd = html.indexOf('function scheduleStreamReconnect', handlerStart);
   assert.match(html.slice(handlerStart, handlerEnd), /eventAge > 10\*60\*1000/);
-  assert.match(html, /const TABS = \['canli', 'uyari', 'zemin', 'profil'\]/);
-  for (const tab of ['canli', 'uyari', 'zemin', 'profil']) {
+  assert.match(html, /const TABS = \['canli', 'istasyon', 'uyari', 'zemin', 'profil'\]/);
+  for (const tab of ['canli', 'istasyon', 'uyari', 'zemin', 'profil']) {
     assert.ok(html.includes('id="v-' + tab + '"'));
   }
-  assert.doesNotMatch(html, /data-go="istasyon"/);
+  assert.match(html, /data-go="istasyon"/);\n  assert.match(html, /id="v-istasyon"/);
 });
 
 test('verified public warning notifications are deduplicated and allow system sound', () => {
@@ -124,9 +124,9 @@ test('verified public warning notifications are deduplicated and allow system so
   assert.match(html, /createOscillator\(\)/);
 });
 
-test('current navigation exposes only the four implemented workspaces', () => {
+test('current navigation exposes all five implemented workspaces', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.match(html, /const TABS = \['canli', 'uyari', 'zemin', 'profil'\]/);
+  assert.match(html, /const TABS = \['canli', 'istasyon', 'uyari', 'zemin', 'profil'\]/);
   for (const tab of ['canli', 'uyari', 'zemin', 'profil']) {
     assert.ok(html.includes('data-go="' + tab + '"'));
     assert.ok(html.includes('id="v-' + tab + '"'));
