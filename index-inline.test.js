@@ -287,8 +287,14 @@ test('maps, history and soil calculations are deferred until idle or the matchin
   const start = html.indexOf('function init()');
   const end = html.indexOf('try { init(); }', start);
   const init = html.slice(start, end);
-  assert.doesNotMatch(init, /run\('idle-live-map'|run\('idle-history'|run\('idle-sequence'/);
-  assert.doesNotMatch(init, /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
+  const idleStart = init.indexOf('const idle = () => {');
+  const idleEnd = init.indexOf('};', idleStart);
+  assert.ok(idleStart >= 0 && idleEnd > idleStart);
+  assert.doesNotMatch(init.slice(0, idleStart), /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
+  const idleBlock = init.slice(idleStart, idleEnd);
+  assert.match(idleBlock, /run\('idle-live-map', ensureLiveMap\)/);
+  assert.match(idleBlock, /run\('idle-history', ensureHistory\)/);
+  assert.match(idleBlock, /run\('idle-sequence', ensureSequence\)/);
   assert.match(init, /requestIdleCallback\(idle/);
   assert.match(html, /function ensureZemin\(\)/);
   assert.match(html, /if \(tab === 'zemin'\) ensureZemin\(\)/);
