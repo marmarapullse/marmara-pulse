@@ -41,7 +41,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v22/);
+  assert.match(sw, /marmara-pulse-shell-v23/);
   assert.match(sw, /ui-performance\.css/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
@@ -214,7 +214,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v22/);
+  assert.match(sw, /marmara-pulse-shell-v23/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
@@ -269,4 +269,34 @@ test('Marmara scope and nearby-city scope use separate geographic windows', () =
   assert.match(html, /const MARMARA_AREA = \{ s: 39\.0, n: 42\.2, w: 25\.5, e: 32\.5 \}/);
   assert.match(html, /const b=s==='mar'\?MARMARA:MARMARA_AREA/);
   assert.ok(html.includes('<button id="t-mar" class="on" type="button">Marmara</button>'));
+});
+
+
+test('mobile navigation is bound before the main app bundle and survives module startup failures', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const bootstrap = html.indexOf('Fast navigation bootstrap');
+  const appBundle = html.indexOf('/* ---------- Yönlendirme ---------- */');
+  assert.ok(bootstrap >= 0 && appBundle > bootstrap);
+  assert.match(html.slice(bootstrap, appBundle), /document\.getElementById\(id\)/);
+  assert.match(html.slice(bootstrap, appBundle), /event\.stopPropagation\(\)/);
+  assert.match(html.slice(bootstrap, appBundle), /fallbackNavigate\(button\.dataset\.go\)/);
+});
+
+test('maps, history and soil calculations are deferred until idle or the matching workspace opens', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const start = html.indexOf('function init()');
+  const end = html.indexOf('try { init(); }', start);
+  const init = html.slice(start, end);
+  assert.doesNotMatch(init, /run\('idle-live-map'|run\('idle-history'|run\('idle-sequence'/);
+  assert.doesNotMatch(init, /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
+  assert.match(init, /requestIdleCallback\(idle/);
+  assert.match(html, /function ensureZemin\(\)/);
+  assert.match(html, /if \(tab === 'zemin'\) ensureZemin\(\)/);
+});
+
+test('mobile navigation stays tappable above the modal scrim and uses reduced repaint effects', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'ui-performance.css'), 'utf8');
+  assert.match(css, /#tabbar\s*\{[^}]*z-index:1110/s);
+  assert.match(css, /#tabbar button\s*\{[^}]*touch-action:manipulation/s);
+  assert.match(css, /\.view\{animation:none!important\}/);
 });
