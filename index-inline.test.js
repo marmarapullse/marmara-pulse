@@ -31,52 +31,53 @@ test('verified Marmara reference station inventory is present and clearly marked
 
 test('first launch does not place a full-screen welcome layer over the app controls', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const initStart = html.indexOf('function init()');
+  const initEnd = html.indexOf('try { init(); }', initStart);
+  assert.ok(initStart >= 0 && initEnd > initStart);
+  const init = html.slice(initStart, initEnd);
+  assert.doesNotMatch(init, /showWelcome\(\)/);
   assert.doesNotMatch(html, /if\s*\(!store\.get\('mp_onboarded'\)\s*&&\s*!session\)\s*showWelcome\(\)/);
-  assert.match(html, /İlk açılışta tam ekran karşılama penceresi gösterilmez/);
 });
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v12/);
+  assert.match(sw, /marmara-pulse-shell-v22/);
+  assert.match(sw, /ui-performance\.css/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
-  assert.match(sw, /url\.pathname==='\/interface\.css'\?new Request\('\/interface\.css'\):request/);
+  assert.match(sw, /new Request\(url\.pathname\)/);
   assert.match(sw, /cache\.put\(cacheKey,response\.clone\(\)\)/);
   assert.match(sw, /cache\.match\(cacheKey\)/);
 });
 
-
-
 test('experimental phone-sensor clusters never trigger the audible/system quake notification path', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  const warnStart = html.indexOf("es.addEventListener('warn'");
-  const warnEnd = html.indexOf('es.onerror', warnStart);
-  const warnHandler = html.slice(warnStart, warnEnd);
-  assert.ok(warnStart >= 0 && warnEnd > warnStart, 'experimental warning handler must exist');
-  assert.doesNotMatch(warnHandler, /notify\(/, 'experimental sensor cluster must not call the audible notification function');
-  assert.match(warnHandler, /toast\(/, 'experimental cluster should remain visible in-app');
+  const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  assert.match(server, /broadcast\('warn', \{ devices: devices\.size, lat: t\.lat, lon: t\.lon, experimental: true \}\)/);
+  assert.doesNotMatch(html, /addEventListener\(['"]warn['"]/);
+  const candidateStart = html.indexOf("if(msg.type==='station_candidate')");
+  const warningStart = html.indexOf("if(msg.type==='warning')", candidateStart);
+  assert.ok(candidateStart >= 0 && warningStart > candidateStart);
+  const candidate = html.slice(candidateStart, warningStart);
+  assert.doesNotMatch(candidate, /handleVerifiedPublicWarning|notify\(|beep\(/);
   const notifyStart = html.indexOf('function notify(title, body)');
   const notifyEnd = html.indexOf('\n}', notifyStart);
   const notify = html.slice(notifyStart, notifyEnd);
-  assert.ok(notifyStart >= 0 && notifyEnd > notifyStart, 'nearby notification handler must exist');
-  assert.ok(notify.includes('silent: true'), 'ordinary catalog alerts remain quiet by default');
-  assert.ok(notify.includes('renotify: false'), 'ordinary repeated notifications must not re-alert');
-  assert.match(html, /Sesli kilit ekranı testi/);
+  assert.ok(notify.includes('silent: true'));
+  assert.ok(notify.includes('renotify: false'));
+  assert.match(html, /id="alertSirenTest"/);
   assert.match(html, /playVerifiedSiren\(true\)/);
-  assert.match(html, /silent: false, requireInteraction: true/);
-  assert.match(html, /Bildirim izni verilmedi/);
   const quakeStart = html.indexOf('function handleNewQuake(q)');
   const quakeEnd = html.indexOf('function scheduleStreamReconnect', quakeStart);
-  const newQuake = html.slice(quakeStart, quakeEnd);
-  assert.ok(newQuake.includes('nearAlerted'));
-  assert.ok(newQuake.includes('if (!nearAlerted) beep()'), 'one event must not beep twice');
+  assert.match(html.slice(quakeStart, quakeEnd), /if \(!nearAlerted\) beep\(\)/);
 });
 
-test('live earthquake list is Marmara-scoped and mobile tabs remain touch-scrollable', () => {
+test('live earthquake list defaults to Marmara and mobile tabs remain touch-scrollable', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
-  assert.ok(html.includes("let quakes = [], scope = 'all'"));
-  assert.ok(html.includes('<button id="t-all" class="on">Marmara çevresi</button>'));
+  assert.ok(html.includes("let quakes = [], scope = 'mar'"));
+  assert.ok(html.includes('<button id="t-mar" class="on" type="button">Marmara</button>'));
+  assert.ok(html.includes('<button id="t-all" type="button">Tümü</button>'));
   const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
   assert.match(server, /start: turkeyDayStartUtc\(now.getTime\(\)\)/);
   assert.match(server, /const REGION = MARMARA_STATION_SEARCH_BOUNDS/);
@@ -85,32 +86,30 @@ test('live earthquake list is Marmara-scoped and mobile tabs remain touch-scroll
   assert.ok(css.includes('#tabbar button{flex:0 0 72px'));
 });
 
-
 test('reconnecting catalog snapshots never replay animations or notifications', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const start = html.indexOf("es.addEventListener('snapshot'");
-  const end = html.indexOf("es.addEventListener('station_waveform'", start);
+  const end = html.indexOf("es.addEventListener('verified-quake'", start);
   const snapshot = html.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(snapshot, /notifiedQuakeIds\.add\(q\.id\)/);
   assert.doesNotMatch(snapshot, /handleNewQuake|ripple\(|focusLiveQuake|notify\(/);
   const updateStart = html.indexOf("es.addEventListener('update'");
   const updateEnd = html.indexOf("es.addEventListener('status'", updateStart);
-  const update = html.slice(updateStart, updateEnd);
-  assert.doesNotMatch(update, /handleNewQuake|checkNear\(/);
+  assert.doesNotMatch(html.slice(updateStart, updateEnd), /handleNewQuake|checkNear\(/);
 });
 
-test('stale quake events cannot start live animations or alerts and station stream starts only on its tab', () => {
+test('stale quake events cannot start live animations or alerts and navigation exposes all restored workspaces', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const handlerStart = html.indexOf('function handleNewQuake(q)');
   const handlerEnd = html.indexOf('function scheduleStreamReconnect', handlerStart);
-  const handler = html.slice(handlerStart, handlerEnd);
-  assert.match(handler, /eventAge > 10\*60\*1000/);
-  const initStart = html.indexOf('function init()');
-  const initEnd = html.indexOf('/* ---------- Başlat ---------- */', initStart);
-  const init = html.slice(initStart, initEnd);
-  assert.doesNotMatch(init, /initStationModule\(\)/);
-  assert.match(html, /if \(tab === 'istasyon'\) \{ initStationModule\(\)/);
+  assert.match(html.slice(handlerStart, handlerEnd), /eventAge > 10\*60\*1000/);
+  assert.match(html, /const TABS = \['canli', 'istasyon', 'uyari', 'zemin', 'profil'\]/);
+  for (const tab of ['canli', 'istasyon', 'uyari', 'zemin', 'profil']) {
+    assert.ok(html.includes('id="v-' + tab + '"'));
+  }
+  assert.match(html, /data-go="istasyon"/);
+  assert.match(html, /id="v-istasyon"/);
 });
 
 test('verified public warning notifications are deduplicated and allow system sound', () => {
@@ -122,28 +121,26 @@ test('verified public warning notifications are deduplicated and allow system so
   assert.match(handler, /handledVerifiedWarningIds\.has\(warningId\)/);
   assert.match(handler, /silent:false,renotify:true/);
   assert.match(handler, /requireInteraction:true/);
-  assert.match(html, /Özgün Japon EEW tarzından esinlenen sentetik desen/);
+  assert.match(html, /async function playVerifiedSiren\(testOnly=false\)/);
+  assert.match(html, /createOscillator\(\)/);
 });
 
-test('feature center is reachable from desktop and mobile navigation and has honest source boundaries', () => {
+test('current navigation exposes all five implemented workspaces', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
-  assert.match(html, /id="v-kesfet"/);
-  assert.match(html, /const TABS = \['canli',[^;]*'kesfet'/);
-  assert.match(html, /data-go="kesfet"/);
-  assert.match(html, /featureApplyFilters/);
-  assert.match(html, /USGS kalitesinde,[^<]*ShakeMap[^<]*şu an bu uygulamaya bağlı değil/);
-  assert.match(html, /1999'dan itibaren/);
-  assert.match(css, /\.feature-list-grid/);
+  assert.match(html, /const TABS = \['canli', 'istasyon', 'uyari', 'zemin', 'profil'\]/);
+  for (const tab of ['canli', 'istasyon', 'uyari', 'zemin', 'profil']) {
+    assert.ok(html.includes('data-go="' + tab + '"'));
+    assert.ok(html.includes('id="v-' + tab + '"'));
+  }
+  assert.doesNotMatch(html, /data-go="kesfet"|id="v-kesfet"/);
 });
 
-test('feature filters use current catalog records and never present AI or store publication as active', () => {
+test('Iznik geomagnetic reference is preserved as research metadata, not live seismic data', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.match(html, /function renderFeatureFilters\(\)/);
-  assert.match(html, /const source=\[\.\.\.new Map/);
-  assert.match(html, /Henüz App Store veya Google Play mağaza yayını iddia edilmemektedir/);
-  assert.match(html, /Otomatik AI yorumlayıcı henüz bağlı değil/);
-  assert.match(html, /mapLayers\.fault=true/);
+  assert.match(html, /network:'MAG',code:'IZN'[^}]*displayName:'İznik Manyetik Gözlemevi'[^}]*stationKind:'geomagnetic',recordType:'reference'/);
+  assert.match(html, /Bunlar canlı akış kaydı değildir/);
+  assert.match(html, /recordType:'reference'/);
+  assert.doesNotMatch(html, /data-go="kesfet"|id="v-kesfet"/);
 });
 
 test('historical date filters include USGS history records and feature controls use app toast feedback', () => {
@@ -154,16 +151,14 @@ test('historical date filters include USGS history records and feature controls 
   assert.match(html, /renderFeatureHistory\(\)/);
 });
 
-test('live home map has a non-interactive ambient radar animation independent of earthquake events', () => {
- const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(__dirname,'interface.css'),'utf8');
- assert.match(html, /class="map-radar-overlay"/);
- assert.match(css, /@keyframes mapRadarSweep/);
- assert.match(css, /pointer-events:none/);
- assert.match(css, /prefers-reduced-motion:reduce/);
- assert.match(css, /mapRadarPing/);
+test('live map avoids a permanently animated radar overlay and respects reduced motion', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
+  assert.doesNotMatch(html, /class="map-radar-overlay"/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(html, /function ripple\(q\)/);
+  assert.match(html, /requestAnimationFrame\(step\)/);
 });
-
 
 test('live quake map reuses markers and batches incoming catalog renders', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
@@ -219,7 +214,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v12/);
+  assert.match(sw, /marmara-pulse-shell-v22/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
@@ -235,7 +230,7 @@ test('detailed alert assets are served by the server and the test button uses th
   assert.ok(server.includes("pulse-alert-detail.css"));
   assert.ok(html.includes("/pulse-alert-detail.js?v=2"));
   assert.ok(html.includes("/pulse-alert-detail.css?v=2"));
-  assert.ok(script.includes("window.MarmaraPulseTestAlert=()=>render"));
+  assert.ok(script.includes("window.MarmaraPulseTestAlert=async function"));
   assert.ok(script.includes("addEventListener('click'"));
   assert.ok(css.includes("mp-test-screen"));
   const result = spawnSync(process.execPath, ['--check'], { input: script, encoding: 'utf8' });
@@ -264,7 +259,8 @@ test('station list and map expose only stations meeting Marmara and strict laten
   assert.match(html, /const acceptedRecords=getAcceptedStationRecords\(now\)/);
   assert.match(server, /assessStationData\(out\.station, admissionAgeMs\)/);
   assert.match(server, /maxAgeMs: 9999/);
-  assert.match(html, /5–10 saniye arası yalnızca Marmara içindeki istasyonlarda ikincil görüntülemedir/);
+  assert.match(html, /5–10 sn/);
+  assert.match(html, /10 saniye ve üzeri veri gösterilmez/);
 });
 
 
@@ -272,5 +268,5 @@ test('Marmara scope and nearby-city scope use separate geographic windows', () =
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /const MARMARA_AREA = \{ s: 39\.0, n: 42\.2, w: 25\.5, e: 32\.5 \}/);
   assert.match(html, /const b=s==='mar'\?MARMARA:MARMARA_AREA/);
-  assert.match(html, /Marmara çevresi/);
+  assert.ok(html.includes('<button id="t-mar" class="on" type="button">Marmara</button>'));
 });
