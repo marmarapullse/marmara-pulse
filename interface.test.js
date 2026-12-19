@@ -5,7 +5,7 @@ const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'u
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
 test('dashboard exposes source health, live station status and the Iznik reference', () => {
-  for (const id of ['commandLed','commandStateText','commandStateDetail','commandCatalogCount','alertEventCount','stConnState','stMetaCount','stLiveCount']) {
+  for (const id of ['commandLed','commandStateText','commandStateDetail','commandCatalogCount','commandLiveCount','commandTriggerCount','alertEventCount','stConnState','stMetaCount','stLiveCount']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.match(html, /Kaynak durumu/);
