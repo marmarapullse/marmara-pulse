@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07131f"><meta name="description" content="Sakarya, Düzce ve Bolu odaklı deprem bilgi merkezi.">
 <link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="/app.css?v=2"><title>Marmara Pulse | Bölgesel Deprem Gözlem Merkezi</title>
+<link rel="stylesheet" href="/app.css?v=3"><title>Marmara Pulse | Bölgesel Deprem Gözlem Merkezi</title>
 </head>
 <body>
 <div class="app-frame">
@@ -84,7 +84,7 @@
 </div>
 </div>
 <nav class="mobile-dock" aria-label="Alt gezinme"><button class="active" data-view="home"><span>⌂</span><small>Genel</small></button><button data-view="sequences"><span>⌁</span><small>Sekans</small></button><button data-view="stations"><span>⌖</span><small>İstasyon</small></button><button data-view="ground"><span>▤</span><small>Zemin</small></button><button data-view="about"><span>ⓘ</span><small>Kaynak</small></button></nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/app.js?v=2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/app.js?v=3"></script>
 <script>
 (()=>{const names={home:'Genel bakış',sequences:'Deprem sekansları',stations:'İstasyon araştırması',ground:'Zemin ve bina',about:'Kaynaklar'};document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.view;document.getElementById('pageCrumb').textContent=names[n]||names.home;}));})();
 </script>
