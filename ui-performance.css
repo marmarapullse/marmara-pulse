@@ -1,0 +1,65 @@
+/* Marmara Pulse — smoothness and visual consistency layer.
+   Keeps the existing product layout and data contracts; reduces expensive paint work. */
+:root{
+  --mp-focus:rgba(102,227,197,.28);
+  --mp-surface-shadow:0 12px 34px rgba(0,0,0,.16);
+}
+html{scroll-behavior:smooth}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--mint,#66e3c5);
+  outline-offset:3px;
+}
+:where(.home-stat,.home-source-card,.home-map-card,.home-event-side,.home-near-card,
+.home-analysis-card,.home-history,.redesign-status-card,.redesign-event-panel,
+.redesign-sound,.feature-card){
+  min-width:0;
+}
+:where(.qk,.catalog-row,.redesign-event-row,.feature-event-row){
+  contain:layout paint;
+}
+#list,.station-list,#console-logs{
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#list .qk,.station-list>*{
+  transition:background-color .14s ease,border-color .14s ease;
+}
+#top,#tabbar{
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+.mapbox,.home-map-card,.panel,.card{
+  isolation:isolate;
+}
+canvas{max-width:100%}
+@media(max-width:760px){
+  #top,#tabbar,.map-chips,.mchip,.mfab{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  #top{background:rgba(6,16,26,.97)}
+  #tabbar{background:rgba(6,19,30,.98);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .home-welcome,.home-stat,.home-source-card,.home-map-card,.home-event-side,
+  .home-near-card,.home-analysis-card,.home-history,.redesign-status-card,
+  .redesign-event-panel,.redesign-sound,.feature-section,.feature-card{
+    box-shadow:none;
+  }
+  .home-welcome:before{opacity:.55}
+  .orbit-a{animation-duration:90s}
+  #list,.station-list{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+  .view{animation-duration:.16s}
+}
+@media(hover:none){
+  #deskNav button,.btn,.ibtn,.qk,.feature-card{
+    transition:none;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    scroll-behavior:auto!important;
+    transition-duration:.01ms!important;
+  }
+}
