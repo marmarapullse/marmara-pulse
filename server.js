@@ -914,13 +914,6 @@ const server = http.createServer((req, res) => {
   if (req.url === '/sw.js') return sendStatic(req, res, 'sw.js', 'application/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/' });
   if (req.url === '/app.js' || req.url.startsWith('/app.js?')) return sendStatic(req, res, 'app.js', 'application/javascript; charset=utf-8');
   if (req.url === '/app.css' || req.url.startsWith('/app.css?')) return sendStatic(req, res, 'app.css', 'text/css; charset=utf-8');
-  if (req.url === '/interface.css' || req.url.startsWith('/interface.css?')) return sendStatic(req, res, 'interface.css', 'text/css; charset=utf-8');
-  if (req.url === '/pulse-redesign.css' || req.url.startsWith('/pulse-redesign.css?')) return sendStatic(req, res, 'pulse-redesign.css', 'text/css; charset=utf-8');
-  if (req.url === '/pulse-alert-ux.css' || req.url.startsWith('/pulse-alert-ux.css?')) return sendStatic(req, res, 'pulse-alert-ux.css', 'text/css; charset=utf-8');
-  if (req.url === '/pulse-alert-ux.js' || req.url.startsWith('/pulse-alert-ux.js?')) return sendStatic(req, res, 'pulse-alert-ux.js', 'application/javascript; charset=utf-8');
-  if (req.url === '/pulse-alert-detail.css' || req.url.startsWith('/pulse-alert-detail.css?')) return sendStatic(req, res, 'pulse-alert-detail.css', 'text/css; charset=utf-8');
-  if (req.url === '/pulse-alert-detail.js' || req.url.startsWith('/pulse-alert-detail.js?')) return sendStatic(req, res, 'pulse-alert-detail.js', 'application/javascript; charset=utf-8');
-  if (req.url === '/station-preview' || req.url === '/station-preview.html') return sendStatic(req, res, 'station-inventory-preview.html', 'text/html; charset=utf-8');
   const pathname = req.url.split('?')[0];
   // Uzantılı bilinmeyen yollar (örn. /eksik.js) için HTML döndürme; yalnızca uygulama yollarını index.html'e düşür.
   if (pathname !== '/' && /\.[A-Za-z0-9]{1,6}$/.test(pathname) && pathname !== '/index.html') { res.writeHead(404); return res.end(); }
