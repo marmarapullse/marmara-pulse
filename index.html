@@ -3610,7 +3610,7 @@ function go(tab, nohash) {
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
   if (!nohash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   // Paint the selected screen first; maps, canvas and data preparation run after the transition.
-  requestAnimationFrame(() => prepareWorkspace(tab));
+  requestAnimationFrame(() => setTimeout(() => prepareWorkspace(tab), 0));
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
 }
 window.MarmaraPulseNavigate = go;
@@ -3667,7 +3667,10 @@ function init() {
       }, { timeout: 3000 });
     } else setTimeout(runNext, 250);
   };
-  requestAnimationFrame(() => setTimeout(warmNext, 350));
+  requestAnimationFrame(() => {
+    appBooting = false;
+    setTimeout(warmNext, 350);
+  });
   run('motion-preference', () => matchMedia('(prefers-reduced-motion:reduce)'));
 }
 try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div class="callout bad" style="margin:16px">Başlatma hatası: ' + esc(e.message) + '</div>'); }
