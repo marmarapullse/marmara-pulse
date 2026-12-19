@@ -2089,6 +2089,13 @@ function initKoeriArchiveControls(){
   if(sel?.value&&!koeriSelectedChannelMeta)koeriRefreshChannelChoices();
 }
 
+function initStationRelayBackground() {
+  // Keep the lightweight browser-to-server relay warm from app startup.
+  // Heavy station map and metadata remain lazy-loaded when the station workspace is opened.
+  const input=$('stWsUrl');
+  if(input&&!input.value)input.value=`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/stations`;
+  if(!stationManualDisconnect&&(!stationSocket||stationSocket.readyState===WebSocket.CLOSED))connectStationStream();
+}
 function initStationModule() {
   if(!$('stConnect')||$('stConnect').dataset.bound)return;
   $('stConnect').dataset.bound='1';$('stDisconnect').onclick=()=>disconnectStationStream();$('stConnect').onclick=connectStationStream;
@@ -3520,6 +3527,7 @@ function init() {
   // Her modül bağımsız başlatılır; bir modüldeki hata tüm arayüzü kilitlemez.
   const run = (name, fn) => { try { fn(); } catch (error) { console.error('[init:' + name + ']', error); } };
   run('stream', startStream);
+  run('station-relay', initStationRelayBackground);
   run('avatar', renderAvatar);
   run('map', () => {
     initLiveMap();
