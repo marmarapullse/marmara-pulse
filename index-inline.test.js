@@ -8,3 +8,5 @@ test('station research remains clearly non-operational and Iznik is prioritized'
 test('ground and building module is restricted to Sakarya and avoids unsupported damage scores',()=>{assert.match(html,/SAKARYA ODAKLI ARAŞTIRMA/);assert.match(html,/Akyazı/);assert.match(html,/hasar, göçme veya güvenlik yüzdesi üretilmez/);});
 test('daily interpretation is explicitly observational, not a stress or prediction claim',()=>{assert.match(html,/fay gerilimi ölçümü değildir/i);assert.match(html,/gözlemlenmiş katalog kayıtlarını özetler/i);});
 test('dark and light themes and responsive mobile navigation exist',()=>{assert.match(html,/id="themeToggle"/);assert.match(html,/class="dock"/);});
+test('history begins in 1944 and includes documented Abant and Mudurnu events',()=>{assert.match(html,/Bolu – Gerede/);assert.match(html,/26 Mayıs 1957 · Ms 7.1/);assert.match(html,/22 Temmuz 1967 · Ms 6.8/);});
+test('public catalog notifications require explicit opt-in and cross-source corroboration',()=>{assert.match(html,/id="notifyToggle"/);assert.match(app,/cross-source-corroborated/);assert.match(app,/mp-notifications/);assert.match(app,/Notification.requestPermission/);});

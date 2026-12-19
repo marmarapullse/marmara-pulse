@@ -19,3 +19,6 @@
 - KOERI EIDA: https://eida.koeri.boun.edu.tr/
 
 Dağıtım öncesi bağımlılık kurulumu, testler, canlı kaynak doğrulaması, mobil tarayıcı ve Render health check tamamlanmalıdır.
+- Tarihsel deprem notları: Bolu İRAP (2021), özellikle 1944 Gerede, 1957 Abant ve 1999 Düzce kayıtları: https://bolu.afad.gov.tr/kurumlar/bolu.afad/il-Planlari/Bolu_irap_01_11_2021.pdf
+- KRDAE büyük depremler listesi: https://www.koeri.boun.edu.tr/sismo/2/deprem-bilgileri/buyuk-depremler/
+- Sakarya mahalle envanteri için referans (2021 revize plan; güncel belediye teyidi gereklidir): https://webdosya.csb.gov.tr/db/sakarya/duyurular/sakarya-il-sifir-atik-yonetim-sistemi-plani-2021-yili-revize-plan-20210929094459.pdf
