@@ -99,7 +99,7 @@ test('reconnecting catalog snapshots never replay animations or notifications', 
   assert.doesNotMatch(html.slice(updateStart, updateEnd), /handleNewQuake|checkNear\(/);
 });
 
-test('stale quake events cannot start live animations or alerts and navigation exposes only implemented tabs', () => {
+test('stale quake events cannot start live animations or alerts and navigation exposes all restored workspaces', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const handlerStart = html.indexOf('function handleNewQuake(q)');
   const handlerEnd = html.indexOf('function scheduleStreamReconnect', handlerStart);
