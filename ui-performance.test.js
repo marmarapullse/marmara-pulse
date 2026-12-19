@@ -29,8 +29,9 @@ test('performance layer limits mobile blur and respects reduced-motion preferenc
 
 
 test('Leaflet does not block first app paint and tabs prepare their data after navigation', () => {
-  assert.match(html, /<script defer src="https:\\/\\/unpkg\\.com\\/leaflet@1\\.9\\.4\\/dist\\/leaflet\\.js"/);
-  assert.match(html, /requestAnimationFrame\(\(\) => prepareWorkspace\(tab\)\)/);
+  assert.ok(html.includes('<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"'));
+  assert.match(html, /onload="window\.MarmaraPulseLeafletLoaded/);
+  assert.match(html, /requestAnimationFrame\(\(\) => setTimeout\(\(\) => prepareWorkspace\(tab\), 0\)\)/);
   for (const task of ['live-map','station-workspace','soil-workspace','sequence','history']) {
     assert.ok(html.includes("['" + task + "',"), 'missing background warmup for ' + task);
   }
