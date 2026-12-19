@@ -943,8 +943,9 @@ let seedLinkReconnectTimer = null;
 let seedLinkReconnectDelay = 5000;
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  if (url.pathname === '/ws/stations' || url.pathname === '/ws/kandilli-live') { socket.write('HTTP/1.1 410 Gone\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
-  socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy(); return;
+  if (url.pathname !== '/ws/stations' && url.pathname !== '/ws/kandilli-live') {
+    socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); socket.destroy(); return;
+  }
   const origin = String(req.headers.origin || '');
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   const forwardedHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
@@ -1480,7 +1481,8 @@ try { getStatic('index.html'); getStatic('sw.js'); } catch (error) { console.war
 if (process.env.MARMARA_TEST_MODE !== '1') {
   pollAFAD(); pollKandilli(); pollEMSC();
   startEmscRealtime();
-  // Station waveform ingestion intentionally paused by product decision.
+  // Keep the Marmara SeedLink intake alive independently of browser tabs.
+  startSeedLinkBackground();
   setInterval(pollAFAD, AFAD_POLL_MS);
   setInterval(pollKandilli, KANDILLI_POLL_MS);
   setInterval(pollEMSC, EMSC_POLL_MS);
