@@ -4,12 +4,14 @@ const fs = require('node:fs');
 const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
-test('custom command dashboard and accessible live status are present', () => {
-  for (const id of ['commandLed','commandStateText','commandStateDetail','commandLiveCount','commandTriggerCount']) {
-    assert.match(html, new RegExp(`id="${id}"`));
+test('dashboard exposes source health, live station status and the Iznik reference', () => {
+  for (const id of ['commandLed','commandStateText','commandStateDetail','commandCatalogCount','alertEventCount','stConnState','stMetaCount','stLiveCount']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /Marmara’yı istasyonlardan izle/);
-  assert.match(html, /İZNİK · ÖZEL İZLEME/);
+  assert.match(html, /Kaynak durumu/);
+  assert.match(html, /İznik Manyetik Gözlemevi/);
+  assert.match(html, /code:'IZN'/);
+  assert.match(html, /stationKind:'geomagnetic',recordType:'reference'/);
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {
@@ -22,9 +24,21 @@ test('sound and vibration are opt-in and have manual test controls', () => {
 });
 
 test('research trigger candidates cannot be represented as a verified public alarm', () => {
-  assert.match(html, /bu doğrulanmış deprem veya uyarı değildir/i);
-  assert.match(html, /P-dalgası seçici henüz devrede değil|P-dalgası doğrulaması/i);
-  assert.match(html, /otomatik erken uyarı, siren veya acil durum bildirimi üretmez/i);
+  const candidateStart = html.indexOf("if(msg.type==='station_candidate')");
+  const warningStart = html.indexOf("if(msg.type==='warning')", candidateStart);
+  assert.ok(candidateStart >= 0 && warningStart > candidateStart);
+  const candidateHandler = html.slice(candidateStart, warningStart);
+  assert.doesNotMatch(candidateHandler, /handleVerifiedPublicWarning|playVerifiedSiren|notify\(/);
+  assert.match(html, /P-dalgası seçici henüz devrede değil/);
+  const verifyStart = html.indexOf('function isVerifiedPublicWarning(msg)');
+  const verifyEnd = html.indexOf('const handledVerifiedWarningIds', verifyStart);
+  assert.ok(verifyStart >= 0 && verifyEnd > verifyStart);
+  const gate = html.slice(verifyStart, verifyEnd);
+  for (const field of ['validated','publicWarningAuthorized','pPhaseDetected','eventLocationVerified','algorithmVersion','eventId']) {
+    assert.ok(gate.includes(field + '===true') || gate.includes('!!msg.' + field),
+      'verified warning gate must validate ' + field);
+  }
+  assert.match(gate, /ids\.length>=4/);
 });
 
 test('delayed SeedLink frames are excluded from live trigger analysis', () => {
@@ -83,7 +97,7 @@ test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA
   assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
   assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
   assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
-  assert.match(html, /5 sn ve altı hızlı istasyon/);
+  assert.match(html, /5 sn altı:/);
 });
 
 test('soil workspace presents a clear sequence and site-scale building simulation', () => {
