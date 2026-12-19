@@ -783,7 +783,6 @@ const server = http.createServer((req, res) => {
     return json(res, 200, { ok: true, ...readiness });
   }
   if (req.method === 'GET' && req.url === '/station-health') {
-    return json(res, 200, { ok: true, mode: 'disabled-by-product-decision', liveStream: false, dataIngestion: false, message: 'İstasyon dalga verisi ve otomatik istasyon alımı durduruldu. İstasyon bölümü yalnızca bilgilendirme amaçlıdır.' });
     const now = Date.now();
     const feeds = [...kandilliPolls.values()];
     const recent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt >= 0 && now - x.lastDataAt < 10000);
