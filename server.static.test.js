@@ -11,7 +11,7 @@ test('server serves new app shell, JavaScript, CSS, compressed files, config and
  assert.equal((await get(base+'/',{'If-None-Match':gz.headers.etag})).status,304);
  const app=await get(base+'/app.js?v=1');assert.equal(app.status,200);assert.match(app.headers['content-type'],/javascript/);assert.ok(app.body.toString().includes("new EventSource('/stream')"));
  const css=await get(base+'/app.css?v=1');assert.equal(css.status,200);assert.ok(css.headers['content-type'].includes('text/css'));
- const sw=await get(base+'/sw.js');assert.equal(sw.status,200);assert.equal(sw.headers['service-worker-allowed'],'/');assert.ok(sw.body.toString().includes('marmara-pulse-shell-v22'));
+ const sw=await get(base+'/sw.js');assert.equal(sw.status,200);assert.equal(sw.headers['service-worker-allowed'],'/');assert.ok(sw.body.toString().includes('marmara-pulse-shell-v23'));
  const cfg=JSON.parse((await get(base+'/config')).body.toString());assert.equal(cfg.googleClientId,'test-client-id.apps.googleusercontent.com');
  const station=JSON.parse((await get(base+'/station-health')).body.toString());assert.equal(station.dataIngestion,false);
  const sse=await new Promise((resolve,reject)=>{const req=http.get(base+'/stream',res=>{let b='';res.setEncoding('utf8');res.on('data',c=>{b+=c;if(b.includes('event: snapshot')&&b.includes('event: status')){req.destroy();resolve({headers:res.headers,body:b});}});});req.on('error',e=>{if(e.code!=='ECONNRESET')reject(e);});setTimeout(()=>reject(Error('SSE timeout')),5000);});
