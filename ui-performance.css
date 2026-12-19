@@ -63,3 +63,21 @@ canvas{max-width:100%}
     transition-duration:.01ms!important;
   }
 }
+
+/* Navigation must remain tappable above the modal scrim, but below the menu and sheet. */
+#tabbar{
+  z-index:1110;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+#tabbar button{
+  min-height:44px;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+html{scroll-behavior:auto}
+@media(max-width:760px){
+  /* Avoid repainting/transforms across large page sections on low-power phones. */
+  .view{animation:none!important}
+  .orbit-a,.orbit-b{animation:none!important}
+}
