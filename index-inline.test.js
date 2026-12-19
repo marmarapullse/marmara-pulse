@@ -11,3 +11,6 @@ test('dark and light themes and responsive mobile navigation exist',()=>{assert.
 test('history begins in 1944 and includes documented Abant and Mudurnu events',()=>{assert.match(html,/Bolu – Gerede/);assert.match(html,/26 Mayıs 1957 · Ms 7.1/);assert.match(html,/22 Temmuz 1967 · Ms 6.8/);});
 test('station list uses verified ORFEUS metadata codes and does not claim live data',()=>{for(const c of ['KO.ADVT','KO.GEML','KO.ARMT','KO.GULT'])assert.ok(html.includes(c));assert.match(html,/canlı akış doğrulanmadı/);assert.doesNotMatch(html,/KO.YLVH|KO.YLV/);});
 test('public catalog notifications require explicit opt-in and cross-source corroboration',()=>{assert.match(html,/id="notifyToggle"/);assert.match(app,/cross-source-corroborated/);assert.match(app,/mp-notifications/);assert.match(app,/Notification.requestPermission/);});
+
+test('client rendering is frame-batched and caps retained events and map markers',()=>{assert.match(app,/requestAnimationFrame/);assert.match(app,/MAX_EVENTS=300/);assert.match(app,/MAX_MARKERS=60/);assert.match(app,/preferCanvas:true/);assert.match(app,/markerSignature/);});
+test('hidden tabs do not continuously repaint the interface',()=>{assert.match(app,/if\(!document.hidden\)render\(\)/);assert.match(app,/visibilitychange/);});
