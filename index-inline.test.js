@@ -108,7 +108,8 @@ test('stale quake events cannot start live animations or alerts and navigation e
   for (const tab of ['canli', 'istasyon', 'uyari', 'zemin', 'profil']) {
     assert.ok(html.includes('id="v-' + tab + '"'));
   }
-  assert.match(html, /data-go="istasyon"/);\n  assert.match(html, /id="v-istasyon"/);
+  assert.match(html, /data-go="istasyon"/);
+  assert.match(html, /id="v-istasyon"/);
 });
 
 test('verified public warning notifications are deduplicated and allow system sound', () => {
@@ -127,7 +128,7 @@ test('verified public warning notifications are deduplicated and allow system so
 test('current navigation exposes all five implemented workspaces', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /const TABS = \['canli', 'istasyon', 'uyari', 'zemin', 'profil'\]/);
-  for (const tab of ['canli', 'uyari', 'zemin', 'profil']) {
+  for (const tab of ['canli', 'istasyon', 'uyari', 'zemin', 'profil']) {
     assert.ok(html.includes('data-go="' + tab + '"'));
     assert.ok(html.includes('id="v-' + tab + '"'));
   }
