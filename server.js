@@ -77,7 +77,7 @@ const REGION = MARMARA_STATION_SEARCH_BOUNDS;
 const quakeStore = new QuakeStore(); // kaynaklar arası birleştirme, revizyon ve 24 saat budama
 const clients = new Set();
 let status = { ok: false, lastOk: null, error: 'Henüz bağlanılmadı', sources: { afad: { ok: false }, emsc: { ok: false } } };
-const sourceStatus = { afad: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, kandilli: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' }, emsc: { ok: false, lastOk: null, error: 'Henüz bağlanılmadı' } };
+const sourceStatus = { afad: { ok: false, state: 'connecting', lastOk: null, lastAttemptAt: null, error: 'İlk bağlantı bekleniyor' }, kandilli: { ok: false, state: 'connecting', lastOk: null, lastAttemptAt: null, error: 'İlk bağlantı bekleniyor' }, emsc: { ok: false, state: 'connecting', lastOk: null, lastAttemptAt: null, error: 'İlk bağlantı bekleniyor' } };
 const stationAdmission = { acceptedFast: 0, acceptedSecondary: 0, rejectedTooOld: 0, rejectedOutsideSlow: 0, rejectedInvalid: 0, decisions: [] };
 function recordStationAdmission(station, ageMs, decision, source) {
   if (decision.accepted) { if (decision.tier === 'fast') stationAdmission.acceptedFast++; else stationAdmission.acceptedSecondary++; }
@@ -176,6 +176,7 @@ const catalogPrimed = { afad: false, kandilli: false, emsc: false };
 const catalogAlertSent = new Set();
 const emscRealtime = { connected: false, connectedAt: null, lastMessageAt: null, messages: 0, error: null, reconnects: 0 };
 let afadBusy = false, kandilliBusy = false, emscBusy = false, afadLastErrorLogAt = 0;
+let afadLastAttemptAt = 0, kandilliLastAttemptAt = 0, emscLastAttemptAt = 0, sourceWarmupLastAt = 0;
 function ingest(records, source) {
   const now = Date.now();
   const scoped = records.filter(q => isWithinMarmaraNearbyArea(q.lat, q.lon));
@@ -201,12 +202,15 @@ function logCatalogPoll(source, accepted, received, skipped = 0, excluded = 0) {
 function updateOverallStatus() {
   const afad=sourceStatus.afad,kandilli=sourceStatus.kandilli,emsc=sourceStatus.emsc;
   const emscOk=emsc.ok||emscRealtime.connected,any=afad.ok||kandilli.ok||emscOk;
-  status={ok:any,lastOk:Math.max(afad.lastOk||0,kandilli.lastOk||0,emsc.lastOk||0,emscRealtime.lastMessageAt||0)||null,error:any?null:`AFAD: ${afad.error||'kapalı'}; Kandilli: ${kandilli.error||'kapalı'}; EMSC: ${emsc.error||'kapalı'}`,sources:{afad:{...afad},kandilli:{...kandilli},emsc:{...emsc,ok:emscOk,realtime:emscRealtime.connected}}};
+  status={ok:any,lastOk:Math.max(afad.lastOk||0,kandilli.lastOk||0,emsc.lastOk||0,emscRealtime.lastMessageAt||0)||null,error:any?null:`AFAD: ${afad.error||'kapalı'}; Kandilli: ${kandilli.error||'kapalı'}; EMSC: ${emsc.error||'kapalı'}`,sources:{afad:{...afad},kandilli:{...kandilli},emsc:{...emsc,ok:emscOk,state:emscRealtime.connected?'online':emsc.state,realtime:emscRealtime.connected}}};
   broadcast('status', status);
 }
 async function pollAFAD() {
   if (afadBusy) return;
   afadBusy = true;
+  afadLastAttemptAt = Date.now();
+  sourceStatus.afad = { ...sourceStatus.afad, state: 'connecting', lastAttemptAt: afadLastAttemptAt };
+  updateOverallStatus();
   try {
     // AFAD tarihleri UTC'dir. Türkiye takvim gününün başlangıcından itibaren Marmara kutusunu sorgula.
     const now = new Date();
@@ -228,9 +232,9 @@ async function pollAFAD() {
     const admitted = ingest(records, 'afad');
     logCatalogPoll('AFAD', admitted.accepted, body.length, skipped, admitted.excluded);
     catalogPrimed.afad = true;
-    sourceStatus.afad = { ok: true, lastOk: Date.now(), error: null, skipped, records: admitted.accepted, excluded: admitted.excluded, received: body.length };
+    sourceStatus.afad = { ok: true, state: 'online', lastOk: Date.now(), lastAttemptAt: afadLastAttemptAt, error: null, skipped, records: admitted.accepted, excluded: admitted.excluded, received: body.length };
   } catch (err) {
-    sourceStatus.afad = { ...sourceStatus.afad, ok: false, error: err.message };
+    sourceStatus.afad = { ...sourceStatus.afad, ok: false, state: 'error', lastAttemptAt: afadLastAttemptAt, error: err.message };
     if (Date.now() - afadLastErrorLogAt > 60000) {
       afadLastErrorLogAt = Date.now();
       console.error('[AFAD katalog]', err.message);
@@ -244,6 +248,9 @@ let kandilliLastErrorLogAt = 0;
 async function pollKandilli() {
   if (kandilliBusy) return;
   kandilliBusy = true;
+  kandilliLastAttemptAt = Date.now();
+  sourceStatus.kandilli = { ...sourceStatus.kandilli, state: 'connecting', lastAttemptAt: kandilliLastAttemptAt };
+  updateOverallStatus();
   try {
     const params = new URLSearchParams({ skip: '0', limit: '100' });
     const response = await fetch(KANDILLI + '?' + params, {
@@ -261,7 +268,7 @@ async function pollKandilli() {
     logCatalogPoll('Kandilli', admitted.accepted, body.result.length, parsed.skipped, admitted.excluded);
     catalogPrimed.kandilli = true;
     sourceStatus.kandilli = {
-      ok: true, lastOk: Date.now(), error: null, skipped: parsed.skipped,
+      ok: true, state: 'online', lastOk: Date.now(), lastAttemptAt: kandilliLastAttemptAt, error: null, skipped: parsed.skipped,
       records: admitted.accepted, excluded: admitted.excluded, received: body.result.length,
       provider: 'Kandilli verisi · topluluk API aracısı'
     };
@@ -270,7 +277,7 @@ async function pollKandilli() {
       console.warn('[Kandilli katalog]', parsed.skipped + '/' + body.result.length + ' kayıt atlandı; örnek neden: ' + (parsed.errors[0] || 'bilinmeyen alan hatası'));
     }
   } catch (error) {
-    sourceStatus.kandilli = { ...sourceStatus.kandilli, ok: false, error: error.message };
+    sourceStatus.kandilli = { ...sourceStatus.kandilli, ok: false, state: 'error', lastAttemptAt: kandilliLastAttemptAt, error: error.message };
     if (Date.now() - kandilliLastErrorLogAt > 60000) {
       kandilliLastErrorLogAt = Date.now();
       console.error('[Kandilli katalog]', error.message);
@@ -283,6 +290,9 @@ async function pollKandilli() {
 
 async function pollEMSC() {
   if (emscBusy) return; emscBusy = true;
+  emscLastAttemptAt = Date.now();
+  sourceStatus.emsc = { ...sourceStatus.emsc, state: 'connecting', lastAttemptAt: emscLastAttemptAt };
+  updateOverallStatus();
   try {
     const now = new Date();
     const params = new URLSearchParams({ format: 'json', starttime: new Date(now - 24 * 3600e3).toISOString(), endtime: new Date(+now + 3600e3).toISOString(),
@@ -295,8 +305,8 @@ async function pollEMSC() {
     const admitted = ingest(records, 'emsc');
     logCatalogPoll('EMSC', admitted.accepted, body.features.length, skipped, admitted.excluded);
     catalogPrimed.emsc = true;
-    sourceStatus.emsc = { ok: true, lastOk: Date.now(), error: null, skipped, records: admitted.accepted, excluded: admitted.excluded };
-  } catch (err) { sourceStatus.emsc = { ...sourceStatus.emsc, ok: false, error: err.message }; }
+    sourceStatus.emsc = { ok: true, state: 'online', lastOk: Date.now(), lastAttemptAt: emscLastAttemptAt, error: null, skipped, records: admitted.accepted, excluded: admitted.excluded };
+  } catch (err) { sourceStatus.emsc = { ...sourceStatus.emsc, ok: false, state: 'error', lastAttemptAt: emscLastAttemptAt, error: err.message }; }
   finally { emscBusy = false; }
   updateOverallStatus();
 }
@@ -347,6 +357,19 @@ function startEmscRealtime() {
   };
   ws.on('close', code => closed(`EMSC WebSocket kapandı (${code})`));
   ws.on('error', error => { emscRealtime.error = `EMSC WebSocket hatası: ${error.message}`; try { ws.terminate(); } catch {} });
+}
+
+// The browser's first source-status request also acts as a guarded wake-up:
+ // it restarts a stale catalog poll or upstream socket if the service resumed cold.
+function ensureBackgroundSourceConnections() {
+  const now = Date.now();
+  if (now - sourceWarmupLastAt < 3000) return;
+  sourceWarmupLastAt = now;
+  if (!afadBusy && now - afadLastAttemptAt > AFAD_POLL_MS * 1.5) void pollAFAD();
+  if (!kandilliBusy && now - kandilliLastAttemptAt > KANDILLI_POLL_MS * 1.5) void pollKandilli();
+  if (!emscBusy && now - emscLastAttemptAt > EMSC_POLL_MS * 1.5) void pollEMSC();
+  if (!emscReconnectTimer && (!emscSocket || ![WebSocket.CONNECTING, WebSocket.OPEN].includes(emscSocket.readyState))) startEmscRealtime();
+  if (!seedLinkReconnectTimer && !seedLinkState.connecting && (!seedLinkSocket || ![WebSocket.CONNECTING, WebSocket.OPEN].includes(seedLinkSocket.readyState))) startSeedLinkBackground();
 }
 
 const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
@@ -858,7 +881,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.url === '/config' && req.method === 'GET') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
-  if (req.url === '/sources' && req.method === 'GET') return json(res, 200, { region: 'Marmara ve yakın çevresi', bounds: REGION, sources: status.sources, emscRealtime: { ...emscRealtime }, note: 'Katalog yalnızca Marmara ve yakın çevresini kapsar. AFAD resmî katalog; Kandilli topluluk API aracısı; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' });
+  if (req.url === '/sources' && req.method === 'GET') { ensureBackgroundSourceConnections(); return json(res, 200, { region: 'Marmara ve yakın çevresi', bounds: REGION, sources: status.sources, emscRealtime: { ...emscRealtime }, upstreamConnections: { catalogPolling: { afad: afadBusy, kandilli: kandilliBusy, emsc: emscBusy }, seedLink: { connecting: seedLinkState.connecting, connected: seedLinkState.connected, handshakeReady: seedLinkState.handshakeReady, lastDataAt: seedLinkState.lastDataAt }, emscRealtime: { connected: emscRealtime.connected, reconnects: emscRealtime.reconnects } }, note: 'Katalog yalnızca Marmara ve yakın çevresini kapsar. AFAD resmî katalog; Kandilli topluluk API aracısı; EMSC FDSN/WebSocket. Katalog verisi ham istasyon dalga biçimi veya erken uyarı değildir.' }); }
   if (req.url === '/auth/google' && req.method === 'POST') {
     let body = ''; req.on('data', c => { body += c; if (body.length > 12000) req.destroy(); });
     req.on('end', async () => {
