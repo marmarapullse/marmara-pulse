@@ -120,28 +120,26 @@ test('verified public warning notifications are deduplicated and allow system so
   assert.match(handler, /handledVerifiedWarningIds\.has\(warningId\)/);
   assert.match(handler, /silent:false,renotify:true/);
   assert.match(handler, /requireInteraction:true/);
-  assert.match(html, /Özgün Japon EEW tarzından esinlenen sentetik desen/);
+  assert.match(html, /async function playVerifiedSiren\(testOnly=false\)/);
+  assert.match(html, /createOscillator\(\)/);
 });
 
-test('feature center is reachable from desktop and mobile navigation and has honest source boundaries', () => {
+test('current navigation exposes only the four implemented workspaces', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
-  assert.match(html, /id="v-kesfet"/);
-  assert.match(html, /const TABS = \['canli',[^;]*'kesfet'/);
-  assert.match(html, /data-go="kesfet"/);
-  assert.match(html, /featureApplyFilters/);
-  assert.match(html, /USGS kalitesinde,[^<]*ShakeMap[^<]*şu an bu uygulamaya bağlı değil/);
-  assert.match(html, /1999'dan itibaren/);
-  assert.match(css, /\.feature-list-grid/);
+  assert.match(html, /const TABS = \['canli', 'uyari', 'zemin', 'profil'\]/);
+  for (const tab of ['canli', 'uyari', 'zemin', 'profil']) {
+    assert.ok(html.includes('data-go="' + tab + '"'));
+    assert.ok(html.includes('id="v-' + tab + '"'));
+  }
+  assert.doesNotMatch(html, /data-go="kesfet"|id="v-kesfet"/);
 });
 
-test('feature filters use current catalog records and never present AI or store publication as active', () => {
+test('Iznik geomagnetic reference is preserved as research metadata, not live seismic data', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.match(html, /function renderFeatureFilters\(\)/);
-  assert.match(html, /const source=\[\.\.\.new Map/);
-  assert.match(html, /Henüz App Store veya Google Play mağaza yayını iddia edilmemektedir/);
-  assert.match(html, /Otomatik AI yorumlayıcı henüz bağlı değil/);
-  assert.match(html, /mapLayers\.fault=true/);
+  assert.match(html, /network:'MAG',code:'IZN'[^}]*displayName:'İznik Manyetik Gözlemevi'[^}]*stationKind:'geomagnetic',recordType:'reference'/);
+  assert.match(html, /Bunlar canlı akış kaydı değildir/);
+  assert.match(html, /recordType:'reference'/);
+  assert.doesNotMatch(html, /data-go="kesfet"|id="v-kesfet"/);
 });
 
 test('historical date filters include USGS history records and feature controls use app toast feedback', () => {
@@ -152,16 +150,14 @@ test('historical date filters include USGS history records and feature controls 
   assert.match(html, /renderFeatureHistory\(\)/);
 });
 
-test('live home map has a non-interactive ambient radar animation independent of earthquake events', () => {
- const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(__dirname,'interface.css'),'utf8');
- assert.match(html, /class="map-radar-overlay"/);
- assert.match(css, /@keyframes mapRadarSweep/);
- assert.match(css, /pointer-events:none/);
- assert.match(css, /prefers-reduced-motion:reduce/);
- assert.match(css, /mapRadarPing/);
+test('live map avoids a permanently animated radar overlay and respects reduced motion', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'interface.css'), 'utf8');
+  assert.doesNotMatch(html, /class="map-radar-overlay"/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(html, /function ripple\(q\)/);
+  assert.match(html, /requestAnimationFrame\(step\)/);
 });
-
 
 test('live quake map reuses markers and batches incoming catalog renders', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
@@ -217,7 +213,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v12/);
+  assert.match(sw, /marmara-pulse-shell-v22/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
@@ -233,7 +229,7 @@ test('detailed alert assets are served by the server and the test button uses th
   assert.ok(server.includes("pulse-alert-detail.css"));
   assert.ok(html.includes("/pulse-alert-detail.js?v=2"));
   assert.ok(html.includes("/pulse-alert-detail.css?v=2"));
-  assert.ok(script.includes("window.MarmaraPulseTestAlert=()=>render"));
+  assert.ok(script.includes("window.MarmaraPulseTestAlert=async function"));
   assert.ok(script.includes("addEventListener('click'"));
   assert.ok(css.includes("mp-test-screen"));
   const result = spawnSync(process.execPath, ['--check'], { input: script, encoding: 'utf8' });
@@ -262,7 +258,8 @@ test('station list and map expose only stations meeting Marmara and strict laten
   assert.match(html, /const acceptedRecords=getAcceptedStationRecords\(now\)/);
   assert.match(server, /assessStationData\(out\.station, admissionAgeMs\)/);
   assert.match(server, /maxAgeMs: 9999/);
-  assert.match(html, /5–10 saniye arası yalnızca Marmara içindeki istasyonlarda ikincil görüntülemedir/);
+  assert.match(html, /5–10 sn/);
+  assert.match(html, /10 saniye ve üzeri veri gösterilmez/);
 });
 
 
@@ -270,5 +267,5 @@ test('Marmara scope and nearby-city scope use separate geographic windows', () =
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /const MARMARA_AREA = \{ s: 39\.0, n: 42\.2, w: 25\.5, e: 32\.5 \}/);
   assert.match(html, /const b=s==='mar'\?MARMARA:MARMARA_AREA/);
-  assert.match(html, /Marmara çevresi/);
+  assert.ok(html.includes('<button id="t-mar" class="on" type="button">Marmara</button>'));
 });
