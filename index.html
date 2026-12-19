@@ -530,7 +530,7 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="(function(){function load(src,next){var s=document.createElement('script');s.src=src;s.onload=function(){if(typeof HAS_L!=='undefined')HAS_L=!!(window.L&&L.map);if(typeof initStationMap==='function')initStationMap(true);if(typeof initLiveMap==='function'&&!window.map)try{initLiveMap()}catch(e){}};s.onerror=next||function(){var h=document.getElementById('stationMapState');if(h)h.textContent='Harita kütüphanesi yüklenemedi. Ağ bağlantınızı kontrol edip yeniden deneyin.';};document.head.appendChild(s)}load('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',function(){load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js')})})()"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onload="window.MarmaraPulseLeafletLoaded&&window.MarmaraPulseLeafletLoaded()" onerror="(function(){function load(src,next){var s=document.createElement('script');s.src=src;s.onload=function(){if(typeof HAS_L!=='undefined')HAS_L=!!(window.L&&L.map);if(typeof initStationMap==='function')initStationMap(true);if(typeof initLiveMap==='function'&&!window.map)try{initLiveMap()}catch(e){}};s.onerror=next||function(){var h=document.getElementById('stationMapState');if(h)h.textContent='Harita kütüphanesi yüklenemedi. Ağ bağlantınızı kontrol edip yeniden deneyin.';};document.head.appendChild(s)}load('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',function(){load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js')})})()"></script>
 <script>
 const SEGMENTS = [
   {id:'ganos', n:'Ganos (Saros–Gaziköy)', rate:20, last:1912, lastEq:'9 Ağustos 1912 Mürefte–Şarköy (Mw 7.3)', ll:[[40.55,26.40],[40.62,26.80],[40.72,27.10],[40.80,27.40]]},
@@ -1691,7 +1691,7 @@ async function loadStationMetadata() {
   try {
     // Same-origin backend proxy tries EIDA Federator, EarthScope, then KOERI.
     // This avoids browser CORS and does not depend on the currently offline KOERI Station node.
-    const r=await fetch(STATION_META_ENDPOINT,{signal:AbortSignal.timeout(45000),headers:{Accept:'text/plain'}});
+    const r=await fetch(STATION_META_ENDPOINT,{signal:AbortSignal.timeout(12000),headers:{Accept:'text/plain'}});
     if(!r.ok){let detail='';try{const j=await r.json();detail=j.error||'';}catch{}throw Error(detail||`FDSN metadata HTTP ${r.status}`);}
     const raw=await r.text();
     const metadataSource=r.headers.get('X-Data-Source')||'EIDA sağlayıcısı';
@@ -3550,11 +3550,13 @@ let liveMapStarted = false, historyStarted = false, sequenceStarted = false, zem
 const TABS = ['canli', 'istasyon', 'uyari', 'zemin', 'profil'];
 function ensureLiveMap() {
   if (liveMapStarted) return;
-  liveMapStarted = true;
+  if (!HAS_L && window.L && typeof window.L.map === 'function') HAS_L = true;
+  if (!HAS_L) return;
   const el = $('map');
   if (!el) return;
+  liveMapStarted = true;
   initLiveMap();
-  if (!map && HAS_L) el.innerHTML = '<div class="empty">Harita başlatılamadı. Sayfayı yenileyip tekrar deneyin.</div>';
+  if (!map && HAS_L) { liveMapStarted = false; el.innerHTML = '<div class="empty">Harita başlatılamadı. Harita kaynağı yeniden deneniyor…</div>'; }
   if (map) requestAnimationFrame(() => map.invalidateSize({ animate: false }));
 }
 function ensureHistory() {
@@ -3583,31 +3585,42 @@ function ensureZemin() {
   drawSim(simP);
   if (zmap) requestAnimationFrame(() => zmap.invalidateSize({ animate: false }));
 }
+function prepareWorkspace(tab) {
+  if (curTab !== tab) return;
+  try {
+    if (tab === 'istasyon') {
+      initStationModule();
+      if (stationMap) stationMap.invalidateSize({ animate: false });
+    }
+    if (tab === 'zemin') ensureZemin();
+    if (tab === 'canli' && !appBooting) {
+      ensureLiveMap(); ensureHistory(); ensureSequence();
+      if (map) map.invalidateSize({ animate: false });
+    }
+    if (tab === 'profil') renderProfile();
+    if (tab === 'uyari' || tab === 'canli') updateOpsPanels();
+  } catch (e) { console.error('[nav] bölüm hazırlanamadı:', tab, e); }
+}
 function go(tab, nohash) {
   if (!TABS.includes(tab)) tab = 'canli';
   curTab = tab;
-  // Bir menü/alt panel hatası sayfa geçişini engellemesin.
   try { closeSheet(); } catch (e) { console.warn('[nav] sheet kapatma:', e); }
   try { closeMenu(); } catch (e) { console.warn('[nav] menu kapatma:', e); }
   TABS.forEach(t => { const view = $('v-' + t); if (view) view.hidden = t !== tab; });
   document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
   if (!nohash && location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
-  try {
-    if (tab === 'istasyon') {
-      initStationModule();
-      setTimeout(() => { if (stationMap) stationMap.invalidateSize({ animate: false }); }, 120);
-    }
-    if (tab === 'zemin') ensureZemin();
-    if (tab === 'canli') {
-      if (!appBooting) { ensureLiveMap(); ensureHistory(); ensureSequence(); }
-      setTimeout(() => { if (map) map.invalidateSize({ animate: false }); }, 100);
-    }
-    if (tab === 'profil') renderProfile();
-    if (tab === 'uyari' || tab === 'canli') updateOpsPanels();
-  } catch (e) { console.error('[nav] bölüm hazırlanamadı:', tab, e); }
+  // Paint the selected screen first; maps, canvas and data preparation run after the transition.
+  requestAnimationFrame(() => setTimeout(() => prepareWorkspace(tab), 0));
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { window.scrollTo(0, 0); }
 }
 window.MarmaraPulseNavigate = go;
+window.MarmaraPulseLeafletLoaded = function () {
+  HAS_L = !!(window.L && typeof window.L.map === 'function');
+  if (!HAS_L) return;
+  if (curTab === 'canli') ensureLiveMap();
+  if (curTab === 'istasyon') { initStationMap(); if (stationMap) stationMap.invalidateSize({ animate: false }); }
+  if (curTab === 'zemin') { initZMap(); if (zmap) zmap.invalidateSize({ animate: false }); }
+};
 document.addEventListener('click', e => {
   if (e.target instanceof Element) {
     const b = e.target.closest('[data-go]');
@@ -3618,7 +3631,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TAB
 
 /* ---------- Başlat ---------- */
 function init() {
-  // Keep the first screen responsive; expensive panels are created only when needed.
+  // First paint and navigation come first; the rest of the work is warmed in small idle slices.
   const run = (name, fn) => { try { fn(); } catch (error) { console.error('[init:' + name + ']', error); } };
   run('stream', startStream);
   run('station-relay', initStationRelayBackground);
@@ -3628,15 +3641,35 @@ function init() {
   run('soil-layer-default', () => { if (!Z.layers.length) Z.layers = P[0].l.map(x => x.slice()); });
   const hs = location.hash.slice(1);
   run('navigation', () => go(TABS.includes(hs) ? hs : 'canli', true));
-  appBooting = false;
-  const idle = () => {
-    if (document.hidden || curTab !== 'canli') return;
-    run('idle-live-map', ensureLiveMap);
-    run('idle-sequence', ensureSequence);
-    run('idle-history', ensureHistory);
+  const warmTasks = [
+    ['live-map', () => ensureLiveMap()],
+    ['station-workspace', () => initStationModule()],
+    ['soil-workspace', () => ensureZemin()],
+    ['sequence', () => ensureSequence()],
+    ['history', () => ensureHistory()]
+  ];
+  let warmIndex = 0;
+  const warmNext = () => {
+    if (warmIndex >= warmTasks.length) return;
+    if (document.hidden) { setTimeout(warmNext, 1200); return; }
+    const runNext = () => {
+      if (warmIndex >= warmTasks.length) return;
+      const [name, task] = warmTasks[warmIndex++];
+      if (name === 'live-map' || name === 'soil-workspace') HAS_L = !!(window.L && typeof window.L.map === 'function');
+      run('warm-' + name, task);
+      if (warmIndex < warmTasks.length) setTimeout(warmNext, 220);
+    };
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(deadline => {
+        if (!deadline.didTimeout && deadline.timeRemaining() < 3) { warmNext(); return; }
+        runNext();
+      }, { timeout: 3000 });
+    } else setTimeout(runNext, 250);
   };
-  if ('requestIdleCallback' in window) requestIdleCallback(idle, { timeout: 2200 });
-  else setTimeout(idle, 1000);
+  requestAnimationFrame(() => {
+    appBooting = false;
+    setTimeout(warmNext, 350);
+  });
   run('motion-preference', () => matchMedia('(prefers-reduced-motion:reduce)'));
 }
 try { init(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div class="callout bad" style="margin:16px">Başlatma hatası: ' + esc(e.message) + '</div>'); }

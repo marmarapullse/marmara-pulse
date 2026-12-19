@@ -26,3 +26,23 @@ test('performance layer limits mobile blur and respects reduced-motion preferenc
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css, /contain:layout paint/);
 });
+
+
+test('Leaflet does not block first app paint and tabs prepare their data after navigation', () => {
+  assert.ok(html.includes('<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"'));
+  assert.match(html, /onload="window\.MarmaraPulseLeafletLoaded/);
+  assert.match(html, /requestAnimationFrame\(\(\) => setTimeout\(\(\) => prepareWorkspace\(tab\), 0\)\)/);
+  for (const task of ['live-map','station-workspace','soil-workspace','sequence','history']) {
+    assert.ok(html.includes("['" + task + "',"), 'missing background warmup for ' + task);
+  }
+  assert.match(html, /AbortSignal\.timeout\(12000\)/);
+});
+
+test('service worker returns cached shell before its background network refresh', () => {
+  const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+  assert.match(sw, /marmara-pulse-shell-v24/);
+  assert.match(sw, /if\(cached\) return \{response:cached,refresh\}/);
+  assert.match(sw, /event\.respondWith\(work\.then\(result=>result\.response\)\)/);
+  assert.match(sw, /event\.waitUntil\(work\.then\(result=>result\.refresh\|\|Promise\.resolve\(\)\)/);
+  assert.match(sw, /\/sources.*\/history.*\/config/);
+});

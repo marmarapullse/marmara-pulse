@@ -41,11 +41,11 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v23/);
+  assert.match(sw, /marmara-pulse-shell-v24/);
   assert.match(sw, /ui-performance\.css/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
-  assert.match(sw, /new Request\(url\.pathname\)/);
+  assert.match(sw, /new Request\(url\.origin\+cachePath\)/);
   assert.match(sw, /cache\.put\(cacheKey,response\.clone\(\)\)/);
   assert.match(sw, /cache\.match\(cacheKey\)/);
 });
@@ -214,7 +214,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v23/);
+  assert.match(sw, /marmara-pulse-shell-v24/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
@@ -282,24 +282,21 @@ test('mobile navigation is bound before the main app bundle and survives module 
   assert.match(html.slice(bootstrap, appBundle), /fallbackNavigate\(button\.dataset\.go\)/);
 });
 
-test('maps, history and soil calculations are deferred until idle or the matching workspace opens', () => {
+test('maps, history and every workspace are warmed after the first screen is shown', () => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const start = html.indexOf('function init()');
   const end = html.indexOf('try { init(); }', start);
   const init = html.slice(start, end);
-  const idleStart = init.indexOf('const idle = () => {');
-  const idleEnd = init.indexOf('};', idleStart);
-  assert.ok(idleStart >= 0 && idleEnd > idleStart);
-  assert.doesNotMatch(init.slice(0, idleStart), /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
-  const idleBlock = init.slice(idleStart, idleEnd);
-  assert.match(idleBlock, /run\('idle-live-map', ensureLiveMap\)/);
-  assert.match(idleBlock, /run\('idle-history', ensureHistory\)/);
-  assert.match(idleBlock, /run\('idle-sequence', ensureSequence\)/);
-  assert.match(init, /requestIdleCallback\(idle/);
+  assert.doesNotMatch(init, /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
+  assert.match(init, /const warmTasks = \[/);
+  for (const task of ['live-map','station-workspace','soil-workspace','sequence','history']) {
+    assert.ok(init.includes("['" + task + "',"), 'missing idle warmup for ' + task);
+  }
+  assert.match(init, /requestIdleCallback\(deadline/);
+  assert.match(init, /appBooting = false/);
   assert.match(html, /function ensureZemin\(\)/);
   assert.match(html, /if \(tab === 'zemin'\) ensureZemin\(\)/);
 });
-
 test('mobile navigation stays tappable above the modal scrim and uses reduced repaint effects', () => {
   const css = fs.readFileSync(path.join(__dirname, 'ui-performance.css'), 'utf8');
   assert.match(css, /#tabbar\s*\{[^}]*z-index:1110/s);
