@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v22';
+const CACHE='marmara-pulse-shell-v23';
 const SHELL=['/','/app.css','/app.js','/assets/marmara-pulse-alarm.mp3'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await Promise.allSettled(SHELL.map(u=>c.add(new Request(u,{cache:'reload'}))));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
