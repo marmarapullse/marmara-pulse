@@ -348,7 +348,7 @@
         <div class="field"><label for="alertTone">Test sesi</label><select id="alertTone"><option value="double">İki çift kısa ton</option><option value="triple">Üç kısa vuruş</option><option value="rising">Yükselen ton</option></select></div>
         <div class="field"><label for="alertVolume">Ses seviyesi</label><input id="alertVolume" type="range" min="10" max="70" step="5" value="35"></div>
       </div>
-      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
+      <div class="row"><button class="btn pri" id="alertSoundTest" type="button">Test sesini çal</button><button class="btn" id="alertSirenTest" type="button">EEW siren testi</button><button class="btn" id="alertVibrateTest" type="button">Titreşimi dene</button></div>
       <div id="alertSoundStatus" class="tiny mut" role="status" aria-live="polite" style="margin-top:9px">Test bekliyor.</div>
     </div>
   </section>
@@ -716,7 +716,7 @@ function segLen(sg) { let s = 0; for (let i = 1; i < sg.ll.length; i++) s += kmD
    ===================================================================== */
 const MARMARA = { s: 39.9, n: 41.6, w: 26.0, e: 30.7 };
 const MARMARA_AREA = { s: 39.0, n: 42.2, w: 25.5, e: 32.5 };
-let quakes = [], scope = 'all', lastOk = null, audioCtx = null;
+let quakes = [], scope = 'mar', lastOk = null, audioCtx = null;
 const inMar = q => q.lat >= MARMARA.s && q.lat <= MARMARA.n && q.lon >= MARMARA.w && q.lon <= MARMARA.e;
 const color = m => m >= 5 ? '#ef4444' : m >= 4 ? '#f59e0b' : m >= 3 ? '#fde047' : '#10b981';
 
@@ -1180,7 +1180,14 @@ function startStream() {
     streamPrimed = true;
     logMessage('Deprem veri havuzu yüklendi: ' + quakes.length + ' kayıt');
   });
-  // İstasyon dalga akışı bu sürümde kullanıcı arayüzüne veya uyarı sistemine bağlanmaz.
+  // WebSocket 12 sn'den uzun süredir waveform taşımıyorsa aynı-origin SSE yedeğini kullan.
+  // processStationWaveform kendi örnek-zamanı anahtarıyla kopya paketleri tekilleştirir.
+  es.addEventListener('station_waveform', e => {
+    touch();
+    if (Date.now() - stationLastWsWaveAt <= 12000) return;
+    try { processStationWaveform(JSON.parse(e.data)); }
+    catch (error) { stationLog('SSE dalga paketi işlenemedi: ' + error.message); }
+  });
   es.addEventListener('verified-quake', e => { touch(); try { const q=JSON.parse(e.data); if(typeof window.MarmaraPulseCatalogAlert==='function')window.MarmaraPulseCatalogAlert(q); } catch(err) { logMessage('Doğrulanmış olay bildirimi işlenemedi: '+err.message); } });
    es.addEventListener('quake', e => {
     touch(); const q = JSON.parse(e.data);
