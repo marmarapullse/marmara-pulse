@@ -20,7 +20,7 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET')return;
   const url=new URL(request.url);
   if(url.origin!==self.location.origin)return;
-  // Live feeds and health endpoints must always bypass the app-shell cache.
+  // Never cache live catalogs, station metadata, waveforms, health or SSE/API responses.
   if(url.pathname.startsWith('/kandilli/')||url.pathname==='/stream'||url.pathname==='/health'||
      url.pathname==='/station-health'||url.pathname==='/early-warning-health'||
      url.pathname==='/sources'||url.pathname==='/history'||url.pathname==='/config')return;
