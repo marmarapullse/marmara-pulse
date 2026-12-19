@@ -12,11 +12,11 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Marmara Pulse · Sismik İzleme Merkezi</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/interface.css?v=5">
 <link rel="stylesheet" href="/pulse-alert-ux.css?v=3">
 <link rel="stylesheet" href="/pulse-alert-detail.css?v=2">
 <link rel="stylesheet" href="/pulse-redesign.css?v=3">
+<link rel="stylesheet" href="/ui-performance.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -3212,25 +3212,32 @@ async function refreshEarlyWarningPanel(){
     const sourceEl=$('eewSourceMode');if(sourceEl)sourceEl.textContent='Durum alınamadı';
   }finally{window.__eewBusy=false;}
 }
+let opsPanelSignature='';
+let opsPanelLastSoundInit=false;
 function updateOpsPanels(){
   const badge=$('badge'), badgeText=$('bt');
   const catalogOk=!!(badge&&!badge.classList.contains('off'));
   const sourceLabel=badgeText?.textContent?.trim() || 'Kaynak durumu kontrol ediliyor';
-  const recent=quakes.filter(q=>Number.isFinite(Date.parse(q.time)) && Date.now()-Date.parse(q.time)<=86400000);
-  if($('alertLevel'))$('alertLevel').textContent=catalogOk?'KATALOG AKTİF':'KAYNAK KONTROLÜ';
-  if($('alertHeadline'))$('alertHeadline').textContent=catalogOk?'Deprem katalogları izleniyor':'Katalog bağlantısı doğrulanamadı';
-  if($('alertExplain'))$('alertExplain').textContent=catalogOk?sourceLabel:'Kaynaklardan güncel veri alınamıyor. Son kayıtlar eski olabilir.';
-  if($('alertEventCount'))$('alertEventCount').textContent=String(recent.length);
-  if($('alertSourceCount'))$('alertSourceCount').textContent='3';
-  if($('alertEventList')){
-    const rows=recent.slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,8);
-    $('alertEventList').innerHTML=rows.length?rows.map(q=>'<div class="redesign-event-row"><span class="redesign-mag">M '+Number(q.mag).toFixed(1)+'</span><div><b>'+esc(q.place||'Konum bilgisi yok')+'</b><small>'+new Date(q.time).toLocaleString('tr-TR')+' · '+(Number.isFinite(+q.depth)?Number(q.depth).toFixed(1)+' km':'Derinlik yok')+'</small></div></div>').join(''):'<div class="empty">Son 24 saatte görüntülenecek katalog kaydı bulunmuyor.</div>';
+  const now=Date.now();
+  const recent=quakes.filter(q=>{const at=Date.parse(q.time);return Number.isFinite(at)&&now-at<=86400000;});
+  const rows=recent.slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,8);
+  const signature=[catalogOk,sourceLabel,recent.length,...rows.map(q=>[q.id,q.mag,q.place,q.time,q.depth].join('|'))].join('::');
+  if(signature!==opsPanelSignature){
+    opsPanelSignature=signature;
+    const setText=(id,value)=>{const el=$(id);if(el&&el.textContent!==String(value))el.textContent=String(value);};
+    setText('alertLevel',catalogOk?'KATALOG AKTİF':'KAYNAK KONTROLÜ');
+    setText('alertHeadline',catalogOk?'Deprem katalogları izleniyor':'Katalog bağlantısı doğrulanamadı');
+    setText('alertExplain',catalogOk?sourceLabel:'Kaynaklardan güncel veri alınamıyor. Son kayıtlar eski olabilir.');
+    setText('alertEventCount',recent.length);
+    setText('alertSourceCount','3');
+    const list=$('alertEventList');
+    if(list)list.innerHTML=rows.length?rows.map(q=>'<div class="redesign-event-row"><span class="redesign-mag">M '+Number(q.mag).toFixed(1)+'</span><div><b>'+esc(q.place||'Konum bilgisi yok')+'</b><small>'+new Date(q.time).toLocaleString('tr-TR')+' · '+(Number.isFinite(+q.depth)?Number(q.depth).toFixed(1)+' km':'Derinlik yok')+'</small></div></div>').join(''):'<div class="empty">Son 24 saatte görüntülenecek katalog kaydı bulunmuyor.</div>';
+    const led=$('commandLed');if(led)led.className='command-led '+(catalogOk?'live':'');
+    setText('commandStateText',catalogOk?'Deprem katalogları izleniyor':'Kaynak bağlantısı kontrol ediliyor');
+    setText('commandStateDetail',catalogOk?'AFAD, Kandilli veri aracısı ve EMSC katalog kayıtları kontrol ediliyor. Bu sürümde yalnızca deprem katalog kayıtları kullanılır.':'Katalog kaynaklarından doğrulanabilir güncel kayıt bekleniyor. Yalnızca katalog verisi kullanılır.');
+    setText('commandCatalogCount',recent.length);
   }
-  if($('commandLed'))$('commandLed').className='command-led '+(catalogOk?'live':'');
-  if($('commandStateText'))$('commandStateText').textContent=catalogOk?'Deprem katalogları izleniyor':'Kaynak bağlantısı kontrol ediliyor';
-  if($('commandStateDetail'))$('commandStateDetail').textContent=catalogOk?'AFAD, Kandilli veri aracısı ve EMSC katalog kayıtları kontrol ediliyor. Bu sürümde yalnızca deprem katalog kayıtları kullanılır.':'Katalog kaynaklarından doğrulanabilir güncel kayıt bekleniyor. Yalnızca katalog verisi kullanılır.';
-  if($('commandCatalogCount'))$('commandCatalogCount').textContent=String(recent.length);
-  initAlertSoundDemo();
+  if(!opsPanelLastSoundInit){initAlertSoundDemo();opsPanelLastSoundInit=true;}
 }
 
 function drawLab(){
@@ -3297,7 +3304,16 @@ function initResearchModules(){
  drawLab();
  }
 }
-setInterval(updateOpsPanels,2000);
+// Arka planda gereksiz DOM taraması/yeniden çizimi yapma; görünürken 10 sn'de bir güncelle.
+let opsPanelTimer=0;
+function scheduleOpsPanelRefresh(){
+  if(opsPanelTimer)clearTimeout(opsPanelTimer);
+  if(document.hidden)return;
+  updateOpsPanels();
+  opsPanelTimer=setTimeout(scheduleOpsPanelRefresh,10000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(opsPanelTimer)clearTimeout(opsPanelTimer);opsPanelTimer=0;}else scheduleOpsPanelRefresh();});
+scheduleOpsPanelRefresh();
 
 
 /* ---------- Özellik merkezi: gerçek katalog verisiyle özet ve filtreler ---------- */
