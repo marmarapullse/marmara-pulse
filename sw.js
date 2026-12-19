@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v23';
+const CACHE='marmara-pulse-shell-v24';
 const SHELL=['/','/interface.css','/pulse-redesign.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js','/ui-performance.css','/assets/marmara-pulse-alarm.mp3'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -20,27 +20,38 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET')return;
   const url=new URL(request.url);
   if(url.origin!==self.location.origin)return;
-  // Never cache live catalogs, station metadata, waveforms, health or SSE/API responses.
+  // Live feeds and health endpoints must always bypass the app-shell cache.
   if(url.pathname.startsWith('/kandilli/')||url.pathname==='/stream'||url.pathname==='/health'||
      url.pathname==='/station-health'||url.pathname==='/early-warning-health'||
      url.pathname==='/sources'||url.pathname==='/history'||url.pathname==='/config')return;
-  if(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/interface.css'||url.pathname==='/pulse-redesign.css'||url.pathname==='/ui-performance.css'){
-    event.respondWith((async()=>{
-      const cache=await caches.open(CACHE);
-      const cacheKey=(url.pathname==='/interface.css'||url.pathname==='/pulse-redesign.css'||url.pathname==='/ui-performance.css')?new Request(url.pathname):request;
-      try{
-        const response=await fetch(request);
-        if(response.ok)cache.put(cacheKey,response.clone());
-        return response;
-      }catch(error){
-        const cached=await cache.match(cacheKey);
-        if(cached)return cached;
-        throw error;
-      }
-    })());
-  }
-});
 
+  const shellPaths=new Set([
+    '/','/index.html','/interface.css','/pulse-redesign.css','/ui-performance.css',
+    '/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js'
+  ]);
+  if(!shellPaths.has(url.pathname))return;
+
+  const cachePath=(url.pathname==='/'||url.pathname==='/index.html')?'/':url.pathname;
+  const cacheKey=new Request(url.origin+cachePath);
+  const work=(async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(cacheKey);
+    const refresh=fetch(request,{cache:'no-store'}).then(response=>{
+      if(response.ok) return cache.put(cacheKey,response.clone()).then(()=>response);
+      return response;
+    });
+    if(cached) return {response:cached,refresh};
+    try { return {response:await refresh,refresh:null}; }
+    catch(error) {
+      const fallback=await cache.match(cacheKey);
+      if(fallback)return {response:fallback,refresh:null};
+      throw error;
+    }
+  })();
+  event.respondWith(work.then(result=>result.response));
+  // When the shell is cached, complete the refresh after returning it immediately.
+  event.waitUntil(work.then(result=>result.refresh||Promise.resolve()).catch(()=>{}));
+});
 
 // Open Marmara Pulse when the user taps a system notification.
 self.addEventListener('notificationclick',event=>{
