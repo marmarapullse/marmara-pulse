@@ -1218,7 +1218,7 @@ document.querySelectorAll('#hist .tabs button').forEach(b => b.onclick = () => {
 
 /* Canlı katalog akışı (SSE): kalp atışı gözcüsü, üstel geri çekilmeyle yeniden bağlanma,
    bağlantı kopukken kaçırılan depremler için uyarı ve sunucudaki revizyonların ('update') işlenmesi. */
-let streamStatusOk = null, streamES = null, streamRetry = 0, streamTimer = 0, streamLastEvent = 0, streamPrimed = false;
+let streamStatusOk = null, streamStatusState = null, streamES = null, streamRetry = 0, streamTimer = 0, streamLastEvent = 0, streamPrimed = false;
 const notifiedQuakeIds = new Set();
 function handleNewQuake(q) {
   if (!q || !q.id || notifiedQuakeIds.has(q.id)) return;
@@ -1256,15 +1256,29 @@ function applyCatalogStatus(s) {
   renderAfadFeed();
   const sourceValues = Object.values(sources);
   const ok = typeof s.ok === 'boolean' ? s.ok : sourceValues.some(source => source && source.ok);
+  const connecting = sourceValues.some(source => source?.state === 'connecting') ||
+    Boolean(s.upstreamConnections?.seedLink?.connecting && !s.upstreamConnections?.seedLink?.handshakeReady);
+  const nextState = ok ? (connecting ? 'partial' : 'online') : connecting ? 'connecting' : 'offline';
   const sourceTimes = sourceValues.map(source => Number(source?.lastOk) || 0);
   if (s.emscRealtime?.lastMessageAt) sourceTimes.push(Number(s.emscRealtime.lastMessageAt) || 0);
   lastOk = Number(s.lastOk) || Math.max(0, ...sourceTimes) || null;
   const badge = $('badge'), label = $('bt');
   if (badge && label) {
     badge.classList.toggle('off', !ok);
-    label.textContent = ok ? 'Katalog aktif' : 'Kaynaklar yanıt vermiyor';
+    label.textContent = nextState === 'online' ? 'Katalog aktif' :
+      nextState === 'partial' ? 'Katalog erişilebilir · diğer kaynaklar bağlanıyor' :
+      nextState === 'connecting' ? 'Kaynaklara bağlanılıyor…' : 'Kaynaklar yanıt vermiyor';
   }
-  if (streamStatusOk !== ok) logMessage(ok ? 'Katalog kaynakları erişilebilir.' : 'Katalog kaynaklarına erişilemiyor.');
+  if (streamStatusState !== nextState) {
+    const messages = {
+      online: 'Katalog kaynakları erişilebilir.',
+      partial: 'Bazı katalog kaynakları erişilebilir; diğer bağlantılar tamamlanıyor.',
+      connecting: 'Katalog kaynaklarına bağlanılıyor.',
+      offline: 'Katalog kaynaklarına erişilemiyor.'
+    };
+    logMessage(messages[nextState]);
+  }
+  streamStatusState = nextState;
   streamStatusOk = ok;
 }
 async function refreshCatalogStatus() {
