@@ -48,7 +48,7 @@
 #v-zemin .building-scene-legend{display:flex;gap:14px;flex-wrap:wrap;margin:11px 0;color:#a9bfca;font-size:.68rem}
 #v-zemin .building-scene-legend span{display:flex;align-items:center;gap:6px}
 #v-zemin .legend-dot{width:7px;height:7px;border-radius:50%;background:var(--z-mint)}
-#v-zemin .legend-dot.neighbor{background:#82a6c3}.#v-zemin .legend-dot.ground{background:#d4a86e}
+#v-zemin .legend-dot.neighbor{background:#82a6c3}#v-zemin .legend-dot.ground{background:#d4a86e}
 #v-zemin .building-scene-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #v-zemin .building-scene-metrics>div{padding:9px;border:1px solid var(--z-line);border-radius:10px;background:rgba(255,255,255,.025);min-width:0}
 #v-zemin .building-scene-metrics small,#v-zemin .building-scene-metrics b{display:block}
