@@ -56,6 +56,7 @@
     <button data-go="istasyon">İstasyon Ağı</button>
     <button data-go="uyari">Olaylar ve Uyarılar</button>
     <button data-go="zemin">Zemin ve Bina</button>
+    <button type="button" onclick="location.href='/research.html'">Araştırma Merkezi</button>
     <button data-go="profil">Hesabım</button>
   </nav>
   <div class="grow"></div>
@@ -128,6 +129,7 @@
       <div class="home-actions">
         <button class="btn pri" data-go="uyari">Olay merkezini aç <span>↗</span></button>
         <button class="btn home-secondary" data-go="zemin">Zemin ve binam</button>
+        <button class="btn home-secondary" type="button" onclick="location.href='/research.html'">Araştırma merkezi</button>
       </div>
     </div>
     <div class="home-orbit" aria-hidden="true">
@@ -355,119 +357,24 @@
     </div>
   </section>
 
-<!-- ===================== İSTASYON AĞI ===================== -->
+<!-- ===================== İSTASYON AĞI · KULLANICI HİZMETİ KAPALI ===================== -->
 <section id="v-istasyon" class="view" hidden>
-  <header class="station-hero">
-    <div class="kicker">MARMARA PULSE / GERÇEK DALGA GÖZLEMİ</div>
-    <h2>Marmara’yı istasyonlardan izle</h2>
-    <p>Gerçek, kalibre edilmiş dalga paketleri; örnek zamanı, veri yaşı ve kaynak bilgisiyle birlikte gösterilir. Bağlantı kurulması tek başına canlı veri alındığı anlamına gelmez.</p>
-    <div class="pulse-mast">
-      <div class="pulse-orb"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></div>
-      <div class="pulse-copy"><b id="stConnState" role="status" aria-live="polite">Sunucu istasyon sağlık bilgisi kontrol ediliyor…</b><small id="stMetaState">Gerçek dalga paketi bekleniyor.</small></div>
+  <article class="panel station-closed-notice" style="margin-top:18px;padding:clamp(22px,4vw,42px);border:1px solid rgba(230,187,113,.24);border-radius:22px;background:linear-gradient(135deg,rgba(230,187,113,.08),rgba(12,20,33,.96))">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="display:inline-flex;padding:6px 10px;border-radius:99px;background:rgba(230,187,113,.12);border:1px solid rgba(230,187,113,.3);color:#e6bb71;font-size:10px;letter-spacing:.12em;font-weight:800">KULLANICI HİZMETİ KAPALI</span>
+      <span style="color:var(--muted);font-size:10px">MARMARA PULSE / İSTASYON AĞI</span>
     </div>
-    <div class="st-metrics">
-      <div class="st-metric"><b id="stMetaCount">0</b><small>Kabul edilen istasyon</small></div>
-      <div class="st-metric"><b id="stLiveCount">0</b><small>5 saniye altı veri</small></div>
-      <div class="st-metric"><b id="stLastAge">—</b><small>Son örnek yaşı</small></div>
-      <div class="st-metric"><b id="stMetaUpdated">—</b><small>Metaveri güncellemesi</small></div>
-      <div class="st-metric"><b id="commandLiveCount">0</b><small>Canlı dalga istasyonu</small></div>
-      <div class="st-metric"><b id="commandTriggerCount">0</b><small>Araştırma tetik adayı</small></div>
+    <h2 style="font-size:clamp(25px,4vw,38px);line-height:1.1;margin:18px 0 12px">İstasyon verisi, doğrulama koşulları sağlanana kadar kullanıcıya sunulmuyor.</h2>
+    <p style="max-width:760px;color:var(--muted);font-size:13px;line-height:1.8">Kamuya yanlış, eksik veya doğrulanmamış ölçüm ve bildirim sunmamak için istasyon ekranı geçici olarak kapatılmıştır. Yeterli ve güvenilir veri kaynağı sağlanamadığından bu bölüm üzerinden canlı dalga, istasyon durumu veya deprem uyarısı yayımlanmaz.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:22px 0">
+      <div style="padding:15px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.14)"><b style="display:block;font-size:12px">Arka plan çalışması</b><small style="color:var(--muted);font-size:11px">Teknik veri toplama ve kaynak doğrulama çalışmaları ayrı ortamda sürdürülebilir.</small></div>
+      <div style="padding:15px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.14)"><b style="display:block;font-size:12px">Kamuya açık bildirim</b><small style="color:var(--muted);font-size:11px">Doğrulanmış istasyon verisi bulunmadan istasyon temelli uyarı üretilmez.</small></div>
     </div>
-  </header>
-
-  <div class="station-hero station-iznik">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div><span class="kicker">ÖZEL ARAŞTIRMA NOKTASI</span><h3 style="margin:6px 0 0">İznik Manyetik Gözlemevi</h3></div>
-      <span class="lab-badge">İZNİK · ÖZEL İZLEME</span>
-    </div>
-    <p>MAG.IZN, jeomanyetik araştırma referansı olarak tutulur. Manyetometre verisi sismik dalga verisi değildir; tek başına deprem tetiklemez ve erken uyarı üretmez. İstanbul ISK kaydı bulunursa tarihsel karşılaştırma arşivinde tutulur.</p>
-  </div>
-
-  <div class="station-layout">
-    <section class="panel station-panel">
-      <div class="ph"><span>Canlı istasyon haritası</span><div class="station-map-tools"><button class="btn ghost" id="stMapFit" type="button">İstasyonlara sığdır</button><button class="btn ghost" id="stMapRetry" type="button">Haritayı yenile</button></div></div>
-      <div class="station-map-wrap"><div id="stationMap" class="station-map" role="img" aria-label="Marmara bölgesindeki kabul edilmiş canlı sismik istasyonlar"></div><div id="stationMapState" class="station-map-state">Kabul ölçütlerini karşılayan canlı istasyon bekleniyor</div></div>
-      <div class="station-map-legend"><span><i style="background:#4de0c1"></i> 5 saniye ve altı</span><span><i style="background:#f6bd62"></i> 5–10 saniye ikincil</span><span><i style="background:#a78bfa"></i> Simülasyon</span></div>
-    </section>
-
-    <section class="panel station-panel">
-      <div class="ph"><span>İstasyon envanteri</span><span class="lab-badge">MARMARA ODAKLI</span></div>
-      <div class="station-tools">
-        <input id="stationSearch" type="search" placeholder="İstasyon ara…" aria-label="İstasyon ara">
-        <select id="stationNetwork" aria-label="İstasyon ağı"><option value="">Tüm ağlar</option></select>
-        <select id="stationStatusFilter" aria-label="Veri tazeliği"><option value="">Tüm durumlar</option><option value="live">5 sn altı</option><option value="secondary">5–10 sn ikincil</option><option value="candidate">Tetik adayı</option></select>
-      </div>
-      <div id="stationSummary" class="station-summary">Kaynak metaverisi ve gerçek dalga paketleri bekleniyor.</div>
-      <div id="stationList" class="station-list"><div class="empty">Henüz kabul ölçütlerini karşılayan gerçek istasyon verisi yok.</div></div>
-    </section>
-  </div>
-
-  <section class="panel station-panel" style="margin-top:14px">
-    <div class="ph"><span>Dalga akışı ve istasyon bağlantısı</span><span class="lab-badge" id="stWaveBadge">VERİ BEKLENİYOR</span></div>
-    <div style="padding:14px">
-      <div class="row" style="align-items:end">
-        <div class="field" style="flex:1;min-width:220px"><label for="stWsUrl">İstasyon WebSocket adresi</label><input id="stWsUrl" type="url" autocomplete="url"></div>
-        <button class="btn pri" id="stConnect" type="button">Bağlan</button>
-        <button class="btn" id="stDisconnect" type="button" disabled>Bağlantıyı kes</button>
-      </div>
-      <div class="row" style="margin-top:10px;justify-content:space-between"><b id="stPga">PGA —</b><span class="tiny mut" id="stWaveCaption">Kalibre edilmiş dalga verisi bekleniyor.</span></div>
-      <canvas id="stationWave" class="st-wave" width="960" height="190" aria-label="Son istasyon dalga örnekleri"></canvas>
-      <div class="st-stage">
-        <div id="stStageA"><b>1 · Kaynak</b><small>Gerçek paket bekleniyor</small></div>
-        <div id="stStageB"><b>2 · Kalibrasyon</b><small>Alet yanıtı ve fiziksel birim doğrulanmalı</small></div>
-        <div id="stStageC"><b>3 · STA/LTA</b><small>Yalnızca zamanında ve kalibre veri değerlendirilir</small></div>
-      </div>
-      <div class="row" style="margin-top:10px;align-items:center">
-        <div class="field" style="width:150px"><label for="stQuorum">Araştırma kümesi eşiği</label><select id="stQuorum"><option value="3">3 istasyon</option><option value="4" selected>4 istasyon</option><option value="5">5 istasyon</option></select></div>
-        <button class="btn" id="stDemo" type="button">Simülasyonu dene</button>
-        <button class="btn ghost" id="stClear" type="button">Temizle</button>
-        <button class="btn ghost" id="stReload" type="button">Metaveriyi yenile</button>
-        <button class="btn ghost" id="stExport" type="button">CSV dışa aktar</button>
-      </div>
-      <div id="stDecision" class="st-status warn" style="margin-top:10px">Otomatik erken uyarı kapalı. Araştırma tetik adayları kamu alarmı değildir.</div>
-      <pre id="stLog" class="st-log" aria-live="polite" style="margin-top:10px">İstasyon modülü açıldığında kaynak ve paket günlükleri burada gösterilir.</pre>
-    </div>
-  </section>
-
-  <details class="adv" style="margin-top:14px">
-    <summary>Gelişmiş araçlar · FDSN arşiv ve kanal kontrolü</summary>
-    <div>
-      <div class="row" style="justify-content:space-between"><b>FDSN / MiniSEED / StationXML</b><span id="koeriHealthBadge" class="lab-badge">SERVİS KONTROL EDİLMEDİ</span></div>
-      <p class="tiny mut">Bu alan arşiv erişimini ve kanal metaverisini inceler. Arşiv verisi canlı SeedLink akışı veya erken uyarı verisi yerine geçmez.</p>
-      <div class="f2">
-        <div class="field"><label for="koeriStation">İstasyonlar</label><select id="koeriStation" multiple size="5"></select></div>
-        <div class="field"><label for="koeriChannel">Dikey kanal</label><select id="koeriChannel"><option value="">Kanal seçilmedi</option></select></div>
-        <div class="field"><label for="koeriStart">Başlangıç</label><input id="koeriStart" type="datetime-local"></div>
-        <div class="field"><label for="koeriEnd">Bitiş</label><input id="koeriEnd" type="datetime-local"></div>
-      </div>
-      <div class="row" style="margin-top:10px"><button class="btn" id="koeriCheck" type="button">Kanal uygunluğunu denetle</button><button class="btn" id="koeriDownload" type="button">Arşiv dalgasını indir</button><button class="btn ghost" id="koeriHealth" type="button">Servis sağlığı</button></div>
-      <div id="koeriAvailability" class="st-status" style="margin-top:10px">Arşiv kontrolü bekleniyor.</div>
-      <div id="koeriResult" class="tiny mut" style="margin-top:8px"></div>
-      <div id="koeriTracePanel" hidden><div id="koeriTraceMeta" class="tiny mut"></div><canvas id="koeriTraceCanvas" width="960" height="180"></canvas></div>
-    </div>
-  </details>
-
-  <section class="panel" style="margin-top:14px">
-    <div class="ph"><span>Erken uyarı hazırlık kapısı</span><span class="lab-badge" id="eewOverall">UYARI KİLİTLİ</span></div>
-    <div style="padding:14px">
-      <div class="callout warn" id="eewBlockReason">P-dalgası seçici henüz devrede değil. Bu nedenle otomatik erken uyarı, siren ve kamu bildirimi kapalıdır.</div>
-      <div class="st-metrics">
-        <div class="st-metric"><b id="eewFreshness">—</b><small id="eewFreshLabel">Canlı veri tazeliği</small></div>
-        <div class="st-metric"><b id="eewSourceMode">—</b><small>Kaynak türü</small></div>
-        <div class="st-metric"><b id="eewStations">0 / 4</b><small>Uygun istasyon</small></div>
-        <div class="st-metric"><b id="eewCandidates">0</b><small>Araştırma tetik adayı</small></div>
-      </div>
-      <div class="station-tools" style="grid-template-columns:1fr"><progress id="eewFreshProgress" max="100" value="0" style="width:100%"></progress><small id="eewFreshNote" class="tiny mut">İstasyon paketleri sağlanmadan uyarı yolu açılmaz.</small></div>
-      <div class="st-stage">
-        <div id="eewStage1"><b>1 · Canlı kaynak</b><small></small></div>
-        <div id="eewStage2"><b>2 · Veri yaşı</b><small></small></div>
-        <div id="eewStage3"><b>3 · İstasyon çoğunluğu</b><small></small></div>
-        <div id="eewStage4"><b>4 · P-dalgası</b><small>P-dalgası seçici henüz devrede değil</small></div>
-        <div id="eewStage5"><b>5 · Olay konumu</b><small></small></div>
-        <div id="eewStage6"><b>6 · Yetkili uyarı kapısı</b><small>Kapalı</small></div>
-      </div>
-    </div>
-  </section>
+    <button class="btn pri" type="button" onclick="location.href='/research.html'">Sismotektonik araştırma merkezini aç <span>↗</span></button>
+  </article>
+  <style>
+    #v-istasyon > :not(.station-closed-notice){display:none!important}
+  </style>
 </section>
 
 <!-- ===================== HESAP ===================== -->
@@ -476,7 +383,7 @@
 
 <nav id="tabbar" aria-label="Ana menü">
   <button data-go="canli" class="on"><svg><use href="#i-pulse"/></svg><span>Genel</span></button>
-  <button data-go="istasyon"><svg><use href="#i-target"/></svg><span>İstasyon</span></button>
+  <button type="button" onclick="location.href='/research.html'"><svg><use href="#i-grid"/></svg><span>Araştırma</span></button>
   <button data-go="uyari"><svg><use href="#i-shield"/></svg><span>Olaylar</span></button>
   <button data-go="zemin"><svg><use href="#i-build"/></svg><span>Zemin & Bina</span></button>
   <button data-go="profil"><svg><use href="#i-user"/></svg><span>Hesabım</span></button>
