@@ -376,6 +376,25 @@
     };
   }
 
+  function boxAreaKm2(box) {
+    if (!box || ![box.minLat, box.maxLat, box.minLon, box.maxLon].every(Number.isFinite)) return null;
+    const radius = 6371.0088;
+    const rad = value => value * Math.PI / 180;
+    const width = rad(box.maxLon - box.minLon);
+    const height = Math.sin(rad(box.maxLat)) - Math.sin(rad(box.minLat));
+    const area = radius * radius * width * height;
+    return Number.isFinite(area) && area > 0 ? area : null;
+  }
+
+  function annualizedDensity(events, box, from, to) {
+    const area = boxAreaKm2(box);
+    const start = Date.parse(from + 'T00:00:00Z');
+    const end = Date.parse(to + 'T23:59:59.999Z');
+    const years = (end - start + 1) / (365.25 * 86400000);
+    if (!area || !Number.isFinite(years) || years <= 0) return null;
+    return events.length / (area / 1000) / years;
+  }
+
   function yearlyCounts(events, fromYear, toYear) {
     const result = [];
     for (let year = fromYear; year <= toYear; year++) {
@@ -408,7 +427,7 @@
   const api = {
     normalizeEvent, parseCsv, parseJson, parseGeoJson, parseXml, parseNordic, parseIsf,
     parseFileContent, mergeEvents, dateInRange, insideBox, classifyEvent, summarize,
-    yearlyCounts, magnitudeBins, exploratoryBValue
+    boxAreaKm2, annualizedDensity, yearlyCounts, magnitudeBins, exploratoryBValue
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.MarmaraResearchCore = api;
