@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Marmara Pulse KAF Marmara Deprem Araştırma Arşivi",
+    "status": "awaiting_verified_afad_catalog_files",
+    "sourceMethod": "AFAD web Deprem Kataloğu dosya çıktısı; Kandilli katalog dosyası ayrı kaynak olarak eşleştirilecek",
+    "startDate": "2011-01-01",
+    "endDate": "2026-12-24",
+    "minMagnitude": 2,
+    "maxMagnitude": null,
+    "depthFilter": false,
+    "downloadedAt": null,
+    "recordCount": 0,
+    "note": "Gerçek katalog dosyaları doğrulanıp içe aktarılmadan analiz sonucu gösterilmez."
+  },
+  "events": []
+}
