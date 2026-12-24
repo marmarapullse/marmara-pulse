@@ -124,6 +124,13 @@
     const hasRegions = Boolean(state.northBox && state.southBox);
     $('northCount').textContent = hasRegions ? state.north.length.toLocaleString('tr-TR') : '—';
     $('southCount').textContent = hasRegions ? state.south.length.toLocaleString('tr-TR') : '—';
+    const range = dates();
+    const northArea = hasRegions ? core.boxAreaKm2(state.northBox) : null;
+    const southArea = hasRegions ? core.boxAreaKm2(state.southBox) : null;
+    const northDensity = hasRegions ? core.annualizedDensity(state.north, state.northBox, range.from, range.to) : null;
+    const southDensity = hasRegions ? core.annualizedDensity(state.south, state.southBox, range.from, range.to) : null;
+    $('northDensity').textContent = hasRegions ? northArea.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' km² · ' + northDensity.toFixed(2) + ' olay / 1.000 km² / yıl' : 'Koordinat penceresini tamamlayın';
+    $('southDensity').textContent = hasRegions ? southArea.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' km² · ' + southDensity.toFixed(2) + ' olay / 1.000 km² / yıl' : 'Koordinat penceresini tamamlayın';
     $('northMean').textContent = hasRegions ? formatMean(core.summarize(state.north).meanMagnitude) : '—';
     $('southMean').textContent = hasRegions ? formatMean(core.summarize(state.south).meanMagnitude) : '—';
     $('northB').textContent = hasRegions ? formatB(core.exploratoryBValue(state.north, 2.0)) : '—';
@@ -134,7 +141,7 @@
     updateImpactText();
     updateMap(state.filtered);
     $('mapCount').textContent = state.filtered.length.toLocaleString('tr-TR') + ' katalog olayı · ' +
-      state.north.length.toLocaleString('tr-TR') + ' kuzey · ' + state.south.length.toLocaleString('tr-TR') + ' güney';
+      state.north.length.toLocaleString('tr-TR') + ' kuzey · ' + state.south.length.toLocaleString('tr-TR') + ' güney · ' + state.overlap.length.toLocaleString('tr-TR') + ' ortak';
     if (!hasEvents) {
       $('simulationExplanation').textContent = 'Gerçek katalog dosyası henüz eklenmediği için zaman simülasyonu devre dışı. Veri eklendiğinde olaylar kronolojik olarak oynatılacak.';
     }
