@@ -10,18 +10,16 @@
     northBox: null, southBox: null, map: null, markers: null, bounds: null,
     playTimer: null, playing: false
   };
-  const settingsKey = 'marmara-pulse-research-regions-v1';
-  const inputs = {
-    north: ['nMinLat', 'nMaxLat', 'nMinLon', 'nMaxLon'],
-    south: ['sMinLat', 'sMaxLat', 'sMinLon', 'sMaxLon']
-  };
+  const settingsKey = 'marmara-pulse-research-selection-v1';
 
-  function readBox(prefix) {
-    const ids = inputs[prefix];
-    const values = ids.map(id => Number($(id).value));
-    if (ids.some(id => $(id).value.trim() === '') || !values.every(Number.isFinite)) return null;
-    const box = { minLat: values[0], maxLat: values[1], minLon: values[2], maxLon: values[3] };
-    if (box.minLat < -90 || box.maxLat > 90 || box.minLon < -180 || box.maxLon > 180 ||
+  function validBox(value) {
+    if (!value || typeof value !== 'object') return null;
+    const box = {
+      minLat: Number(value.minLat), maxLat: Number(value.maxLat),
+      minLon: Number(value.minLon), maxLon: Number(value.maxLon)
+    };
+    if (!Object.values(box).every(Number.isFinite) ||
+        box.minLat < -90 || box.maxLat > 90 || box.minLon < -180 || box.maxLon > 180 ||
         box.minLat >= box.maxLat || box.minLon >= box.maxLon) return null;
     return box;
   }
@@ -29,19 +27,23 @@
   function loadSettings() {
     try {
       const settings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
-      for (const prefix of ['north', 'south']) {
-        const values = settings[prefix];
-        if (Array.isArray(values) && values.length === 4) {
-          inputs[prefix].forEach((id, index) => { $(id).value = values[index] == null ? '' : values[index]; });
-        }
-      }
+      if (['compare', 'north', 'south'].includes(settings.regionChoice)) $('regionChoice').value = settings.regionChoice;
     } catch (_) {}
   }
 
   function saveSettings() {
-    const settings = {};
-    for (const prefix of ['north', 'south']) settings[prefix] = inputs[prefix].map(id => $(id).value);
-    try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch (_) {}
+    try { localStorage.setItem(settingsKey, JSON.stringify({ regionChoice: $('regionChoice').value })); } catch (_) {}
+  }
+
+  function resolveStudyAreas() {
+    const configured = state.archive.meta && state.archive.meta.studyAreas || {};
+    const choice = $('regionChoice').value;
+    state.northBox = choice === 'south' ? null : validBox(configured.north && configured.north.bounds);
+    state.southBox = choice === 'north' ? null : validBox(configured.south && configured.south.bounds);
+    return {
+      northReady: choice !== 'south' && Boolean(state.northBox),
+      southReady: choice !== 'north' && Boolean(state.southBox)
+    };
   }
 
   function setArchiveState(kind, title, message, count) {
@@ -61,13 +63,21 @@
       if (!archive || !Array.isArray(archive.events)) throw new Error('Arşiv biçimi beklenen yapıda değil.');
       state.archive = archive;
       if (!archive.events.length) {
-        setArchiveState('', 'AFAD katalog dosyası henüz araştırma arşivine alınmadı',
-          'Bu ekranda gerçek analiz göstermek için AFAD Deprem Kataloğu S-File çıktısı ve varsa Kandilli katalog dosyası doğrulanıp içe aktarılmalı. Boş veriyle grafik veya sonuç üretilmez.',
-          '0 kayıt');
+        setArchiveState('', 'Hazır araştırma veri paketi henüz yayımlanmadı',
+          'Kullanıcı dosya yüklemez. AFAD ve Kandilli katalogları proje ekibi tarafından hazırlanıp uygulamanın içine eklenecek; hazır paket yayımlandığında buradan seçilebilecek.',
+          'Paket bekleniyor');
+        $('catalogPackage').disabled = true;
+        $('packageState').classList.remove('ready');
+        $('packageState').querySelector('span:last-child').textContent =
+          '2011–2026 KAF Marmara arşivi henüz uygulamaya eklenmedi. Son kullanıcıdan dosya istenmez.';
       } else {
-        setArchiveState('ready', 'Araştırma arşivi yüklendi',
-          'Kayıtlar dosya tabanlı katalog içe aktarımından geldi. Kaynak, tarih ve tekilleştirme bilgileri arşiv metaverisinde saklanır.',
+        setArchiveState('ready', 'Hazır araştırma arşivi yüklendi',
+          'Bu katalog paketi uygulama tarafından sunulur. Dosyalar son kullanıcıdan istenmez; kaynak ve sürüm bilgileri arşivle birlikte tutulur.',
           Number(archive.meta && archive.meta.recordCount || archive.events.length).toLocaleString('tr-TR') + ' kayıt');
+        $('catalogPackage').disabled = false;
+        $('packageState').classList.add('ready');
+        $('packageState').querySelector('span:last-child').textContent =
+          'Uygulamadaki hazır katalog paketi kullanılabilir. Bölgeyi ve tarih aralığını seçmeniz yeterli.';
       }
       const importedAt = archive.meta && (archive.meta.importedAt || archive.meta.downloadedAt);
       $('dataStamp').textContent = importedAt ? 'İçe aktarma: ' + new Date(importedAt).toLocaleDateString('tr-TR') : 'Veri tarihi: doğrulanmadı';
@@ -89,62 +99,67 @@
       setArchiveState('error', 'Tarih aralığı geçersiz', 'Başlangıç tarihi bitiş tarihinden sonra olamaz.', 'Filtre hatası');
       return;
     }
-    state.northBox = readBox('north');
-    state.southBox = readBox('south');
     if (save !== false) saveSettings();
-    const events = state.archive.events
+    const areaState = resolveStudyAreas();
+    const candidates = state.archive.events
       .filter(event => event && event.magnitude >= 2.0 && core.dateInRange(event, range.from, range.to))
-      .slice()
-      .sort((a, b) => a.time.localeCompare(b.time));
-    state.filtered = events;
-    state.north = [];
-    state.south = [];
-    state.overlap = [];
-    state.outside = [];
-    for (const event of events) {
+      .slice().sort((a, b) => a.time.localeCompare(b.time));
+    state.north = []; state.south = []; state.overlap = []; state.outside = [];
+    for (const event of candidates) {
       const assigned = core.classifyEvent(event, state.northBox, state.southBox);
       if (assigned === 'north') state.north.push(event);
       else if (assigned === 'south') state.south.push(event);
       else if (assigned === 'overlap') state.overlap.push(event);
       else state.outside.push(event);
     }
+    const choice = $('regionChoice').value;
+    state.filtered = choice === 'north' ? state.north.slice() :
+      choice === 'south' ? state.south.slice() :
+      state.north.concat(state.south, state.overlap).sort((a, b) => a.time.localeCompare(b.time));
     renderAll();
     $('timelineSlider').value = '100';
     updateTimeline(false);
-    if (!state.northBox || !state.southBox) {
-      setArchiveState(state.archive.events.length ? '' : '', state.archive.events.length ? 'Koordinat pencereleri tamamlanmalı' : 'AFAD katalog dosyası henüz araştırma arşivine alınmadı',
-        state.archive.events.length ? 'Kuzey ve güney kolu için dört koordinat sınırını ayrı ayrı tanımlayın. Eksik alanlar nedeniyle kol karşılaştırması şimdilik hesaplanmadı.' :
-          'Gerçek analiz için AFAD Deprem Kataloğu dosyası içe aktarılmalı. Koordinatlar ve analizler veri geldikten sonra çalışır.',
-        state.archive.events.length.toLocaleString('tr-TR') + ' arşiv kaydı');
+    const missing = [];
+    if (choice !== 'south' && !areaState.northReady) missing.push('kuzey kolu');
+    if (choice !== 'north' && !areaState.southReady) missing.push('güney kolu');
+    if (missing.length) {
+      $('packageState').classList.remove('ready');
+      $('packageState').querySelector('span:last-child').textContent =
+        'Seçilen çalışma alanının bilimsel koordinat seti henüz arşiv paketine eklenmedi. Bu nedenle karşılaştırma sonucu üretilmiyor.';
+      if (state.archive.events.length) {
+        setArchiveState('', 'Araştırma alanı tanımı bekleniyor',
+          missing.join(' ve ') + ' için doğrulanmış koordinat pencereleri veri paketine eklendiğinde bu seçim çalışacak.',
+          state.archive.events.length.toLocaleString('tr-TR') + ' katalog kaydı');
+      }
+    } else if (state.archive.events.length) {
+      $('packageState').classList.add('ready');
+      $('packageState').querySelector('span:last-child').textContent =
+        'Hazır katalog paketi ve seçilen araştırma alanları yüklendi. Dosya yüklemeniz gerekmez.';
     }
   }
 
   function renderAll() {
     const hasEvents = state.archive.events.length > 0;
-    const hasRegions = Boolean(state.northBox && state.southBox);
-    $('northCount').textContent = hasRegions ? state.north.length.toLocaleString('tr-TR') : '—';
-    $('southCount').textContent = hasRegions ? state.south.length.toLocaleString('tr-TR') : '—';
+    const hasNorth = Boolean(state.northBox), hasSouth = Boolean(state.southBox);
+    $('northCount').textContent = hasNorth ? state.north.length.toLocaleString('tr-TR') : '—';
+    $('southCount').textContent = hasSouth ? state.south.length.toLocaleString('tr-TR') : '—';
     const range = dates();
-    const northArea = hasRegions ? core.boxAreaKm2(state.northBox) : null;
-    const southArea = hasRegions ? core.boxAreaKm2(state.southBox) : null;
-    const northDensity = hasRegions ? core.annualizedDensity(state.north, state.northBox, range.from, range.to) : null;
-    const southDensity = hasRegions ? core.annualizedDensity(state.south, state.southBox, range.from, range.to) : null;
-    $('northDensity').textContent = hasRegions ? northArea.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' km² · ' + northDensity.toFixed(2) + ' olay / 1.000 km² / yıl' : 'Koordinat penceresini tamamlayın';
-    $('southDensity').textContent = hasRegions ? southArea.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' km² · ' + southDensity.toFixed(2) + ' olay / 1.000 km² / yıl' : 'Koordinat penceresini tamamlayın';
-    $('northMean').textContent = hasRegions ? formatMean(core.summarize(state.north).meanMagnitude) : '—';
-    $('southMean').textContent = hasRegions ? formatMean(core.summarize(state.south).meanMagnitude) : '—';
-    $('northB').textContent = hasRegions ? formatB(core.exploratoryBValue(state.north, 2.0)) : '—';
-    $('southB').textContent = hasRegions ? formatB(core.exploratoryBValue(state.south, 2.0)) : '—';
-    drawYearlyChart();
-    drawMagnitudeChart();
-    drawDepthChart();
-    updateImpactText();
-    updateMap(state.filtered);
-    $('mapCount').textContent = state.filtered.length.toLocaleString('tr-TR') + ' katalog olayı · ' +
-      state.north.length.toLocaleString('tr-TR') + ' kuzey · ' + state.south.length.toLocaleString('tr-TR') + ' güney · ' + state.overlap.length.toLocaleString('tr-TR') + ' ortak';
-    if (!hasEvents) {
-      $('simulationExplanation').textContent = 'Gerçek katalog dosyası henüz eklenmediği için zaman simülasyonu devre dışı. Veri eklendiğinde olaylar kronolojik olarak oynatılacak.';
-    }
+    const northArea = hasNorth ? core.boxAreaKm2(state.northBox) : null;
+    const southArea = hasSouth ? core.boxAreaKm2(state.southBox) : null;
+    const northDensity = hasNorth ? core.annualizedDensity(state.north, state.northBox, range.from, range.to) : null;
+    const southDensity = hasSouth ? core.annualizedDensity(state.south, state.southBox, range.from, range.to) : null;
+    $('northDensity').textContent = hasNorth ? northArea.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' km² · ' + northDensity.toFixed(2) + ' olay / 1.000 km² / yıl' : 'Bu seçimde incelenmiyor';
+    $('southDensity').textContent = hasSouth ? southArea.toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' km² · ' + southDensity.toFixed(2) + ' olay / 1.000 km² / yıl' : 'Bu seçimde incelenmiyor';
+    $('northMean').textContent = hasNorth ? formatMean(core.summarize(state.north).meanMagnitude) : '—';
+    $('southMean').textContent = hasSouth ? formatMean(core.summarize(state.south).meanMagnitude) : '—';
+    $('northB').textContent = hasNorth ? formatB(core.exploratoryBValue(state.north, 2.0)) : '—';
+    $('southB').textContent = hasSouth ? formatB(core.exploratoryBValue(state.south, 2.0)) : '—';
+    drawYearlyChart(); drawMagnitudeChart(); drawDepthChart(); updateImpactText(); updateMap(state.filtered);
+    $('mapCount').textContent = state.filtered.length.toLocaleString('tr-TR') + ' seçili katalog olayı · ' +
+      state.north.length.toLocaleString('tr-TR') + ' kuzey · ' + state.south.length.toLocaleString('tr-TR') +
+      ' güney · ' + state.overlap.length.toLocaleString('tr-TR') + ' ortak';
+    if (!hasEvents) $('simulationExplanation').textContent =
+      'Hazır 2011–2026 katalog paketi henüz uygulamaya eklenmedi. Paket yayımlandığında geçmiş olaylar tarih sırasıyla oynatılabilecek.';
   }
 
   function formatMean(value) { return value == null ? '—' : value.toFixed(2); }
@@ -192,7 +207,7 @@
   }
 
   function drawYearlyChart() {
-    if (!state.northBox || !state.southBox || (!state.north.length && !state.south.length)) return emptyChart('yearlyChart', 'Yıllık katalog kayıtları');
+    if ((!state.northBox && !state.southBox) || (!state.north.length && !state.south.length)) return emptyChart('yearlyChart', 'Yıllık katalog kayıtları');
     const c = chartFrame('yearlyChart', 'Yıllık deprem sayısı');
     if (!c) return;
     const range = dates(), fromYear = Number(range.from.slice(0, 4)), toYear = Number(range.to.slice(0, 4));
@@ -216,7 +231,7 @@
   }
 
   function drawMagnitudeChart() {
-    if (!state.northBox || !state.southBox || (!state.north.length && !state.south.length)) return emptyChart('magnitudeChart', 'Büyüklük sınıfları');
+    if ((!state.northBox && !state.southBox) || (!state.north.length && !state.south.length)) return emptyChart('magnitudeChart', 'Büyüklük sınıfları');
     const c = chartFrame('magnitudeChart', 'Deprem sayısı');
     if (!c) return;
     const n = core.magnitudeBins(state.north), s = core.magnitudeBins(state.south);
@@ -235,7 +250,7 @@
 
   function drawDepthChart() {
     const available = state.north.concat(state.south).map(e => e.depth).filter(Number.isFinite);
-    if (!state.northBox || !state.southBox || !available.length) return emptyChart('depthChart', 'Derinlik (km) · filtre uygulanmıyor');
+    if ((!state.northBox && !state.southBox) || !available.length) return emptyChart('depthChart', 'Derinlik (km) · filtre uygulanmıyor');
     const c = chartFrame('depthChart', 'Derinlik dağılımı · km');
     if (!c) return;
     const bins = [{ label: '0–5', min: 0, max: 5 }, { label: '5–10', min: 5, max: 10 },
@@ -373,6 +388,8 @@
   }
 
   $('applyFilters').addEventListener('click', () => applyFilters(true));
+  $('regionChoice').addEventListener('change', () => applyFilters(true));
+  $('catalogPackage').addEventListener('change', () => applyFilters(true));
   $('resetSettings').addEventListener('click', resetAll);
   $('timelineSlider').addEventListener('input', () => { stopPlayback(); updateTimeline(); });
   $('playTimeline').addEventListener('click', togglePlayback);
