@@ -82,12 +82,25 @@ function main() {
     core.dateInRange(event, '2011-01-01', '2026-12-24') && event.magnitude >= 2.0
   );
 
+  const regionConfigPath = path.join(__dirname, '..', 'research-regions.json');
+  const regionConfig = fs.existsSync(regionConfigPath)
+    ? JSON.parse(fs.readFileSync(regionConfigPath, 'utf8'))
+    : { studyAreas: {} };
+
   const output = {
     meta: {
       title: 'Marmara Pulse KAF Marmara Deprem Araştırma Arşivi',
       status: 'catalog_files_imported',
       sourceMethod: 'AFAD web Deprem Kataloğu dosya çıktısı; Kandilli katalog dosyası ayrı kaynak olarak eşleştirildi',
       sourceFiles,
+      studyAreas: regionConfig.studyAreas || {},
+      datasetPackages: [{
+        id: 'marmara-kaf-2011-2026',
+        label: 'KAF Marmara · 2011–2026 tam arşiv',
+        status: 'ready',
+        recordCount: merged.length,
+        file: path.basename(options.output)
+      }],
       importedAt: new Date().toISOString(),
       startDate: '2011-01-01',
       endDate: '2026-12-24',
