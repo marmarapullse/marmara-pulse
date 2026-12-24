@@ -64,27 +64,31 @@
           <div class="depth-note"><span class="toggle-dot"></span> Derinlik filtresi uygulanmıyor</div>
         </div>
         <div class="filter-card region-card">
-          <div class="filter-card-head"><span class="number-tag north-tag">K</span><div><b>KAF Marmara · Kuzey kolu</b><small>Koordinat penceresi</small></div></div>
-          <div class="coord-grid">
-            <label>Enlem min<input id="nMinLat" type="number" step="0.0001" placeholder="Örn. 40.50"></label>
-            <label>Enlem maks<input id="nMaxLat" type="number" step="0.0001" placeholder="Örn. 41.10"></label>
-            <label>Boylam min<input id="nMinLon" type="number" step="0.0001" placeholder="Örn. 27.00"></label>
-            <label>Boylam maks<input id="nMaxLon" type="number" step="0.0001" placeholder="Örn. 30.50"></label>
+          <div class="filter-card-head"><span class="number-tag">C</span><div><b>Hazır araştırma arşivi</b><small>Kullanıcı dosya yüklemez; paket uygulamada bulunur</small></div></div>
+          <div class="archive-select-grid">
+            <label>İncelenecek alan
+              <select id="regionChoice">
+                <option value="compare">Kuzey ve güney kolunu karşılaştır</option>
+                <option value="north">Yalnızca KAF Marmara kuzey kolu</option>
+                <option value="south">Yalnızca KAF Marmara güney kolu</option>
+              </select>
+            </label>
+            <label>Hazır katalog paketi
+              <select id="catalogPackage" disabled>
+                <option value="marmara-2011-2026">KAF Marmara · 2011–2026 tam arşiv</option>
+              </select>
+            </label>
           </div>
-        </div>
-        <div class="filter-card region-card">
-          <div class="filter-card-head"><span class="number-tag south-tag">G</span><div><b>KAF Marmara · Güney kolu</b><small>Koordinat penceresi</small></div></div>
-          <div class="coord-grid">
-            <label>Enlem min<input id="sMinLat" type="number" step="0.0001" placeholder="Örn. 39.50"></label>
-            <label>Enlem maks<input id="sMaxLat" type="number" step="0.0001" placeholder="Örn. 40.40"></label>
-            <label>Boylam min<input id="sMinLon" type="number" step="0.0001" placeholder="Örn. 27.00"></label>
-            <label>Boylam maks<input id="sMaxLon" type="number" step="0.0001" placeholder="Örn. 30.50"></label>
+          <div class="archive-package-state" id="packageState">
+            <span class="package-state-dot"></span>
+            <span>Hazır katalog paketi sisteme eklendiğinde burada seçilebilir olacak. AFAD/Kandilli dosyalarını son kullanıcı eklemeyecek.</span>
           </div>
+          <div class="coord-source-note"><b>Koordinat pencereleri</b><span>Bilimsel olarak doğrulanmış kuzey ve güney kolu çalışma alanları uygulamanın veri paketiyle birlikte gelir. Kullanıcı koordinat veya dosya hazırlamak zorunda değildir.</span></div>
         </div>
       </div>
-      <div class="archive-workflow-note"><b>Dosya tabanlı veri akışı</b><span>Bu alan, AFAD ve Kandilli sitelerinden önceden indirilen katalog dosyalarını inceler. Tarih ve koordinat kutularını değiştirmek yalnızca içe aktarılmış arşivi filtreler; yeni katalog kaydı almak için ilgili sitelerde aynı filtrelerle dosyaları dışa aktarıp araştırma arşivine eklemek gerekir.</span></div>
+      <div class="archive-workflow-note"><b>Veri yönetimi uygulama tarafında</b><span>AFAD ve Kandilli katalog çıktıları proje ekibi tarafından hazırlanır, kaynak bilgileriyle doğrulanır ve uygulamanın sürümlü araştırma arşivine eklenir. Kullanıcı yalnızca hazır arşivi, bölgeyi ve inceleme tarihlerini seçer.</span></div>
       <div class="filter-footer">
-        <p><b>Koordinat notu:</b> Bu kutular araştırma penceresidir; doğrulanmış fay izi değildir. Kuzey ve güney alanları çakışırsa ortak olaylar ayrı gösterilir ve iki kola birden yazılmaz.</p>
+        <p><b>Analiz notu:</b> Bölge sınırları bilimsel fay geometrisiyle eşleştirilir. Çakışan çalışma alanındaki olaylar ayrı gösterilir ve iki kola birden yazılmaz.</p>
         <button class="primary-button" id="applyFilters" type="button">Analizi güncelle <span>→</span></button>
       </div>
     </section>
