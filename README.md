@@ -178,9 +178,11 @@ Bu araştırma ekranı **AFAD'ın web sitesindeki Deprem Kataloğu kullanıcı a
 
 > Koordinat pencereleri bilimsel fay izi değildir. Resmî/akademik fay geometrisiyle doğrulanmadan kuzey veya güney kolu olarak nihai sınıflandırma yapılmamalıdır. AFAD kataloğunda tarih saat filtresi UTC seçildiğinde saat damgası UTC kabul edilir.
 
-## İçe aktarma
+## Bakım ekibi — uygulama arşivini hazırlama
 
-Node.js 18+ ortamında:
+**Son kullanıcı AFAD/Kandilli dosyası indirmez ve uygulamaya dosya yüklemez.** Proje/operasyon ekibi katalog dosyalarını kaynak sitelerinden alır, aşağıdaki bakım komutuyla tek bir sürümlü `research-data.json` araştırma arşivine dönüştürür. Sunucu bu hazır paketi uygulamanın içine servis eder. Kullanıcı yalnızca hazır paketi, kuzey/güney çalışma alanını ve tarih aralığını seçer.
+
+Node.js 18+ bakım ortamında:
 
 ```bash
 node scripts/import-afad-catalog.js --afad-dir=AFAD_DOSYALARI/ --kandilli-dir=KANDILLI_DOSYALARI/
@@ -206,6 +208,13 @@ Desteklenen temel dosyalar: CSV/TSV, JSON/GeoJSON, XML, Nordic S-File ve ISF. S-
 - b-değeri ön keşif göstergesidir; katalog tamlık büyüklüğü (Mc), büyüklük homojenliği ve yeterli örneklem olmadan bilimsel sonuç sayılmaz.
 - Oynatma/simülasyon geçmiş katalog olaylarını görselleştirir; deprem tahmini veya erken uyarı değildir.
 - İstasyonların kullanıcıya açık ekranı doğrulanmış kaynaklar sağlanana kadar kapalıdır; mevcut arka plan teknik süreçleri bu arayüzden kamu uyarısı üretmez.
+
+## Son kullanıcı deneyimi
+
+- Kullanıcı dosya yükleme alanı görmez.
+- Hazır 2011–2026 katalog paketi uygulama içinden seçilir.
+- Kullanıcı yalnızca kuzey kolu, güney kolu veya karşılaştırma seçimini yapar; koordinat sınırları uygulamanın yönetilen bilimsel çalışma alanı metaverisinden okunur.
+- Koordinat geometrisi henüz doğrulanmamışsa sistem sonuç üretmez ve bunu açıkça belirtir.
 
 ## Araştırma testleri
 
