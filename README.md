@@ -159,3 +159,67 @@ Yerel testler SeedLink v4 paket çerçevesi çözümlemesini, el sıkışma komu
 - The corrected output unit is checked against the StationXML input unit before any waveform is accepted.
 - FDSN archive-tail packets may be up to five minutes old; this bounded allowance applies only to the archive-tail poller. The external station-ingest endpoint retains its default 30-second freshness limit.
 - Added regression tests for all three physical-unit paths and the bounded archive delay.
+
+---
+
+# Sismotektonik Araştırma Merkezi — AFAD/Kandilli katalog dosyası iş akışı
+
+Bu araştırma ekranı **AFAD'ın web sitesindeki Deprem Kataloğu kullanıcı arayüzünden alınan dosyalarla** beslenir. AFAD canlı web servisine/API'sine bağlanıp katalog verisi çekmez. Kandilli dosyaları varsa ayrı kaynak olarak içe aktarılır.
+
+## AFAD katalog dosyasını hazırlama
+
+1. AFAD [Deprem Kataloğu](https://deprem.afad.gov.tr/event-catalog) sayfasını açın.
+2. Tarih aralığını 01.01.2011–24.12.2026 olarak girin. Zaman gösterimini UTC seçin.
+3. Fay kolu için bilimsel olarak belirlenmiş koordinat penceresini enlem/boylam alanlarına girin. Kuzey ve güney kolu sorgularını ayrı dosyalar halinde kaydedin veya her iki alanı kapsayan tek katalog dosyası hazırlayın.
+4. Minimum büyüklüğü 2.0 yapın; maksimum büyüklüğü boş bırakın.
+5. Derinlik alanlarını boş bırakın.
+6. Filtrelenmiş katalog çıktısını CSV veya S-File/ISF biçiminde kaydedin. AFAD ekranındaki S-File/ISF bağlantıları olay satırlarında sunulur; birden fazla olay için toplu çıktı alınabiliyorsa toplu çıktı tercih edilir.
+7. Kandilli [resmî Deprem Kataloğu](https://www.koeri.boun.edu.tr/sismo/2/earthquake-catalog/) ekranından elde edilen dosyaları AFAD dosyalarından ayrı bir klasörde tutun. WebDC3 arayüzü [burada](https://eida.koeri.boun.edu.tr/webinterface/) ayrıca tarih aralığı, minimum büyüklük, derinlik ve koordinat seçimiyle arşiv talepleri hazırlamaya yarar; kullanılan veri setinin gerçekten Kandilli katalog kaydı olduğundan emin olun.
+
+> Koordinat pencereleri bilimsel fay izi değildir. Resmî/akademik fay geometrisiyle doğrulanmadan kuzey veya güney kolu olarak nihai sınıflandırma yapılmamalıdır. AFAD kataloğunda tarih saat filtresi UTC seçildiğinde saat damgası UTC kabul edilir.
+
+## Bakım ekibi — uygulama arşivini hazırlama
+
+**Son kullanıcı AFAD/Kandilli dosyası indirmez ve uygulamaya dosya yüklemez.** Proje/operasyon ekibi katalog dosyalarını kaynak sitelerinden alır, aşağıdaki bakım komutuyla tek bir sürümlü `research-data.json` araştırma arşivine dönüştürür. Sunucu bu hazır paketi uygulamanın içine servis eder. Kullanıcı yalnızca hazır paketi, kuzey/güney çalışma alanını ve tarih aralığını seçer.
+
+Node.js 18+ bakım ortamında:
+
+```bash
+node scripts/import-afad-catalog.js --afad-dir=AFAD_DOSYALARI/ --kandilli-dir=KANDILLI_DOSYALARI/
+```
+
+Tekil dosya da verilebilir; aynı kaynak için birden fazla `--afad=` veya `--kandilli=` parametresi kullanılabilir.
+
+S-File/Nordic dosyaları da verilebilir:
+
+```bash
+node scripts/import-afad-catalog.js --afad=AFAD_SFILE.txt --kandilli=KANDILLI_SFILE.isf
+```
+
+Komut, 2011–2026 aralığı ve M≥2.0 koşulunu uygular; derinliği filtrelemez. Çıktı research-data.json dosyasına yazılır. Kaynak dosya adları, kayıt sayıları, dosya boyutu, SHA-256 özeti, içe aktarma zamanı ve kaynak atıfları metaveride tutulur. Klasörler alt klasörleriyle taranır. Aynı kaynak içindeki aynı olay kimlikleri ve farklı kaynaklardaki yakın eşleşen olaylar tekilleştirilir; tekilleştirme toleransları daha sonra katalog örnekleriyle doğrulanmalıdır.
+
+Desteklenen temel dosyalar: CSV/TSV, JSON/GeoJSON, XML, Nordic S-File ve ISF. S-File ve ISF dosyaları gerçek örnek dosyalarla doğrulanmadan toplu veri işine alınmamalıdır.
+
+## Bilimsel sınırlar
+
+- Boş veya eksik katalog, sıfır deprem olarak yorumlanmaz.
+- Deprem kataloğu tek başına fay kayma hızını vermez; GNSS/GPS zaman serileri gerekir.
+- Hasar için yer hareketi, zemin ve bina envanteri ile doğrulanmış kırılganlık modeli gerekir.
+- b-değeri ön keşif göstergesidir; katalog tamlık büyüklüğü (Mc), büyüklük homojenliği ve yeterli örneklem olmadan bilimsel sonuç sayılmaz.
+- Oynatma/simülasyon geçmiş katalog olaylarını görselleştirir; deprem tahmini veya erken uyarı değildir.
+- İstasyonların kullanıcıya açık ekranı doğrulanmış kaynaklar sağlanana kadar kapalıdır; mevcut arka plan teknik süreçleri bu arayüzden kamu uyarısı üretmez.
+
+## Son kullanıcı deneyimi
+
+- Kullanıcı dosya yükleme alanı görmez.
+- Hazır 2011–2026 katalog paketi uygulama içinden seçilir.
+- Kullanıcı yalnızca kuzey kolu, güney kolu veya karşılaştırma seçimini yapar; koordinat sınırları uygulamanın yönetilen bilimsel çalışma alanı metaverisinden okunur.
+- Koordinat geometrisi henüz doğrulanmamışsa sistem sonuç üretmez ve bunu açıkça belirtir.
+
+## Araştırma testleri
+
+```bash
+npm run test:research
+```
+
+Araştırma ekranı: /research.html

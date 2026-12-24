@@ -940,6 +940,11 @@ const server = http.createServer((req, res) => {
   if (req.url === '/pulse-alert-ux.js' || req.url.startsWith('/pulse-alert-ux.js?')) return sendStatic(req, res, 'pulse-alert-ux.js', 'application/javascript; charset=utf-8');
   if (req.url === '/pulse-alert-detail.css' || req.url.startsWith('/pulse-alert-detail.css?')) return sendStatic(req, res, 'pulse-alert-detail.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-alert-detail.js' || req.url.startsWith('/pulse-alert-detail.js?')) return sendStatic(req, res, 'pulse-alert-detail.js', 'application/javascript; charset=utf-8');
+  if (req.url === '/research.html' || req.url.startsWith('/research.html?')) return sendStatic(req, res, 'research.html', 'text/html; charset=utf-8');
+  if (req.url === '/research.css' || req.url.startsWith('/research.css?')) return sendStatic(req, res, 'research.css', 'text/css; charset=utf-8');
+  if (req.url === '/research.js' || req.url.startsWith('/research.js?')) return sendStatic(req, res, 'research.js', 'application/javascript; charset=utf-8');
+  if (req.url === '/research-core.js' || req.url.startsWith('/research-core.js?')) return sendStatic(req, res, 'research-core.js', 'application/javascript; charset=utf-8');
+  if (req.url === '/research-data.json' || req.url.startsWith('/research-data.json?')) return sendStatic(req, res, 'research-data.json', 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
   if (req.url === '/station-preview' || req.url === '/station-preview.html') return sendStatic(req, res, 'station-inventory-preview.html', 'text/html; charset=utf-8');
   const pathname = req.url.split('?')[0];
   // Uzantılı bilinmeyen yollar (örn. /eksik.js) için HTML döndürme; yalnızca uygulama yollarını index.html'e düşür.

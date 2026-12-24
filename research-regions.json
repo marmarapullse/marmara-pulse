@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "method": "predefined-study-area-boundaries",
+  "note": "Coordinates are intentionally absent until validated against authoritative published fault geometry and reviewed by the project team. Do not insert rectangular guesses.",
+  "studyAreas": {
+    "north": {
+      "label": "KAF Marmara Kuzey Kolu",
+      "status": "awaiting_scientific_validation",
+      "bounds": null,
+      "geometrySource": null,
+      "reviewedAt": null
+    },
+    "south": {
+      "label": "KAF Marmara Güney Kolu",
+      "status": "awaiting_scientific_validation",
+      "bounds": null,
+      "geometrySource": null,
+      "reviewedAt": null
+    }
+  }
+}
