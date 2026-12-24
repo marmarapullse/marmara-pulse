@@ -4,14 +4,12 @@ const fs = require('node:fs');
 const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
-test('dashboard exposes source health, live station status and the Iznik reference', () => {
-  for (const id of ['commandLed','commandStateText','commandStateDetail','commandCatalogCount','commandLiveCount','commandTriggerCount','alertEventCount','stConnState','stMetaCount','stLiveCount']) {
-    assert.match(html, new RegExp('id="' + id + '"'));
-  }
-  assert.match(html, /Kaynak durumu/);
-  assert.match(html, /İznik Manyetik Gözlemevi/);
-  assert.match(html, /code:'IZN'/);
-  assert.match(html, /stationKind:'geomagnetic',recordType:'reference'/);
+test('station user service is clearly closed and the research center is reachable', () => {
+  assert.match(html, /KULLANICI HİZMETİ KAPALI/);
+  assert.match(html, /İstasyon Ağı/);
+  assert.match(html, /location\.href='\/research\.html'/);
+  assert.doesNotMatch(html, /id="commandLiveCount"/);
+  assert.doesNotMatch(html, /id="stLiveCount"/);
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {
