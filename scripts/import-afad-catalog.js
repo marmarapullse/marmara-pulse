@@ -85,7 +85,7 @@ function main() {
   const output = {
     meta: {
       title: 'Marmara Pulse KAF Marmara Deprem Araştırma Arşivi',
-      status: 'verified_catalog_files_imported',
+      status: 'catalog_files_imported',
       sourceMethod: 'AFAD web Deprem Kataloğu dosya çıktısı; Kandilli katalog dosyası ayrı kaynak olarak eşleştirildi',
       sourceFiles,
       importedAt: new Date().toISOString(),
