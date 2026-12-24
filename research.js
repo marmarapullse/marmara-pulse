@@ -277,7 +277,12 @@
   function updateMap(events) {
     if (!state.map || !state.markers) return;
     state.markers.clearLayers();
-    const draw = events.length > 2500 ? events.filter((_, index) => index % Math.ceil(events.length / 2500) === 0) : events;
+    const eligible = events.filter(event => {
+      const branch = core.classifyEvent(event, state.northBox, state.southBox);
+      return branch === 'north' || branch === 'south' || branch === 'overlap';
+    });
+    if (!eligible.length) return;
+    const draw = eligible.length > 2500 ? eligible.filter((_, index) => index % Math.ceil(eligible.length / 2500) === 0) : eligible;
     if (state.northBox) {
       L.rectangle([[state.northBox.minLat, state.northBox.minLon], [state.northBox.maxLat, state.northBox.maxLon]],
         { color: '#5dd6ff', weight: 1, fillOpacity: 0.025, dashArray: '6 6' }).addTo(state.markers);
@@ -288,7 +293,7 @@
     }
     for (const event of draw) {
       const branch = core.classifyEvent(event, state.northBox, state.southBox);
-      const color = branch === 'north' ? '#5dd6ff' : branch === 'south' ? '#c5a2ff' : branch === 'overlap' ? '#e6bb71' : '#8293a8';
+      const color = branch === 'north' ? '#5dd6ff' : branch === 'south' ? '#c5a2ff' : '#e6bb71';
       const marker = L.circleMarker([event.latitude, event.longitude], {
         radius: Math.max(3, Math.min(8, 2.5 + (event.magnitude - 2) * 1.1)),
         color, fillColor: color, fillOpacity: .72, weight: 1
