@@ -59,3 +59,44 @@ test('b-value is withheld for insufficient sample size', () => {
   const result = core.exploratoryBValue([{ magnitude: 2.1 }], 2.0);
   assert.equal(result.value, null);
 });
+
+
+test('ISF event blocks connect fixed-column origins with magnitude sub-blocks', () => {
+  const origin = Array(136).fill(' ');
+  const put = (line, start, value) => {
+    const text = String(value);
+    for (let i = 0; i < text.length; i++) line[start + i] = text[i];
+  };
+  put(origin, 0, '2020/01/02');
+  put(origin, 11, '03:04:05.00');
+  put(origin, 36, '40.5000');
+  put(origin, 45, '29.2500');
+  put(origin, 71, '10.0');
+  put(origin, 128, 'ORG0001');
+  const magnitude = Array(38).fill(' ');
+  put(magnitude, 0, 'ML');
+  put(magnitude, 6, '3.2');
+  put(magnitude, 30, 'ORG0001');
+  const bulletin = [
+    'Event 12345 Marmara',
+    'Origin Sub-block',
+    origin.join(''),
+    'Magnitude Sub-block',
+    magnitude.join('')
+  ].join('\n');
+  const rows = core.parseIsf(bulletin, 'AFAD');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].eventId, '12345');
+  assert.equal(rows[0].latitude, 40.5);
+  assert.equal(rows[0].longitude, 29.25);
+  assert.equal(rows[0].magnitude, 3.2);
+});
+
+test('cross-source events within the same origin tolerance merge but same-source nearby events remain separate', () => {
+  const afad = core.normalizeEvent({ date: '2024-01-01T00:00:00Z', latitude: 40, longitude: 29, magnitude: 2.8 }, 'AFAD');
+  const kandilli = core.normalizeEvent({ date: '2024-01-01T00:00:35Z', latitude: 40.02, longitude: 29.01, magnitude: 2.9 }, 'Kandilli');
+  const anotherAfad = core.normalizeEvent({ date: '2024-01-01T00:00:35Z', latitude: 40.02, longitude: 29.01, magnitude: 2.9 }, 'AFAD');
+  const merged = core.mergeEvents([[afad, anotherAfad], [kandilli]]);
+  assert.equal(merged.length, 2);
+  assert.ok(merged.some(event => event.sources.length === 2));
+});
