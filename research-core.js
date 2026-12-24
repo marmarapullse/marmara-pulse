@@ -18,10 +18,12 @@
     if (!raw && timeValue) raw = textValue(timeValue);
     if (!raw) return null;
     if (/^\d{4}[/-]\d{2}[/-]\d{2}$/.test(raw) && timeValue) raw += 'T' + textValue(timeValue);
+    if (/^\d{4}\/\d{2}\/\d{2}/.test(raw)) raw = raw.replace(/\//g, '-');
     if (/^\d{2}[./-]\d{2}[./-]\d{4}/.test(raw)) {
       const m = raw.match(/^(\d{2})[./-](\d{2})[./-](\d{4})(?:[ T]+(.+))?$/);
       if (m) raw = m[3] + '-' + m[2] + '-' + m[1] + 'T' + (m[4] || '00:00:00');
     }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(raw) && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) raw += 'Z';
     const ms = Date.parse(raw);
     return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
   }
@@ -41,7 +43,9 @@
     const longitude = numberValue(pick(row, ['longitude', 'lon', 'lng', 'boylam', 'x']));
     const magnitude = numberValue(pick(row, ['magnitude', 'mag', 'buyukluk', 'magnitudo', 'ml', 'mw']));
     const depth = numberValue(pick(row, ['depth', 'depthkm', 'derinlik']));
-    const time = parseDate(pick(row, ['date', 'datetime', 'time', 'origin time', 'origin_time', 'tarih', 'tarih saat']), pick(row, ['hour', 'saat']));
+    const dateField = pick(row, ['date', 'datetime', 'origin time', 'origin_time', 'tarih', 'tarih saat']) || pick(row, ['time']);
+    const separateTime = pick(row, ['hour', 'saat', 'time', 'origin time', 'origin_time']);
+    const time = parseDate(dateField, separateTime);
     if (latitude == null || longitude == null || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || magnitude == null || !time) return null;
     const eventId = textValue(pick(row, ['eventid', 'event id', 'id', 'event_no', 'olay no'])) || null;
     const location = textValue(pick(row, ['location', 'place', 'konum', 'yer', 'lokasyon'])) || 'Konum bilgisi yok';
