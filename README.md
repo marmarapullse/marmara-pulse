@@ -174,7 +174,7 @@ Bu araştırma ekranı **AFAD'ın web sitesindeki Deprem Kataloğu kullanıcı a
 4. Minimum büyüklüğü 2.0 yapın; maksimum büyüklüğü boş bırakın.
 5. Derinlik alanlarını boş bırakın.
 6. Filtrelenmiş katalog çıktısını CSV veya S-File/ISF biçiminde kaydedin. AFAD ekranındaki S-File/ISF bağlantıları olay satırlarında sunulur; birden fazla olay için toplu çıktı alınabiliyorsa toplu çıktı tercih edilir.
-7. Kandilli kataloğundan alınan dosyayı AFAD dosyasından ayrı tutun ve kaynak adını koruyun.
+7. Kandilli [resmî Deprem Kataloğu](https://www.koeri.boun.edu.tr/sismo/2/earthquake-catalog/) ekranından elde edilen dosyaları AFAD dosyalarından ayrı bir klasörde tutun. WebDC3 arayüzü [burada](https://eida.koeri.boun.edu.tr/webinterface/) ayrıca tarih aralığı, minimum büyüklük, derinlik ve koordinat seçimiyle arşiv talepleri hazırlamaya yarar; kullanılan veri setinin gerçekten Kandilli katalog kaydı olduğundan emin olun.
 
 > Koordinat pencereleri bilimsel fay izi değildir. Resmî/akademik fay geometrisiyle doğrulanmadan kuzey veya güney kolu olarak nihai sınıflandırma yapılmamalıdır. AFAD kataloğunda tarih saat filtresi UTC seçildiğinde saat damgası UTC kabul edilir.
 
@@ -183,16 +183,18 @@ Bu araştırma ekranı **AFAD'ın web sitesindeki Deprem Kataloğu kullanıcı a
 Node.js 18+ ortamında:
 
 ```bash
-node scripts/import-afad-catalog.js --afad=AFAD_KATALOG.csv --kandilli=KANDILLI_KATALOG.csv
+node scripts/import-afad-catalog.js --afad-dir=AFAD_DOSYALARI/ --kandilli-dir=KANDILLI_DOSYALARI/
 ```
+
+Tekil dosya da verilebilir; aynı kaynak için birden fazla `--afad=` veya `--kandilli=` parametresi kullanılabilir.
 
 S-File/Nordic dosyaları da verilebilir:
 
 ```bash
-node scripts/import-afad-catalog.js --afad=AFAD_SFILE.txt --kandilli=KANDILLI_SFILE.txt
+node scripts/import-afad-catalog.js --afad=AFAD_SFILE.txt --kandilli=KANDILLI_SFILE.isf
 ```
 
-Komut, 2011–2026 aralığı ve M≥2.0 koşulunu uygular; derinliği filtrelemez. Çıktı research-data.json dosyasına yazılır. Kaynak dosya adları, kayıt sayıları, içe aktarma zamanı ve kaynak atıfları metaveride tutulur. Aynı kaynak içindeki aynı olay kimlikleri ve farklı kaynaklardaki yakın eşleşen olaylar tekilleştirilir; tekilleştirme toleransları daha sonra katalog örnekleriyle doğrulanmalıdır.
+Komut, 2011–2026 aralığı ve M≥2.0 koşulunu uygular; derinliği filtrelemez. Çıktı research-data.json dosyasına yazılır. Kaynak dosya adları, kayıt sayıları, dosya boyutu, SHA-256 özeti, içe aktarma zamanı ve kaynak atıfları metaveride tutulur. Klasörler alt klasörleriyle taranır. Aynı kaynak içindeki aynı olay kimlikleri ve farklı kaynaklardaki yakın eşleşen olaylar tekilleştirilir; tekilleştirme toleransları daha sonra katalog örnekleriyle doğrulanmalıdır.
 
 Desteklenen temel dosyalar: CSV/TSV, JSON/GeoJSON, XML, Nordic S-File ve ISF. S-File ve ISF dosyaları gerçek örnek dosyalarla doğrulanmadan toplu veri işine alınmamalıdır.
 
