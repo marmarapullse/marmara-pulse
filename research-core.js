@@ -157,23 +157,93 @@
   }
 
   function parseIsf(content, source) {
-    const lines = String(content || '').split(/\r?\n/);
+    const lines = String(content || '').replace(/^\uFEFF/, '').split(/\r?\n/);
     const events = [];
-    let currentEventId = null;
-    for (const line of lines) {
-      const eventMatch = line.match(/^\s*Event\s+(\S+)/i);
-      if (eventMatch) currentEventId = eventMatch[1];
-      const originMatch = line.match(/^\s*Origin\s+(\d{4}[/-]\d{2}[/-]\d{2})\s+(\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s+.*?\s(-?\d{1,2}\.\d{2,})\s+(-?\d{1,3}\.\d{2,})\s+(-?\d+(?:\.\d+)?)(?:\s|$)/i);
-      if (originMatch) {
+    let current = null;
+    let inMagnitudeBlock = false;
+
+    function finishEvent() {
+      if (!current) return;
+      const preferredOrigins = current.origins.filter(origin => origin.prime);
+      const origins = preferredOrigins.length ? preferredOrigins : current.origins;
+      for (const origin of origins) {
+        const matching = current.magnitudes.filter(magnitude => !magnitude.originId || !origin.id || magnitude.originId === origin.id);
+        const candidates = matching.length ? matching : current.magnitudes;
+        if (!candidates.length) continue;
+        candidates.sort((a, b) => {
+          const rank = value => /^mw$/i.test(value.type) ? 0 : /^mb$/i.test(value.type) ? 1 : /^ms$/i.test(value.type) ? 2 : /^ml$/i.test(value.type) ? 3 : 4;
+          return rank(a.type) - rank(b.type);
+        });
+        const selected = candidates[0];
         const event = normalizeEvent({
-          eventId: currentEventId,
-          date: originMatch[1] + 'T' + originMatch[2] + 'Z',
-          latitude: originMatch[3], longitude: originMatch[4], depth: originMatch[5],
-          magnitude: null, location: 'AFAD ISF kaydı'
+          eventId: current.id,
+          date: origin.date,
+          latitude: origin.latitude,
+          longitude: origin.longitude,
+          depth: origin.depth,
+          magnitude: selected.value,
+          type: selected.type,
+          location: current.region || 'ISF katalog kaydı'
         }, source);
         if (event) events.push(event);
+        break;
+      }
+      current = null;
+      inMagnitudeBlock = false;
+    }
+
+    for (const line of lines) {
+      const title = line.match(/^Event\s+(\S+)(?:\s+(.*))?$/i);
+      if (title) {
+        finishEvent();
+        current = { id: title[1], region: textValue(title[2]), origins: [], magnitudes: [] };
+        continue;
+      }
+      if (!current) continue;
+      if (/^\s*Origin\s+Sub-block/i.test(line)) { inMagnitudeBlock = false; continue; }
+      if (/^\s*Magnitude\s+Sub-block/i.test(line)) { inMagnitudeBlock = true; continue; }
+      if (/^\s*Comment\s+Sub-block/i.test(line) || /^\s*Phase\s+Block/i.test(line)) { inMagnitudeBlock = false; continue; }
+
+      const dateText = line.slice(0, 10).trim();
+      const timeText = line.slice(11, 22).trim();
+      const latitude = numberValue(line.slice(36, 44));
+      const longitude = numberValue(line.slice(45, 54));
+      const depth = numberValue(line.slice(71, 76));
+      if (/^\d{4}[/-]\d{2}[/-]\d{2}$/.test(dateText) &&
+          /^\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(timeText) &&
+          latitude != null && longitude != null) {
+        current.origins.push({
+          date: dateText.replace(/\//g, '-') + 'T' + timeText + 'Z',
+          latitude, longitude, depth,
+          id: line.slice(128, 136).trim() || null,
+          prime: false
+        });
+        continue;
+      }
+
+      const trimmed = line.trim();
+      if (trimmed.startsWith('(') && /PRIME/i.test(trimmed)) {
+        const originId = trimmed.match(/PRIME(?:\s+ORIGIN)?\s*[:=]?\s*(\S+)?/i);
+        if (originId && originId[1]) {
+          const origin = current.origins.find(item => item.id === originId[1]);
+          if (origin) origin.prime = true;
+        } else if (current.origins.length) {
+          current.origins[current.origins.length - 1].prime = true;
+        }
+        continue;
+      }
+
+      const magType = line.slice(0, 5).trim();
+      const magValue = numberValue(line.slice(6, 10));
+      if (/^(?:mb|ms|ml|mw|mbmle|msmle|md|mlv|mwb)$/i.test(magType) && magValue != null) {
+        current.magnitudes.push({
+          type: magType,
+          value: magValue,
+          originId: line.slice(30, 38).trim() || null
+        });
       }
     }
+    finishEvent();
     return events;
   }
 
