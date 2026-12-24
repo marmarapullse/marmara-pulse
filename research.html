@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>Marmara Pulse · Sismotektonik Araştırma Merkezi</title>
+<link rel="stylesheet" href="/research.css?v=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<div class="research-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Marmara Pulse ana sayfa">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span><b>MARMARA PULSE</b><small>BİLİMSEL ARAŞTIRMA PLATFORMU</small></span>
+    </a>
+    <nav class="top-actions">
+      <span class="period-chip">2011 — 2026</span>
+      <a class="back-link" href="/">← Ana ekrana dön</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> SİSMOTEKTONİK ARAŞTIRMA MERKEZİ</div>
+        <h1>Marmara’nın iki kolunu<br><em>veriyle karşılaştır.</em></h1>
+        <p>Kuzey ve güney kolunun 2011–2026 deprem kataloglarını aynı ölçütlerle incele; zaman, büyüklük ve mekânsal dağılımı deneylerle karşılaştır.</p>
+        <div class="hero-pills">
+          <span>AFAD katalog dosyası</span><span>Kandilli çapraz kontrolü</span><span>M ≥ 2.0</span><span>Derinlik filtresi kapalı</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-ring ring-three"></div>
+        <div class="hero-core"><span>MP</span><small>SEISMIC<br>LAB</small></div>
+        <div class="hero-line line-north"></div><div class="hero-line line-south"></div>
+        <span class="map-label north-label">KUZEY KOLU</span><span class="map-label south-label">GÜNEY KOLU</span>
+      </div>
+    </section>
+
+    <section class="archive-banner" id="archiveBanner" role="status" aria-live="polite">
+      <span class="archive-icon">i</span>
+      <div><b id="archiveTitle">Araştırma arşivi kontrol ediliyor</b><p id="archiveMessage">AFAD katalog dosyası ve Kandilli karşılaştırma kaydı kontrol ediliyor.</p></div>
+      <span class="archive-count" id="archiveCount">— kayıt</span>
+    </section>
+
+    <section class="control-panel panel">
+      <div class="section-heading">
+        <div><span class="section-index">01 / ARAŞTIRMA KURGUSU</span><h2>Analiz alanını belirle</h2><p>Aynı tarih ve büyüklük ölçütü iki kol için birlikte uygulanır.</p></div>
+        <button class="subtle-button" id="resetSettings" type="button">Varsayılanları sıfırla</button>
+      </div>
+      <div class="filter-grid">
+        <div class="filter-card">
+          <div class="filter-card-head"><span class="number-tag">A</span><div><b>İnceleme dönemi</b><small>Başlangıç ve bitiş tarihi</small></div></div>
+          <div class="date-fields">
+            <label>Başlangıç<input id="dateFrom" type="date" value="2011-01-01"></label>
+            <label>Bitiş<input id="dateTo" type="date" value="2026-12-24"></label>
+          </div>
+        </div>
+        <div class="filter-card magnitude-card">
+          <div class="filter-card-head"><span class="number-tag">B</span><div><b>Büyüklük sınırı</b><small>Katalog filtresi</small></div></div>
+          <div class="fixed-filter"><strong>M 2.0+</strong><span>En küçük: 2.0</span><span>En büyük: sınır yok</span></div>
+          <div class="depth-note"><span class="toggle-dot"></span> Derinlik filtresi uygulanmıyor</div>
+        </div>
+        <div class="filter-card region-card">
+          <div class="filter-card-head"><span class="number-tag north-tag">K</span><div><b>KAF Marmara · Kuzey kolu</b><small>Koordinat penceresi</small></div></div>
+          <div class="coord-grid">
+            <label>Enlem min<input id="nMinLat" type="number" step="0.0001" placeholder="Örn. 40.50"></label>
+            <label>Enlem maks<input id="nMaxLat" type="number" step="0.0001" placeholder="Örn. 41.10"></label>
+            <label>Boylam min<input id="nMinLon" type="number" step="0.0001" placeholder="Örn. 27.00"></label>
+            <label>Boylam maks<input id="nMaxLon" type="number" step="0.0001" placeholder="Örn. 30.50"></label>
+          </div>
+        </div>
+        <div class="filter-card region-card">
+          <div class="filter-card-head"><span class="number-tag south-tag">G</span><div><b>KAF Marmara · Güney kolu</b><small>Koordinat penceresi</small></div></div>
+          <div class="coord-grid">
+            <label>Enlem min<input id="sMinLat" type="number" step="0.0001" placeholder="Örn. 39.50"></label>
+            <label>Enlem maks<input id="sMaxLat" type="number" step="0.0001" placeholder="Örn. 40.40"></label>
+            <label>Boylam min<input id="sMinLon" type="number" step="0.0001" placeholder="Örn. 27.00"></label>
+            <label>Boylam maks<input id="sMaxLon" type="number" step="0.0001" placeholder="Örn. 30.50"></label>
+          </div>
+        </div>
+      </div>
+      <div class="filter-footer">
+        <p><b>Koordinat notu:</b> Bu kutular araştırma penceresidir; doğrulanmış fay izi değildir. Kuzey ve güney alanları çakışırsa ortak olaylar ayrı gösterilir ve iki kola birden yazılmaz.</p>
+        <button class="primary-button" id="applyFilters" type="button">Analizi güncelle <span>→</span></button>
+      </div>
+    </section>
+
+    <section class="overview-section">
+      <div class="section-heading compact-heading">
+        <div><span class="section-index">02 / GENEL GÖRÜNÜM</span><h2>İlk karşılaştırma</h2></div>
+        <span class="data-stamp" id="dataStamp">Veri tarihi bekleniyor</span>
+      </div>
+      <div class="kpi-grid">
+        <article class="kpi-card"><span>KUZEY KOLU</span><strong id="northCount">—</strong><small>Deprem kaydı</small><i class="kpi-orbit north-orbit"></i></article>
+        <article class="kpi-card"><span>GÜNEY KOLU</span><strong id="southCount">—</strong><small>Deprem kaydı</small><i class="kpi-orbit south-orbit"></i></article>
+        <article class="kpi-card"><span>KUZEY ORT. BÜYÜKLÜK</span><strong id="northMean">—</strong><small>M ortalaması</small><i class="kpi-symbol">M</i></article>
+        <article class="kpi-card"><span>GÜNEY ORT. BÜYÜKLÜK</span><strong id="southMean">—</strong><small>M ortalaması</small><i class="kpi-symbol">M</i></article>
+      </div>
+      <div class="analysis-grid">
+        <article class="panel chart-panel wide-chart">
+          <div class="panel-heading"><div><span class="section-index">YILLIK DAĞILIM</span><h3>Deprem sayısı · kuzey / güney</h3></div><span class="legend"><i class="legend-north"></i>Kuzey <i class="legend-south"></i>Güney</span></div>
+          <canvas id="yearlyChart" height="230"></canvas>
+          <p class="chart-footnote">Yıllık olay sayısı katalog kayıtlarına dayanır; tek başına gerilme birikimini veya deprem olasılığını göstermez.</p>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><span class="section-index">BÜYÜKLÜK DAĞILIMI</span><h3>Magnitüd sınıfları</h3></div></div>
+          <canvas id="magnitudeChart" height="230"></canvas>
+          <p class="chart-footnote">M değerleri katalogda yayımlanan büyüklük türüyle birlikte değerlendirilmelidir.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel map-panel">
+      <div class="panel-heading"><div><span class="section-index">03 / MEKÂNSAL ANALİZ</span><h2>Deprem haritası</h2><p>Seçilen dönem ve koordinat pencerelerindeki olaylar.</p></div><div class="map-legend"><span><i class="legend-north"></i>Kuzey</span><span><i class="legend-south"></i>Güney</span><span><i class="legend-overlap"></i>Çakışan</span></div></div>
+      <div id="researchMap" class="research-map"><div class="map-empty">Harita verisi hazırlanıyor…</div></div>
+      <div class="map-caption"><span id="mapCount">0 olay gösteriliyor</span><span>Harita işaretleri episantr konumudur; fay kırığı veya sarsıntı alanı değildir.</span></div>
+    </section>
+
+    <section class="analysis-grid lower-grid">
+      <article class="panel chart-panel">
+        <div class="panel-heading"><div><span class="section-index">DERİNLİK DAĞILIMI</span><h3>Katalog derinlikleri</h3></div></div>
+        <canvas id="depthChart" height="220"></canvas>
+        <p class="chart-footnote">Derinlik filtre dışıdır; yalnızca katalogda derinliği bulunan kayıtlar grafiğe alınır.</p>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-heading"><div><span class="section-index">BÜYÜKLÜK–FREKANS</span><h3>Keşif amaçlı b-değeri</h3></div></div>
+        <div class="b-value-row"><div><small>Kuzey kolu</small><strong id="northB">—</strong></div><div><small>Güney kolu</small><strong id="southB">—</strong></div></div>
+        <p class="chart-footnote">Yalnızca yeterli örneklemde hesaplanır. Katalog tamlık büyüklüğü (Mc), büyüklük türü ve dönem homojenliği doğrulanmadan bilimsel sonuç olarak kullanılamaz.</p>
+      </article>
+    </section>
+
+    <section class="panel simulation-panel">
+      <div class="panel-heading"><div><span class="section-index">04 / ZAMAN SİMÜLASYONU</span><h2>Katalog zaman çizelgesi</h2><p>Gerçek katalog olaylarını zaman içinde oynat; yeni deprem veya tahmin üretmez.</p></div><span class="simulation-badge">ARŞİV OYNATIMI</span></div>
+      <div class="timeline-readout"><strong id="simulationDate">—</strong><span id="simulationCount">0 olay gösteriliyor</span></div>
+      <input id="timelineSlider" type="range" min="0" max="100" value="100" step="1" aria-label="Zaman çizelgesi">
+      <div class="timeline-labels"><span id="timelineStart">2011</span><span>→</span><span id="timelineEnd">2026</span></div>
+      <div class="simulation-actions"><button class="primary-button" id="playTimeline" type="button">▶ Oynat</button><button class="subtle-button" id="resetTimeline" type="button">Başa al</button><label class="speed-control">Hız<select id="playSpeed"><option value="1200">1×</option><option value="500">2×</option><option value="250">4×</option></select></label></div>
+      <div class="simulation-result" id="simulationExplanation">Zaman çizelgesi, yalnızca içe aktarılmış katalog olaylarının kronolojik oynatımıdır.</div>
+    </section>
+
+    <section class="analysis-grid lower-grid">
+      <article class="panel science-card">
+        <div class="panel-heading"><div><span class="section-index">05 / FAY HAREKETİ</span><h3>Kayma hızı ve GNSS</h3></div><span class="pending-tag">EK VERİ GEREKLİ</span></div>
+        <div class="science-icon">↗</div>
+        <p>Deprem episantrlarının yer değiştirmesi fayın mm/yıl cinsinden kayma hızı değildir. Bu analiz için zaman serili GNSS/GPS hız vektörleri, istasyon koordinatları ve referans çerçevesi gerekir.</p>
+        <div class="science-metric"><span>Mevcut katalogdan hesaplanabilir</span><b>Hayır</b></div>
+      </article>
+      <article class="panel science-card">
+        <div class="panel-heading"><div><span class="section-index">06 / ZEMİN VE BİNA</span><h3>Yerel etki senaryosu</h3></div><span class="pending-tag">MODEL GEREKLİ</span></div>
+        <div class="science-icon">⌂</div>
+        <p>Hasar değerlendirmesi yalnızca büyüklükle yapılamaz. Yer hareketi modeli, Vs30/jeoloji, bina envanteri ve doğrulanmış kırılganlık eğrileri birlikte gerekir.</p>
+        <div class="science-metric"><span>Mevcut katalogdan hasar tahmini</span><b>Üretilmiyor</b></div>
+      </article>
+    </section>
+
+    <section class="panel impact-panel">
+      <div class="panel-heading"><div><span class="section-index">07 / İNSAN VE TOPLUM ETKİSİ</span><h2>Bilimsel değerlendirme</h2></div><span class="neutral-tag">TAHMİN DEĞİL</span></div>
+      <p id="impactText">Arşiv ve koordinat pencereleri doğrulandığında, seçili bölgedeki katalog yoğunluğu, büyüklük dağılımı ve yerleşimlere uzaklıklar açıklanacaktır. İnsan etkisi değerlendirmesi için nüfus, yapı stoku ve yer hareketi verisi gerekir.</p>
+      <div class="impact-rule"><b>Yorumlama ilkesi</b><span>Deprem sayısındaki artış tek başına büyük deprem habercisi değildir. Analizler gözlem ve istatistiksel karşılaştırmadır; deprem zamanı veya büyüklüğü tahmin etmez.</span></div>
+    </section>
+
+    <footer class="research-footer">
+      <div><b>MARMARA PULSE / SİSMOTEKTONİK ARAŞTIRMA MERKEZİ</b><small>Veri kaynağı, yöntem ve belirsizlik her sonuçla birlikte saklanır.</small></div>
+      <div class="source-links"><a href="https://deprem.afad.gov.tr/event-catalog" target="_blank" rel="noopener">AFAD Deprem Kataloğu ↗</a><a href="http://www.koeri.boun.edu.tr/" target="_blank" rel="noopener">Kandilli Rasathanesi ↗</a></div>
+    </footer>
+  </main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/research-core.js?v=1"></script>
+<script src="/research.js?v=1" defer></script>
+</body>
+</html>
