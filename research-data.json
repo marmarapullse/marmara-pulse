@@ -10,7 +10,30 @@
     "depthFilter": false,
     "downloadedAt": null,
     "recordCount": 0,
-    "note": "Gerçek katalog dosyaları doğrulanıp içe aktarılmadan analiz sonucu gösterilmez."
+    "note": "Gerçek katalog dosyaları doğrulanıp içe aktarılmadan analiz sonucu gösterilmez.",
+    "studyAreas": {
+      "north": {
+        "label": "KAF Marmara Kuzey Kolu",
+        "status": "awaiting_scientific_validation",
+        "bounds": null,
+        "geometrySource": null,
+        "reviewedAt": null
+      },
+      "south": {
+        "label": "KAF Marmara Güney Kolu",
+        "status": "awaiting_scientific_validation",
+        "bounds": null,
+        "geometrySource": null,
+        "reviewedAt": null
+      }
+    },
+    "datasetPackages": [
+      {
+        "id": "marmara-kaf-2011-2026",
+        "label": "KAF Marmara · 2011–2026 tam arşiv",
+        "status": "awaiting_catalog_files"
+      }
+    ]
   },
   "events": []
 }
