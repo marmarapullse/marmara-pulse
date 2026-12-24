@@ -1,0 +1,291 @@
+'use strict';
+
+(function attachResearchCore(root) {
+  const textValue = value => String(value == null ? '' : value).trim();
+  const numberValue = value => {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    const raw = textValue(value).replace(',', '.');
+    if (!raw || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(raw)) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const cleanKey = value => textValue(value).toLocaleLowerCase('tr-TR')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
+    .replace(/[^a-z0-9]/g, '');
+
+  function parseDate(value, timeValue) {
+    let raw = textValue(value);
+    if (!raw && timeValue) raw = textValue(timeValue);
+    if (!raw) return null;
+    if (/^\d{4}[/-]\d{2}[/-]\d{2}$/.test(raw) && timeValue) raw += 'T' + textValue(timeValue);
+    if (/^\d{2}[./-]\d{2}[./-]\d{4}/.test(raw)) {
+      const m = raw.match(/^(\d{2})[./-](\d{2})[./-](\d{4})(?:[ T]+(.+))?$/);
+      if (m) raw = m[3] + '-' + m[2] + '-' + m[1] + 'T' + (m[4] || '00:00:00');
+    }
+    const ms = Date.parse(raw);
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  }
+
+  function pick(object, aliases) {
+    const keys = new Map(Object.keys(object || {}).map(key => [cleanKey(key), key]));
+    for (const alias of aliases) {
+      const original = keys.get(cleanKey(alias));
+      if (original != null && object[original] != null && textValue(object[original]) !== '') return object[original];
+    }
+    return null;
+  }
+
+  function normalizeEvent(row, source) {
+    if (!row || typeof row !== 'object') return null;
+    const latitude = numberValue(pick(row, ['latitude', 'lat', 'enlem', 'y']));
+    const longitude = numberValue(pick(row, ['longitude', 'lon', 'lng', 'boylam', 'x']));
+    const magnitude = numberValue(pick(row, ['magnitude', 'mag', 'buyukluk', 'magnitudo', 'ml', 'mw']));
+    const depth = numberValue(pick(row, ['depth', 'depthkm', 'derinlik']));
+    const time = parseDate(pick(row, ['date', 'datetime', 'time', 'origin time', 'origin_time', 'tarih', 'tarih saat']), pick(row, ['hour', 'saat']));
+    if (latitude == null || longitude == null || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || magnitude == null || !time) return null;
+    const eventId = textValue(pick(row, ['eventid', 'event id', 'id', 'event_no', 'olay no'])) || null;
+    const location = textValue(pick(row, ['location', 'place', 'konum', 'yer', 'lokasyon'])) || 'Konum bilgisi yok';
+    const magnitudeType = textValue(pick(row, ['type', 'magtype', 'magnitude type', 'buyukluk tipi'])) || null;
+    return {
+      id: eventId || [time, latitude.toFixed(4), longitude.toFixed(4), magnitude.toFixed(1)].join('|'),
+      eventId, time, latitude, longitude, depth, magnitude, magnitudeType,
+      location, source: textValue(source || pick(row, ['source', 'agency', 'network', 'kaynak'])) || 'Bilinmiyor',
+      sources: [textValue(source || pick(row, ['source', 'agency', 'network', 'kaynak'])) || 'Bilinmiyor']
+    };
+  }
+
+  function parseCsv(content, source) {
+    const lines = String(content || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
+    if (lines.length < 2) return [];
+    const first = lines[0];
+    const delimiters = [',', ';', '\t'];
+    const delimiter = delimiters.sort((a, b) => first.split(b).length - first.split(a).length)[0];
+    function split(line) {
+      const result = []; let cell = ''; let quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (quoted && line[i + 1] === '"') { cell += '"'; i++; }
+          else quoted = !quoted;
+        } else if (ch === delimiter && !quoted) { result.push(cell); cell = ''; }
+        else cell += ch;
+      }
+      result.push(cell);
+      return result.map(v => v.trim());
+    }
+    const headers = split(lines[0]);
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const values = split(lines[i]);
+      const row = {};
+      headers.forEach((header, index) => { row[header] = values[index] == null ? '' : values[index]; });
+      const event = normalizeEvent(row, source);
+      if (event) rows.push(event);
+    }
+    return rows;
+  }
+
+  function parseGeoJson(data, source) {
+    const features = data && data.type === 'FeatureCollection' ? data.features : data && data.type === 'Feature' ? [data] : [];
+    return features.map(feature => {
+      const coordinates = feature && feature.geometry && feature.geometry.coordinates;
+      if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+      const properties = Object.assign({}, feature.properties || {}, {
+        longitude: coordinates[0], latitude: coordinates[1],
+        depth: coordinates.length > 2 ? coordinates[2] : (feature.properties || {}).depth
+      });
+      return normalizeEvent(properties, source);
+    }).filter(Boolean);
+  }
+
+  function parseJson(data, source) {
+    if (data && (data.type === 'FeatureCollection' || data.type === 'Feature')) return parseGeoJson(data, source);
+    const rows = Array.isArray(data) ? data : Array.isArray(data && data.events) ? data.events : Array.isArray(data && data.data) ? data.data : [];
+    return rows.map(row => normalizeEvent(row, source)).filter(Boolean);
+  }
+
+  function parseXml(content, source) {
+    const xml = String(content || '');
+    const blocks = xml.match(/<(?:event|earthquake)\b[\s\S]*?<\/(?:event|earthquake)>/gi) || [];
+    const events = [];
+    for (const block of blocks) {
+      const row = {};
+      const tags = ['eventid', 'date', 'time', 'latitude', 'longitude', 'depth', 'magnitude', 'type', 'location'];
+      for (const tag of tags) {
+        const match = block.match(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)<\\/' + tag + '>', 'i'));
+        if (match) row[tag] = match[1].replace(/<[^>]+>/g, '').trim();
+      }
+      const event = normalizeEvent(row, source);
+      if (event) events.push(event);
+    }
+    return events;
+  }
+
+  function parseNordic(content, source) {
+    const lines = String(content || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+    const events = [];
+    for (const line of lines) {
+      if (!line || line.length < 43) continue;
+      const year = Number(line.slice(1, 5));
+      const month = Number(line.slice(6, 8));
+      const day = Number(line.slice(8, 10));
+      const hour = Number(line.slice(11, 13));
+      const minute = Number(line.slice(13, 15));
+      const seconds = numberValue(line.slice(16, 20));
+      const latitude = numberValue(line.slice(23, 30));
+      const longitude = numberValue(line.slice(30, 38));
+      const depth = numberValue(line.slice(38, 43));
+      const magnitude = numberValue(line.slice(56, 59));
+      const lineType = line.slice(79, 80);
+      const validHeader = /^\d{4}$/.test(line.slice(1, 5)) &&
+        month >= 1 && month <= 12 && day >= 1 && day <= 31 &&
+        hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 &&
+        seconds != null && latitude != null && longitude != null &&
+        (lineType === '1' || magnitude != null);
+      if (!validHeader || magnitude == null) continue;
+      const secondText = seconds.toFixed(1).padStart(4, '0');
+      const dateText = String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-' +
+        String(day).padStart(2, '0') + 'T' + String(hour).padStart(2, '0') + ':' +
+        String(minute).padStart(2, '0') + ':' + secondText + 'Z';
+      const event = normalizeEvent({
+        date: dateText, latitude, longitude, depth, magnitude,
+        type: line.slice(59, 60), location: 'AFAD S-File kaydı'
+      }, source);
+      if (event) events.push(event);
+    }
+    return events;
+  }
+
+  function parseIsf(content, source) {
+    const lines = String(content || '').split(/\r?\n/);
+    const events = [];
+    let currentEventId = null;
+    for (const line of lines) {
+      const eventMatch = line.match(/^\s*Event\s+(\S+)/i);
+      if (eventMatch) currentEventId = eventMatch[1];
+      const originMatch = line.match(/^\s*Origin\s+(\d{4}[/-]\d{2}[/-]\d{2})\s+(\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s+.*?\s(-?\d{1,2}\.\d{2,})\s+(-?\d{1,3}\.\d{2,})\s+(-?\d+(?:\.\d+)?)(?:\s|$)/i);
+      if (originMatch) {
+        const event = normalizeEvent({
+          eventId: currentEventId,
+          date: originMatch[1] + 'T' + originMatch[2] + 'Z',
+          latitude: originMatch[3], longitude: originMatch[4], depth: originMatch[5],
+          magnitude: null, location: 'AFAD ISF kaydı'
+        }, source);
+        if (event) events.push(event);
+      }
+    }
+    return events;
+  }
+
+  function parseFileContent(filename, content, source) {
+    const name = textValue(filename).toLowerCase();
+    const raw = String(content || '');
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (name.endsWith('.csv') || name.endsWith('.tsv')) return parseCsv(raw, source);
+    if (name.endsWith('.json') || name.endsWith('.geojson') || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try { return parseJson(JSON.parse(trimmed), source); } catch { return []; }
+    }
+    if (name.endsWith('.xml') || trimmed.startsWith('<?xml')) return parseXml(raw, source);
+    if (name.endsWith('.isf')) return parseIsf(raw, source);
+    return parseNordic(raw, source);
+  }
+
+  function mergeEvents(groups) {
+    const byKey = new Map();
+    for (const event of groups.flat()) {
+      if (!event || !event.time) continue;
+      const key = event.eventId ? 'id:' + event.eventId : 'xy:' + event.time.slice(0, 16) + ':' +
+        event.latitude.toFixed(3) + ':' + event.longitude.toFixed(3) + ':' + event.magnitude.toFixed(1);
+      const prior = byKey.get(key);
+      if (!prior) { byKey.set(key, Object.assign({}, event, { sources: Array.from(new Set(event.sources || [event.source])) })); continue; }
+      const sources = Array.from(new Set([...(prior.sources || [prior.source]), ...(event.sources || [event.source])]));
+      const preferred = event.source === 'AFAD' ? event : prior;
+      byKey.set(key, Object.assign({}, prior, preferred, {
+        sources,
+        source: sources.join(' + '),
+        eventId: prior.eventId || event.eventId || null
+      }));
+    }
+    return Array.from(byKey.values()).sort((a, b) => a.time.localeCompare(b.time));
+  }
+
+  function dateInRange(event, from, to) {
+    const time = Date.parse(event.time);
+    return Number.isFinite(time) && time >= Date.parse(from + 'T00:00:00Z') &&
+      time <= Date.parse(to + 'T23:59:59.999Z');
+  }
+
+  function insideBox(event, box) {
+    if (!box || ![box.minLat, box.maxLat, box.minLon, box.maxLon].every(Number.isFinite)) return false;
+    return event.latitude >= box.minLat && event.latitude <= box.maxLat &&
+      event.longitude >= box.minLon && event.longitude <= box.maxLon;
+  }
+
+  function classifyEvent(event, northBox, southBox) {
+    const north = insideBox(event, northBox);
+    const south = insideBox(event, southBox);
+    if (north && south) return 'overlap';
+    if (north) return 'north';
+    if (south) return 'south';
+    return 'outside';
+  }
+
+  function median(values) {
+    const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  }
+
+  function summarize(events) {
+    const magnitudes = events.map(e => e.magnitude).filter(Number.isFinite);
+    const depths = events.map(e => e.depth).filter(Number.isFinite);
+    const mean = magnitudes.length ? magnitudes.reduce((a, b) => a + b, 0) / magnitudes.length : null;
+    const minMag = magnitudes.length ? Math.min(...magnitudes) : null;
+    const maxMag = magnitudes.length ? Math.max(...magnitudes) : null;
+    return {
+      count: events.length, meanMagnitude: mean, minMagnitude: minMag, maxMagnitude: maxMag,
+      medianDepth: median(depths), depthCount: depths.length,
+      firstTime: events.length ? events[0].time : null,
+      lastTime: events.length ? events[events.length - 1].time : null
+    };
+  }
+
+  function yearlyCounts(events, fromYear, toYear) {
+    const result = [];
+    for (let year = fromYear; year <= toYear; year++) {
+      result.push({ year, count: events.filter(e => new Date(e.time).getUTCFullYear() === year).length });
+    }
+    return result;
+  }
+
+  function magnitudeBins(events) {
+    const bins = [
+      { label: '2.0–2.9', min: 2, max: 3 }, { label: '3.0–3.9', min: 3, max: 4 },
+      { label: '4.0–4.9', min: 4, max: 5 }, { label: '5.0–5.9', min: 5, max: 6 },
+      { label: '6.0+', min: 6, max: Infinity }
+    ];
+    return bins.map(bin => ({
+      label: bin.label,
+      count: events.filter(e => e.magnitude >= bin.min && e.magnitude < bin.max).length
+    }));
+  }
+
+  function exploratoryBValue(events, completenessMagnitude) {
+    const sample = events.filter(e => e.magnitude >= completenessMagnitude).map(e => e.magnitude);
+    if (sample.length < 50) return { value: null, sampleCount: sample.length, reason: 'En az 50 olay gerekli; ayrıca katalog tamlık büyüklüğü doğrulanmalı.' };
+    const mean = sample.reduce((sum, value) => sum + value, 0) / sample.length;
+    const denominator = mean - (completenessMagnitude - 0.05);
+    if (!(denominator > 0)) return { value: null, sampleCount: sample.length, reason: 'Örneklem dağılımı geçerli bir b-değeri vermiyor.' };
+    return { value: Math.log10(Math.E) / denominator, sampleCount: sample.length, reason: 'Ön keşif tahmini; Mc ve katalog homojenliği doğrulanmadan bilimsel sonuç değildir.' };
+  }
+
+  const api = {
+    normalizeEvent, parseCsv, parseJson, parseGeoJson, parseXml, parseNordic, parseIsf,
+    parseFileContent, mergeEvents, dateInRange, insideBox, classifyEvent, summarize,
+    yearlyCounts, magnitudeBins, exploratoryBValue
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.MarmaraResearchCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
