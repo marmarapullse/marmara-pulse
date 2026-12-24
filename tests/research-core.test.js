@@ -100,3 +100,14 @@ test('cross-source events within the same origin tolerance merge but same-source
   assert.equal(merged.length, 2);
   assert.ok(merged.some(event => event.sources.length === 2));
 });
+
+
+test('area-normalized annual event density is computed only for valid study windows', () => {
+  const box = { minLat: 40, maxLat: 41, minLon: 28, maxLon: 29 };
+  assert.ok(core.boxAreaKm2(box) > 0);
+  const event = core.normalizeEvent({ date: '2020-06-01T00:00:00Z', latitude: 40.5, longitude: 28.5, magnitude: 2.4 }, 'AFAD');
+  const density = core.annualizedDensity([event], box, '2020-01-01', '2020-12-31');
+  assert.ok(Number.isFinite(density));
+  assert.ok(density > 0);
+  assert.equal(core.boxAreaKm2(null), null);
+});
