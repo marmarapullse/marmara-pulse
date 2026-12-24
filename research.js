@@ -281,7 +281,6 @@
       const branch = core.classifyEvent(event, state.northBox, state.southBox);
       return branch === 'north' || branch === 'south' || branch === 'overlap';
     });
-    if (!eligible.length) return;
     const draw = eligible.length > 2500 ? eligible.filter((_, index) => index % Math.ceil(eligible.length / 2500) === 0) : eligible;
     if (state.northBox) {
       L.rectangle([[state.northBox.minLat, state.northBox.minLon], [state.northBox.maxLat, state.northBox.maxLon]],
