@@ -270,15 +270,27 @@
 
   function updateImpactText() {
     if (!state.archive.events.length) {
-      $('impactText').textContent = 'AFAD ve Kandilli katalog dosyaları arşive alındıktan sonra seçilen dönem için deprem yoğunluğu, büyüklük dağılımı ve yerleşimlere uzaklıklar açıklanacaktır. İnsan etkisi değerlendirmesi için nüfus, yapı stoku ve yer hareketi verisi gerekir.';
+      $('impactText').textContent = '2011–2026 AFAD/Kandilli hazır katalog paketi henüz uygulamaya eklenmedi. Paket proje ekibi tarafından arşive konduğunda seçilen dönem ve çalışma alanı için deprem yoğunluğu, büyüklük dağılımı ve yerleşimlere uzaklıklar açıklanacaktır. Kullanıcı dosya yüklemeyecektir.';
       return;
     }
-    if (!state.northBox || !state.southBox) {
-      $('impactText').textContent = 'Kuzey ve güney kolu koordinat pencereleri henüz tamamlanmadı. Alanlar tanımlanınca katalog olayları sınıflandırılacak; nüfus ve yapı verisi olmadan doğrudan insan etkisi veya hasar sonucu üretilmeyecek.';
+    const choice = $('regionChoice').value;
+    if ((choice !== 'south' && !state.northBox) || (choice !== 'north' && !state.southBox)) {
+      $('impactText').textContent = 'Seçilen araştırma alanının bilimsel olarak doğrulanmış koordinat tanımı hazır arşivde henüz bulunmuyor. Fay geometrisi ve kaynak metaverisi onaylandığında analiz açılacak; doğrulanmamış koordinatlarla sonuç üretilmeyecek.';
       return;
     }
-    $('impactText').textContent = 'Seçili tarih aralığında kuzey penceresinde ' + state.north.length.toLocaleString('tr-TR') +
-      ', güney penceresinde ' + state.south.length.toLocaleString('tr-TR') + ' katalog olayı sınıflandırıldı. Bu sayılar yalnızca katalog gözlemidir. İnsanların maruziyeti ve olası hasar için yer hareketi, nüfus, zemin ve bina verileri ayrıca gereklidir.';
+    if (choice === 'north') {
+      $('impactText').textContent = 'Seçili tarih aralığında KAF Marmara kuzey kolu çalışma alanında ' +
+        state.north.length.toLocaleString('tr-TR') + ' katalog olayı sınıflandırıldı. Bu sayı yalnızca katalog gözlemidir. İnsanların maruziyeti ve olası hasar için yer hareketi, nüfus, zemin ve bina verileri ayrıca gereklidir.';
+      return;
+    }
+    if (choice === 'south') {
+      $('impactText').textContent = 'Seçili tarih aralığında KAF Marmara güney kolu çalışma alanında ' +
+        state.south.length.toLocaleString('tr-TR') + ' katalog olayı sınıflandırıldı. Bu sayı yalnızca katalog gözlemidir. İnsanların maruziyeti ve olası hasar için yer hareketi, nüfus, zemin ve bina verileri ayrıca gereklidir.';
+      return;
+    }
+    $('impactText').textContent = 'Seçili tarih aralığında kuzey kolu çalışma alanında ' + state.north.length.toLocaleString('tr-TR') +
+      ', güney kolu çalışma alanında ' + state.south.length.toLocaleString('tr-TR') + ' katalog olayı sınıflandırıldı. ' +
+      state.overlap.length.toLocaleString('tr-TR') + ' olay çalışma alanlarının ortak bölümünde bulunduğu için iki tarafa birden yazılmadı. Bu sayılar yalnızca katalog gözlemidir. İnsanların maruziyeti ve olası hasar için yer hareketi, nüfus, zemin ve bina verileri ayrıca gereklidir.';
   }
 
   function initMap() {
