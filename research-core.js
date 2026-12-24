@@ -262,22 +262,72 @@
   }
 
   function mergeEvents(groups) {
-    const byKey = new Map();
-    for (const event of groups.flat()) {
-      if (!event || !event.time) continue;
-      const key = event.eventId ? 'id:' + event.eventId : 'xy:' + event.time.slice(0, 16) + ':' +
-        event.latitude.toFixed(3) + ':' + event.longitude.toFixed(3) + ':' + event.magnitude.toFixed(1);
-      const prior = byKey.get(key);
-      if (!prior) { byKey.set(key, Object.assign({}, event, { sources: Array.from(new Set(event.sources || [event.source])) })); continue; }
+    const merged = [];
+    const bySourceId = new Map();
+    const minuteBuckets = new Map();
+    const timeBucket = event => Math.floor(Date.parse(event.time) / 60000);
+    const distanceKm = (a, b) => {
+      const rad = degrees => degrees * Math.PI / 180;
+      const dLat = rad(b.latitude - a.latitude);
+      const dLon = rad(b.longitude - a.longitude);
+      const lat1 = rad(a.latitude), lat2 = rad(b.latitude);
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return 12742 * Math.asin(Math.sqrt(Math.min(1, h)));
+    };
+    function mergeInto(prior, event) {
       const sources = Array.from(new Set([...(prior.sources || [prior.source]), ...(event.sources || [event.source])]));
       const preferred = event.source === 'AFAD' ? event : prior;
-      byKey.set(key, Object.assign({}, prior, preferred, {
+      const ids = [...(prior.eventIds || []), ...(event.eventId ? [{ source: event.source, id: event.eventId }] : [])];
+      const uniqueIds = ids.filter((item, index, all) => all.findIndex(other => other.source === item.source && other.id === item.id) === index);
+      Object.assign(prior, preferred, {
         sources,
         source: sources.join(' + '),
+        eventIds: uniqueIds,
         eventId: prior.eventId || event.eventId || null
-      }));
+      });
     }
-    return Array.from(byKey.values()).sort((a, b) => a.time.localeCompare(b.time));
+
+    for (const group of groups) {
+      for (const rawEvent of group) {
+        if (!rawEvent || !rawEvent.time) continue;
+        const event = Object.assign({}, rawEvent, {
+          sources: Array.from(new Set(rawEvent.sources || [rawEvent.source || 'Bilinmiyor'])),
+          eventIds: rawEvent.eventId ? [{ source: rawEvent.source || 'Bilinmiyor', id: rawEvent.eventId }] : []
+        });
+        const source = event.source || 'Bilinmiyor';
+        const sourceKey = event.eventId ? source + ':' + event.eventId : null;
+        let prior = sourceKey ? bySourceId.get(sourceKey) : null;
+
+        if (!prior) {
+          const bucket = timeBucket(event);
+          const candidates = [];
+          for (const offset of [-1, 0, 1]) {
+            const list = minuteBuckets.get(bucket + offset);
+            if (list) candidates.push(...list);
+          }
+          const eventSources = new Set(event.sources);
+          prior = candidates.find(candidate => {
+            const distinctSource = !(candidate.sources || [candidate.source]).some(name => eventSources.has(name));
+            const deltaSeconds = Math.abs(Date.parse(candidate.time) - Date.parse(event.time)) / 1000;
+            const magnitudeDelta = Math.abs(candidate.magnitude - event.magnitude);
+            return distinctSource && deltaSeconds <= 60 && distanceKm(candidate, event) <= 15 && magnitudeDelta <= 0.35;
+          }) || null;
+        }
+
+        if (prior) {
+          mergeInto(prior, event);
+          if (sourceKey) bySourceId.set(sourceKey, prior);
+        } else {
+          merged.push(event);
+          const bucket = timeBucket(event);
+          if (!minuteBuckets.has(bucket)) minuteBuckets.set(bucket, []);
+          minuteBuckets.get(bucket).push(event);
+          if (sourceKey) bySourceId.set(sourceKey, event);
+        }
+      }
+    }
+
+    return merged.sort((a, b) => a.time.localeCompare(b.time));
   }
 
   function dateInRange(event, from, to) {
