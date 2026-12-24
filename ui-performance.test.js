@@ -40,7 +40,7 @@ test('Leaflet does not block first app paint and tabs prepare their data after n
 
 test('service worker returns cached shell before its background network refresh', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v24/);
+  assert.match(sw, /marmara-pulse-shell-v25/);
   assert.match(sw, /if\(cached\) return \{response:cached,refresh\}/);
   assert.match(sw, /event\.respondWith\(work\.then\(result=>result\.response\)\)/);
   assert.match(sw, /event\.waitUntil\(work\.then\(result=>result\.refresh\|\|Promise\.resolve\(\)\)/);
