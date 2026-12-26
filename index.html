@@ -1385,11 +1385,15 @@ const STATION_BOUNDS = { minlatitude:39.0, maxlatitude:42.2, minlongitude:25.5, 
 const stationRecords = [], stationById = new Map(), stationStates = new Map(), stationTriggers = [];
 // Resmî/kurumsal kaynaklardan koordinatı doğrulanmış ek referans noktaları.
 // Bunlar canlı akış kaydı değildir; SeedLink verisi gelmedikçe yalnızca konum olarak gösterilir.
+const ARCHIVE_FOCUS_STATION_IDS = new Set(['KO.GOYN', 'KO.UVEZ']);
+const ARCHIVE_DISPLAY_MAX_AGE_MS = 5 * 60 * 1000;
 const VERIFIED_REFERENCE_STATIONS = [
   {network:'KO',code:'ADVT',lat:40.4332,lon:29.7383,elevation:193,displayName:'Abdülvahap · İznik',catalogSource:'KOERI / NSF SAGE',stationKind:'seismic',recordType:'reference'},
   {network:'KO',code:'YLV',lat:40.5658,lon:29.3708,elevation:879,displayName:'Yeniköy · Orhangazi',catalogSource:'KOERI / NSF SAGE',stationKind:'seismic',recordType:'reference'},
   {network:'KO',code:'YLVH',lat:40.6953,lon:29.3703,elevation:0,displayName:'Çiftlikköy · Yalova',catalogSource:'KOERI / NSF SAGE',stationKind:'seismic',recordType:'reference'},
   {network:'KO',code:'YKBL',lat:40.9908,lon:28.6678,elevation:139,displayName:'Yakuplu · Beylikdüzü',catalogSource:'KOERI / NSF SAGE',stationKind:'seismic',recordType:'reference'},
+  {network:'KO',code:'GOYN',lat:40.3922,lon:30.7786,elevation:null,displayName:'Göynük · Bolu',catalogSource:'ORFEUS StationBook / KOERI FDSN',stationKind:'seismic',recordType:'reference'},
+  {network:'KO',code:'UVEZ',lat:40.9040,lon:30.9032,elevation:null,displayName:'Cumayeri · Düzce',catalogSource:'ORFEUS StationBook / KOERI FDSN',stationKind:'seismic',recordType:'reference'},
   {network:'GF',code:'BOZB',lat:40.5346,lon:28.7823,elevation:null,displayName:'Bozburun · GONAF',catalogSource:'AFAD / GEOFON',stationKind:'seismic',recordType:'reference'},
   {network:'GF',code:'BUAD',lat:40.8401,lon:29.1232,elevation:null,displayName:'Büyükada · GONAF',catalogSource:'AFAD / GEOFON',stationKind:'seismic',recordType:'reference'},
   {network:'GF',code:'KRTK',lat:40.5904,lon:29.2092,elevation:null,displayName:'Kurtköy · GONAF',catalogSource:'AFAD / GEOFON',stationKind:'seismic',recordType:'reference'},
@@ -1423,7 +1427,11 @@ function stationCleanName(value,code){
 function getAcceptedStationRecords(now=Date.now()){
   return stationRecords.filter(st=>{
     const state=stationStates.get(st.id);if(!state||state.simulated)return false;
-    const age=now-Number(state.sampleTimestamp);if(!Number.isFinite(age)||age<0||age>=10000)return false;
+    const age=now-Number(state.sampleTimestamp);
+    if(!Number.isFinite(age)||age<0)return false;
+    const archiveOnly=state.source==='fdsn-archive'&&state.delayed===true&&ARCHIVE_FOCUS_STATION_IDS.has(st.id);
+    if(archiveOnly)return age<=ARCHIVE_DISPLAY_MAX_AGE_MS;
+    if(age>=10000)return false;
     const inMarmara=st.lat>=MARMARA.s&&st.lat<=MARMARA.n&&st.lon>=MARMARA.w&&st.lon<=MARMARA.e;
     return inMarmara||age<=5000;
   });
@@ -1505,8 +1513,9 @@ function paintStationMap() {
     activeIds.add(id);
     const state = stationStates.get(st.id);
     const sampleAge=state?now-Number(state.sampleTimestamp):Infinity;
-    const recent=!!(state&&sampleAge>=0&&sampleAge<10000);
-    const live = recent && !state.delayed, delayed = recent && !!state.delayed;
+    const archiveOnly=!!(state&&state.source==='fdsn-archive'&&state.delayed===true&&ARCHIVE_FOCUS_STATION_IDS.has(st.id));
+    const recent=!!(state&&sampleAge>=0&&(archiveOnly?sampleAge<=ARCHIVE_DISPLAY_MAX_AGE_MS:sampleAge<10000));
+    const live = recent && !state.delayed && state.source!=='fdsn-archive', delayed = recent && (!!state.delayed||state.source==='fdsn-archive');
     const hit = !!(state && state.source === 'seedlink' && state.triggerAt && now - state.triggerAt < 10000);
     const col = hit ? '#fbbf24' : live ? '#34d399' : delayed ? '#fb923c' : st.network === 'KO' ? '#60a5fa' : st.network === 'GF' ? '#f59e0b' : st.network === 'AFAD' ? '#2dd4bf' : st.network === 'MAG' ? '#c084fc' : '#94a3b8';
     const radius = hit ? 8 : live ? 6 : delayed ? 6 : 5;
@@ -1558,7 +1567,7 @@ function paintStationMap() {
 function renderStationList() {
   const host=$('stationList'); if(!host)return;
   const acceptedRecords=getAcceptedStationRecords(),now=Date.now();
-  const fastCount=acceptedRecords.filter(st=>now-Number(stationStates.get(st.id)?.sampleTimestamp)<=5000).length;
+  const fastCount=acceptedRecords.filter(st=>{const state=stationStates.get(st.id);return state?.source!=='fdsn-archive'&&now-Number(state?.sampleTimestamp)<=5000;}).length;
   $('stMetaCount').textContent=acceptedRecords.length;
   $('stLiveCount').textContent=fastCount;
   $('stLastAge').textContent=stationLastWaveAt?`${Math.max(0,Math.floor((now-stationLastWaveAt)/1000))} sn`:'—';
@@ -1568,7 +1577,7 @@ function renderStationList() {
   const network=String($('stationNetwork')?.value||''),statusFilter=String($('stationStatusFilter')?.value||'');
   const filtered=acceptedRecords.filter(st=>{
     const hay=`${st.id} ${st.code} ${st.displayName||st.name||''} ${st.network}`.toLocaleLowerCase('tr-TR');
-    const state=stationStates.get(st.id),age=now-Number(state?.sampleTimestamp),live=age<=5000,hit=!!(state&&state.triggerAt&&now-state.triggerAt<10000);
+    const state=stationStates.get(st.id),age=now-Number(state?.sampleTimestamp),live=state?.source!=='fdsn-archive'&&age<=5000,hit=!!(state&&state.source!=='fdsn-archive'&&state.triggerAt&&now-state.triggerAt<10000);
     const statusOk=!statusFilter||(statusFilter==='live'&&live)||(statusFilter==='secondary'&&!live)||(statusFilter==='candidate'&&hit);
     return (!search||hay.includes(search))&&(!network||st.network===network)&&statusOk;
   });
@@ -1576,14 +1585,14 @@ function renderStationList() {
   const sel=$('stationNetwork');
   if(sel){const old=sel.value;const opts=['<option value="">Tüm ağlar</option>',...networks.map(n=>`<option value="${esc(n)}">${esc(n)} ağı</option>`)];sel.innerHTML=opts.join('');if(networks.includes(old))sel.value=old;}
   $('stationSummary').textContent=acceptedRecords.length
-    ?`${filtered.length}/${acceptedRecords.length} kabul edilmiş istasyon · ${fastCount} hızlı (≤5 sn) · ${acceptedRecords.length-fastCount} ikincil (5–10 sn) · ${networks.length} ağ`
+    ?`${filtered.length}/${acceptedRecords.length} kabul edilmiş istasyon · ${fastCount} hızlı (≤5 sn) · ${acceptedRecords.length-fastCount} gecikmeli/arşiv · ${networks.length} ağ`
     :'Henüz kabul koşullarını karşılayan gerçek istasyon verisi yok.';
   if(!acceptedRecords.length){host.innerHTML='<div class="empty">Henüz kabul ölçütlerini karşılayan kalibre edilmiş dalga paketi alınmadı. Marmara içindeki istasyonlar 10 saniyeden genç; Marmara dışındakiler 5 saniye veya daha hızlı veri gönderdiğinde görünür. 10 saniye ve üzeri veri gösterilmez.</div>';paintStationMap();return;}
   if(!filtered.length){host.innerHTML='<div class="empty">Arama veya ağ filtresine uygun kabul edilmiş istasyon bulunamadı.</div>';paintStationMap();return;}
   const shown=stationListExpanded?filtered:filtered.slice(0,STATION_LIST_PAGE_SIZE);
   host.innerHTML=shown.map(st=>{
-    const state=stationStates.get(st.id),age=now-Number(state?.sampleTimestamp),live=age<=5000,hit=!!(state&&state.triggerAt&&now-state.triggerAt<10000);
-    return `<div class="station-row" data-station="${esc(st.id)}"><span class="station-led ${hit?'hit':live?'live':'delayed'}"></span><span class="st-code">${esc(st.network)} · ${esc(st.code)}</span><div class="st-main"><b>${esc(st.displayName||stationCleanName(st.name,st.code))}</b><small>${st.lat.toFixed(3)}°K · ${st.lon.toFixed(3)}°D · ${Math.max(0,(age/1000)).toFixed(1)} sn veri yaşı</small></div><div class="st-state">${hit?'Tetik adayı':live?'Kullanımda · ≤5 sn':'İkincil · 5–10 sn'}</div></div>`;
+    const state=stationStates.get(st.id),age=now-Number(state?.sampleTimestamp),live=state?.source!=='fdsn-archive'&&age<=5000,hit=!!(state&&state.source!=='fdsn-archive'&&state.triggerAt&&now-state.triggerAt<10000);
+    return `<div class="station-row" data-station="${esc(st.id)}"><span class="station-led ${hit?'hit':live?'live':'delayed'}"></span><span class="st-code">${esc(st.network)} · ${esc(st.code)}</span><div class="st-main"><b>${esc(st.displayName||stationCleanName(st.name,st.code))}</b><small>${st.lat.toFixed(3)}°K · ${st.lon.toFixed(3)}°D · ${Math.max(0,(age/1000)).toFixed(1)} sn veri yaşı</small></div><div class="st-state">${state?.source==='fdsn-archive'?'Arşiv · yalnız görüntüleme':hit?'Tetik adayı':live?'Kullanımda · ≤5 sn':'İkincil veri'}</div></div>`;
   }).join('')+(filtered.length>STATION_LIST_PAGE_SIZE? `<button class="btn ghost station-more" id="stationMore" type="button">${stationListExpanded?'Daha az göster':`Diğer ${filtered.length-STATION_LIST_PAGE_SIZE} istasyonu göster`}</button>`:'');
   host.onclick=e=>{
     if(e.target.closest('#stationMore')){stationListExpanded=!stationListExpanded;renderStationList();return;}
@@ -1649,7 +1658,8 @@ async function refreshStationBridgeHealth(){
     const liveNode=$('commandLiveCount');if(liveNode)liveNode.textContent=String(liveCount);
     if(age>=0&&age<10000){stationConnectionState(`MARMARA DALGA VERİSİ · ${sl.calibratedPackets||0} kalibre paket · 5 sn altı: ${h.liveUnderFiveSecondsStationCount||0}/${h.acceptedStationCount||0} · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
     else if(sl.connected){stationConnectionState(`SeedLink bağlantısı var; Marmara kabul ölçütlerini karşılayan dalga paketi bekleniyor. Alınan çerçeve: ${sl.packets||0}.`,'warn');}
-    else if(h.lastDataAt&&Date.now()-Number(h.lastDataAt)>=0&&Date.now()-Number(h.lastDataAt)<30000){stationConnectionState('Gerçek ve kalibre edilmiş gecikmeli arşiv verisi alınıyor. SeedLink sürekli akışı doğrulanmadı.','warn');}
+    else if(h.waveformMode==='fdsn-archive-secondary'&&Number(h.archiveDataFeeds)>0){const age=h.lastDataAt?Math.max(0,Date.now()-Number(h.lastDataAt)):null;stationConnectionState(`FDSN arşiv verisi · ${h.archiveDataFeeds} istasyon · ${age===null?'gecikme bilinmiyor':(age/1000).toFixed(0)+' sn'} · yalnız görüntüleme; SeedLink canlı akışı değildir.`,'warn');}
+    else if(h.lastDataAt&&Date.now()-Number(h.lastDataAt)>=0&&Date.now()-Number(h.lastDataAt)<30000){stationConnectionState('Gecikmeli istasyon verisi alınıyor. SeedLink sürekli akışı doğrulanmadı.','warn');}
     else stationConnectionState(`Gerçek istasyon verisi henüz alınmadı. ${sl.lastError||'Sunucu bağlantı kurmayı deniyor.'}`,'warn');
   }catch(e){stationConnectionState('Sunucu istasyon sağlık bilgisi alınamadı: '+e.message,'warn');}
 }
@@ -1760,15 +1770,18 @@ function processStationWaveform(msg) {
   if(!Number.isFinite(fs)||fs<20||fs>500||!Number.isFinite(now)||now>Date.now()+5000){stationLog(`Zaman/örnekleme doğrulaması başarısız: ${id}; paket reddedildi.`);return;}
   const sampleEndAt=now+(samples.length-1)/fs*1000,seedAgeMs=Date.now()-sampleEndAt;
   const inMarmara=lat>=MARMARA.s&&lat<=MARMARA.n&&lon>=MARMARA.w&&lon<=MARMARA.e;
-  if(!Number.isFinite(seedAgeMs)||seedAgeMs<0||seedAgeMs>=10000||(!inMarmara&&seedAgeMs>5000)){
-    stationLog(`İstasyon kabul edilmedi: ${id} · veri yaşı ${Number.isFinite(seedAgeMs)?(seedAgeMs/1000).toFixed(1):'—'} sn · Marmara dışı istasyonlar için 5 sn, tüm istasyonlar için 10 sn sınırı.`);return;
+  const archiveOnly=msg.source==='fdsn-archive'&&msg.delayed===true&&msg.realtime===false&&ARCHIVE_FOCUS_STATION_IDS.has(id);
+  if(msg.source==='fdsn-archive'&&!archiveOnly){stationLog(`İzin verilmeyen arşiv istasyonu/işaretlemesi: ${id}; paket reddedildi.`);return;}
+  const tooOld=archiveOnly?seedAgeMs>ARCHIVE_DISPLAY_MAX_AGE_MS:seedAgeMs>=10000;
+  if(!Number.isFinite(seedAgeMs)||seedAgeMs<0||tooOld||(!archiveOnly&&!inMarmara&&seedAgeMs>5000)){
+    stationLog(`İstasyon kabul edilmedi: ${id} · veri yaşı ${Number.isFinite(seedAgeMs)?(seedAgeMs/1000).toFixed(1):'—'} sn · arşiv üst sınırı 5 dk, canlı veri sınırı 10 sn.`);return;
   }
   if(msg.calibrated!==true||msg.responseCorrected!==true){stationLog(`Kalibrasyon veya alet yanıtı düzeltmesi doğrulanmadı: ${id}; paket reddedildi.`);return;}
   const vals=waveformToG(samples,msg.unit);if(!vals||vals.some(v=>Math.abs(v)>20)){stationLog(`Dalga örneği/birim doğrulaması başarısız: ${id}; paket reddedildi.`);return;}
   if(!meta){meta={id,network:st.network||'',code:st.code||st.station||'',lat,lon,elevation:0,name:st.name||'Kabul edilmiş canlı istasyon',start:'akış metaverisi',end:''};stationRecords.push(meta);stationById.set(id,meta);}
   const state=stationStates.get(id)||{buffer:[],lastAt:0,triggerAt:0};
   const packetKey=`${now}:${samples.length}:${fs}`;if(state.lastPacketKey===packetKey)return;state.lastPacketKey=packetKey;
-  const delayed=seedAgeMs>5000||msg.delayed===true;
+  const delayed=archiveOnly||seedAgeMs>5000||msg.delayed===true;
   state.lat=lat;state.lon=lon;state.sampleTimestamp=sampleEndAt;state.lastAt=Date.now();state.delayed=delayed;state.source=msg.source||'unknown';state.network=st.network||meta?.network||'';state.code=st.code||st.station||meta?.code||'';state.name=st.name||meta?.name||'';state.simulated=false;
   const nSta=Math.max(3,Math.round(fs*.5)),nLta=Math.max(nSta*3,Math.round(fs*5));
   let tail=vals.slice(-nSta),long=[];
@@ -1989,8 +2002,7 @@ async function startKandilliTail(){
     }
     if(!opened)throw Error(failed.join(' | ')||'Hiçbir istasyon kuyruğu açılamadı.');
     const countText=`${opened}/${selected.length} istasyon için kuyruk açıldı.`;
-    if(opened<3)koeriSetStatus(`${countText} En az 3 ayrı kalibre edilmiş istasyon gerekir. ${failed.join(' | ')}`,'warn');
-    else koeriSetStatus(`${countText} Her istasyon için uygun dikey Z kanalı otomatik seçildi. Bu SeedLink değil, gecikmeli FDSN arşiv sorgusudur. ${failed.join(' | ')}`,'ok');
+    koeriSetStatus(`${countText} Bu FDSN arşiv kuyruğu canlı SeedLink değildir; 5 dakikaya kadar gecikmeli veriyi yalnızca görüntüleme/kalite kontrol için kullanır. ${failed.join(' | ')}`,opened?'ok':'warn');
   }catch(e){koeriSetStatus('Arşiv kuyruğu başlatılamadı: '+e.message,'warn');}
 }
 function stopKandilliTail(show=true){kandilliTailGen++;const old=kandilliTailSockets;kandilliTailSockets=[];for(const sock of old){try{sock.close();}catch{}}if(show)koeriSetStatus('Kandilli arşiv kuyruğu durduruldu.','warn');}
@@ -1999,7 +2011,15 @@ let stationAutoStartAttempted=false;
 async function autoStartStationFeeds(){
   if(stationAutoStartAttempted)return;
   stationAutoStartAttempted=true;
-  koeriSetStatus('FDSN arşiv akışı 10 saniye sınırını güvenilir biçimde karşılamadığı için otomatik başlatılmıyor. Yalnızca SeedLink kabul politikasını sağlayan canlı veriler kullanılır.','warn');
+  // FDSN polling runs in the server process; the UI reads its health only.
+  try{
+    const response=await fetch('/station-health',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const health=await response.json();
+    const count=Number(health.archiveDataFeeds)||0;
+    if(count>0)koeriSetStatus(`${count} izinli FDSN arşiv istasyonu sunucu arka planında veri sağlıyor. Gecikmeli · yalnızca görüntüleme/kalite kontrol.`,'ok');
+    else koeriSetStatus('KO.GOYN ve KO.UVEZ için sunucu arka planında arşiv sorguları sürüyor; ilk doğrulanmış örnek henüz gelmedi.','warn');
+  }catch(error){koeriSetStatus('Arşiv akışı sağlık bilgisi alınamadı: '+error.message,'warn');}
   return;
   const select=$('koeriStation');
   if(!select||!stationRecords.length){koeriSetStatus('Otomatik istasyon başlatma: kullanılabilir istasyon metaverisi gelmedi; sonraki envanter yenilemesinde yeniden denenecek.','warn');return;}
@@ -2037,7 +2057,7 @@ function initKoeriArchiveControls(){
   const localValue=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
   if($('koeriStart')&&!$('koeriStart').value)$('koeriStart').value=localValue(start);
   if($('koeriEnd')&&!$('koeriEnd').value)$('koeriEnd').value=localValue(end);
-  const sel=$('koeriStation'),accepted=getAcceptedStationRecords();if(sel){const old=[...sel.selectedOptions].map(o=>o.value);sel.innerHTML=accepted.filter(x=>['KO','IJ','TL','6G_2013','TU'].includes(x.network)).map(x=>`<option value="${esc(x.network+'.'+x.code)}">${esc(x.network+'.'+x.code+' · '+(x.displayName||x.name))}</option>`).join('')||'<option value="">Kabul edilmiş canlı istasyon yok</option>';if(old.length){for(const option of sel.options)option.selected=old.includes(option.value);}else if(sel.options.length)sel.options[0].selected=true;}
+  const sel=$('koeriStation'),archiveStations=stationRecords.filter(x=>ARCHIVE_FOCUS_STATION_IDS.has(x.id));if(sel){const old=[...sel.selectedOptions].map(o=>o.value);const choices=archiveStations.map(x=>x.network+'.'+x.code);sel.innerHTML=archiveStations.map(x=>`<option value="${esc(x.network+'.'+x.code)}">${esc(x.network+'.'+x.code+' · '+(x.displayName||x.name))}</option>`).join('')||'<option value="">İzinli arşiv istasyonu bulunamadı</option>';const selected=old.length?old:choices;for(const option of sel.options)option.selected=selected.includes(option.value);if(!sel.multiple&&selected.length)sel.value=selected[0];}
   if($('koeriCheck')&&!$('koeriCheck').dataset.bound){$('koeriCheck').dataset.bound='1';$('koeriCheck').addEventListener('click',koeriCheckAvailability);$('koeriDownload').addEventListener('click',koeriDownloadWaveform);$('koeriHealth').addEventListener('click',koeriCheckHealth);}
   if(sel&&!sel.dataset.channelBound){sel.dataset.channelBound='1';sel.addEventListener('change',()=>koeriRefreshChannelChoices(true));}
   if(sel?.value&&!koeriSelectedChannelMeta)koeriRefreshChannelChoices();
