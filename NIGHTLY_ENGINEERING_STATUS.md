@@ -40,13 +40,14 @@ The allowlist contains eight KO stations:
 - The records contained HHZ, HHN and HHE at 100 Hz.
 - All three records were matched with ten-stage StationXML and calibrated using full-stage EarthScope Evalresp into m/s²; the captured channels passed with zero calibration failures.
 - This sample window is approximately 46 seconds, not a long-duration continuity test.
-- Latest independently verified sample age at receive was 3.91–12.00 seconds, median 7.40 seconds. The five-second freshness objective was not consistently met; this is sample age, not end-to-end alert delivery latency.
+- Latest independently verified sample age at receive was 3.85–12.19 seconds, median 7.64 seconds. The five-second freshness objective was not consistently met; this is sample age, not end-to-end alert delivery latency.
 
 **Node TLS adapter**
 - A native TLS transport and unit tests were added.
 - The live Node probe connected TLS to two resolved EarthScope IPv4 addresses, but the upstream closed before sending the SeedLink HELLO banner.
 - The TLS adapter is therefore opt-in only (`SEEDLINK_ENABLE_EXPERIMENTAL_TLS=1`) and must not be used as a production fallback until it independently receives HELLO and waveform packets.
 - The normal service default remains WSS.
+- SeedLink reconnection now uses bounded equal-jitter exponential backoff (5 seconds initial ceiling, 120 seconds maximum); it resets only after a fresh, calibrated, non-delayed waveform sample is accepted, not merely when the transport opens.
 
 ## 4. Signal processing and event solution
 
@@ -73,14 +74,12 @@ The allowlist contains eight KO stations:
 - Added a manual GitHub Actions workflow requiring a deployed HTTPS candidate URL. Its default regional soak quorum is four distinct fresh, advancing stations; the quorum can be varied explicitly for narrower transport diagnostics.
 
 **Latest observed CI**
-- Main application suite: 163 passed, 0 failed.
-- Research catalogue suite: 9 passed, 0 failed.
-- Independent official SeedLink client cross-check and real MiniSEED calibration: completed successfully on the latest verified run (41 records; 3/3 channels calibrated).
-- Latest public WSS provider probe: 4 KO.MDUB data frames; the experimental Node TLS path still fails to receive HELLO and is excluded from production defaults.
-- Research catalogue suite: 9 passed, 0 failed.
-- KO.MDUB StationXML/Evalresp metadata validation: 3 channels passed.
-- Latest public WSS provider verification: 4 raw KO.MDUB SeedLink frames.
-- Independent official-client real-MiniSEED calibration succeeded in the earlier verified run; a fresh run is still checked separately when triggered.
+- Main application suite: **166 passed, 0 failed**.
+- Research catalogue suite: **9 passed, 0 failed**.
+- KO.MDUB StationXML/Evalresp validation: 3 channels passed.
+- Latest completed public WSS provider probe: 4 raw KO.MDUB SeedLink data frames.
+- Latest completed independent official-client run: 41 real MiniSEED packets decoded; HHZ/HHN/HHE at 100 Hz; 3/3 channels calibrated. Receive-time sample age: 3.85–12.19 seconds, median 7.64 seconds.
+- The official-client live probe now retries a transient disconnect or a quiet target stream once, preserves per-attempt history, and still fails when no target packets are decoded after retries. The latest retry-enabled run is being checked separately.
 
 **Testing still required**
 - Run the manually triggered 60-minute / five-second soak test against a deployed candidate build. The workflow is ready; it has not yet been run because this PR is not deployed.
