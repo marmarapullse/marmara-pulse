@@ -7,16 +7,20 @@ const {
 
 test('default regional provider is the live EarthScope WSS feed verified for KO.MDUB', () => {
   const endpoints = resolveSeedLinkEndpoints({});
-  assert.deepEqual(endpoints.map(item => item.name), ['EarthScope SeedLink']);
-  assert.equal(endpoints[0].url, 'wss://rtserve.earthscope.org/seedlink');
-  assert.equal(DEFAULT_SEEDLINK_ENDPOINTS.length, 1);
+  assert.deepEqual(endpoints.map(item => item.name), ['EarthScope SeedLink WSS', 'EarthScope SeedLink TLS']);
+  assert.deepEqual(endpoints.map(item => item.url), [
+    'wss://rtserve.earthscope.org/seedlink',
+    'seedlink+tls://rtserve.earthscope.org:18500'
+  ]);
+  assert.equal(DEFAULT_SEEDLINK_ENDPOINTS.length, 2);
 });
 
 test('a configured legacy endpoint remains first and verified EarthScope stays as fallback', () => {
   const endpoints = resolveSeedLinkEndpoints({ SEEDLINK_URL: 'wss://custom.provider.example/seedlink' });
-  assert.equal(endpoints.length, 2);
+  assert.equal(endpoints.length, 3);
   assert.equal(endpoints[0].name, 'SeedLink · custom.provider.example');
-  assert.equal(endpoints[1].name, 'EarthScope SeedLink');
+  assert.equal(endpoints[1].name, 'EarthScope SeedLink WSS');
+  assert.equal(endpoints[2].name, 'EarthScope SeedLink TLS');
 });
 
 test('an explicit endpoint list overrides defaults and removes duplicates', () => {
