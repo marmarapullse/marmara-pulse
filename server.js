@@ -36,7 +36,8 @@ const SEEDLINK_URL = process.env.SEEDLINK_URL || 'wss://rtserve.earthscope.org/s
 const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(25, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 50));
 const STATION_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const stationEngine = new StationEngine(); // SeedLink-only state used by early-warning readiness
-const archiveStationEngine = new StationEngine(); // delayed archive data is isolated from live state
+const archiveStationEngine = new StationEngine(); // manual archive queue, isolated from live state
+const backgroundArchiveStationEngine = new StationEngine(); // persistent background archive polling, isolated from both
 const externalStationEngine = new StationEngine(); // authenticated external ingest is isolated from SeedLink
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''; // Google Cloud Console OAuth Web Client ID
 const AFAD_POLL_MS = 10000;  // AFAD servisi 10 sn'den sık sorguda yeni kayıt sağlamaz.
@@ -1178,7 +1179,7 @@ function startBackgroundArchiveFeeds() {
             sampleRate: decoded.sampleRate, unit: 'm/s2',
             calibrated: true, responseCorrected: true, samples
           };
-          const result = archiveStationEngine.ingest(frame, admissionNow, {
+          const result = backgroundArchiveStationEngine.ingest(frame, admissionNow, {
             maxAgeMs: ARCHIVE_MAX_AGE_MS, source: 'fdsn-archive'
           });
           if (result.error) {
