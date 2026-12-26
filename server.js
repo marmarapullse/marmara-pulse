@@ -822,8 +822,9 @@ const server = http.createServer((req, res) => {
     const liveMeasurements = seedLinkMetrics.snapshot(now);
     const lastLiveDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
     const lastArchiveDataAt = Math.max(...archiveRecent.map(x => Number(x.lastDataAt) || 0), 0) || null;
+    const archiveStationIds = [...new Set(archiveRecent.map(x => x.station).filter(Boolean))];
     const lastDataAt = Math.max(lastLiveDataAt || 0, lastArchiveDataAt || 0) || null;
-    const activeStations = [...new Set([...liveMeasurements.stations.map(x => x.station), ...archiveRecent.map(x => x.station)])];
+    const activeStations = [...new Set([...liveMeasurements.stations.map(x => x.station), ...archiveStationIds])];
     const seedLink = {
       ...seedLinkState,
       dataAgeMs: seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt,
@@ -836,18 +837,24 @@ const server = http.createServer((req, res) => {
       ok: true, service: 'marmara-pulse-integrated-station-bridge',
       providerConnected: seedRecent, hasAcceptedData: activeStations.length > 0, connectedClients: stationWss.clients.size,
       activeArchiveFeeds: feeds.length, freshDataFeeds: recent.length,
-      archiveDataFeeds: archiveRecent.length, archiveMaxAgeMs: ARCHIVE_MAX_AGE_MS,
+      archiveDataFeeds: archiveStationIds.length, archiveMaxAgeMs: ARCHIVE_MAX_AGE_MS,
+      archiveStatus: feeds.filter(x => x.background).map(x => ({
+        station: x.station, channel: x.channel, packets: x.packets || 0,
+        lastDataAt: x.lastDataAt, dataAgeMs: x.lastDataAt ? Math.max(0, now - x.lastDataAt) : null,
+        lastLatencyMs: x.lastLatencyMs, waveformProvider: x.waveformProvider,
+        stationXMLProvider: x.stationXMLProvider, lastError: x.lastError
+      })),
       activeStations, lastDataAt,
       waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : archiveRecent.length ? 'fdsn-archive-secondary' : 'offline',
       liveStream: seedRecent, liveMeasurementCount: liveMeasurements.totalMeasurements,
-      acceptedStationCount: liveMeasurements.stationCount + archiveRecent.length,
-      archiveStationCount: archiveRecent.length,
+      acceptedStationCount: liveMeasurements.stationCount + archiveStationIds.length,
+      archiveStationCount: archiveStationIds.length,
       liveStationCount: liveMeasurements.underFiveSecondsStationCount,
       secondaryStationCount: Math.max(0, liveMeasurements.stationCount - liveMeasurements.underFiveSecondsStationCount),
       liveUnderFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
       admissionPolicy: { ...stationAdmission, decisions: stationAdmission.decisions.slice(-20) },
       seedLink,
-      providers: [...new Set([...recent.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? ['EarthScope SeedLink WSS'] : [])])],
+      providers: [...new Set([...archiveRecent.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? ['EarthScope SeedLink WSS'] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
       note: seedRecent ? 'Gerçek SeedLink verisi 5 saniye veya daha yeni. Bu canlı kaynak durumu arşiv verisinden bağımsızdır.'
         : archiveRecent.length ? 'KO.GOYN / KO.UVEZ FDSN arşivinden kalibre edilmiş gecikmeli veri alınıyor. Yalnızca görüntüleme ve kalite kontrol; canlı akış veya erken uyarı girdisi değildir.'
