@@ -3,7 +3,7 @@
 function evaluateStationSoak(report, options = {}) {
   const minPollSuccessRatio = Number.isFinite(options.minPollSuccessRatio) ? options.minPollSuccessRatio : 0.99;
   const minLivePollRatio = Number.isFinite(options.minLivePollRatio) ? options.minLivePollRatio : 0.95;
-  const minFreshStations = Number.isInteger(options.minFreshStations) ? Math.max(1, options.minFreshStations) : 1;
+  const minFreshStations = Number.isInteger(options.minFreshStations) ? Math.max(1, options.minFreshStations) : 4;
   const minAdvancingSamples = Number.isInteger(options.minAdvancingSamples) ? Math.max(2, options.minAdvancingSamples) : 10;
   const maxAllowedGapMs = Number.isFinite(options.maxAllowedGapMs) ? options.maxAllowedGapMs : 2000;
   const minimumDurationRatio = Number.isFinite(options.minimumDurationRatio) ? options.minimumDurationRatio : 0.99;
