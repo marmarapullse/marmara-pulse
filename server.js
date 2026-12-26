@@ -13,6 +13,7 @@ const { SeedLinkChannelSelector } = require('./seedlink-channel');
 const { isStaleWaveformError } = require('./seedlink-errors');
 const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
+const { resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex } = require('./seedlink-providers');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
@@ -32,7 +33,8 @@ try { for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').s
 
 const PORT = process.env.PORT || 3000;
 const STATION_INGEST_TOKEN = process.env.STATION_INGEST_TOKEN || '';
-const SEEDLINK_URL = process.env.SEEDLINK_URL || 'wss://rtserve.earthscope.org/seedlink';
+const SEEDLINK_ENDPOINTS = resolveSeedLinkEndpoints(process.env);
+let seedLinkEndpointIndex = 0;
 // Flush complete MiniSEED records promptly; configurable for constrained hosts.
 const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(25, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 50));
 const STATION_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -818,14 +820,13 @@ const server = http.createServer((req, res) => {
       delayedStationCount: stations.filter(station => station.status === 'delayed').length,
       staleStationCount: stations.filter(station => station.status === 'stale' || station.status === 'offline').length
     };
-    let endpointHost = null;
-    try { endpointHost = new URL(SEEDLINK_URL).host; } catch {}
+    const endpointHost = seedLinkState.endpointHost || null;
     return json(res, 200, {
       ok: true,
       updatedAt: now,
       region: REGIONAL_PROVINCES,
       source: {
-        provider: 'SeedLink v4',
+        provider: seedLinkState.provider,
         transport: 'MiniSEED over WebSocket',
         endpointHost,
         transportConnected: seedLinkState.transportConnected === true,
@@ -993,7 +994,7 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: 'EarthScope SeedLink WSS', connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
@@ -1006,6 +1007,22 @@ let seedLinkStationSubscriptions = null, seedLinkStationInventoryAt = 0, seedLin
 let seedLinkFlushTimer = null;
 let seedLinkReconnectTimer = null;
 let seedLinkReconnectDelay = 5000;
+
+function activeSeedLinkEndpoint() {
+  return SEEDLINK_ENDPOINTS[seedLinkEndpointIndex] || SEEDLINK_ENDPOINTS[0];
+}
+function rotateSeedLinkEndpoint(reason) {
+  if (SEEDLINK_ENDPOINTS.length < 2) return;
+  seedLinkEndpointIndex = nextSeedLinkEndpointIndex(seedLinkEndpointIndex, SEEDLINK_ENDPOINTS.length);
+  const next = activeSeedLinkEndpoint();
+  seedLinkState.provider = next.name;
+  seedLinkState.endpointHost = new URL(next.url).host;
+  seedLinkState.providerSwitches += 1;
+  seedLinkState.lastError = `${reason}; sıradaki kaynak: ${next.name}`;
+  seedLinkReconnectDelay = 5000;
+  console.warn('[SeedLink failover]', seedLinkState.lastError);
+}
+
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (url.pathname !== '/ws/stations' && url.pathname !== '/ws/kandilli-live') {
@@ -1056,7 +1073,7 @@ stationWss.on('connection', ws => {
   ws.on('error', err => console.warn('[Station WS] client error:', err.message));
   const age = seedLinkState.lastDataAt == null ? null : Date.now() - seedLinkState.lastDataAt;
     const fresh = age !== null && age >= 0 && age <= 5000;
-  ws.send(JSON.stringify({ type: 'status', ok: fresh, provider: 'EarthScope SeedLink WSS',
+  ws.send(JSON.stringify({ type: 'status', ok: fresh, provider: seedLinkState.provider,
     liveStream: fresh, lastDataAt: seedLinkState.lastDataAt, activeStations: seedLinkState.stations.slice(0, 12),
     message: fresh
       ? 'Gerçek EarthScope SeedLink akışı bağlı; kalibre edilmiş istasyon dalgaları köprüye aktarılıyor.'
@@ -1136,10 +1153,13 @@ function startSeedLinkBackground() {
     seedLinkSkipStations.clear(); scheduleSeedLinkReconnect(); return;
   }
   seedLinkState.subscribedStations = activeSubscriptions.map(station => station.id);
+  const endpoint = activeSeedLinkEndpoint();
+  seedLinkState.provider = endpoint.name;
+  seedLinkState.endpointHost = new URL(endpoint.url).host;
   let handshakeStarted = false;
-  let handshakeTimer = null, commandTimer = null;
+  let handshakeTimer = null, commandTimer = null, noDataTimer = null;
   try {
-    const ws = new WebSocket(SEEDLINK_URL, { handshakeTimeout: 15000, perMessageDeflate: false });
+    const ws = new WebSocket(endpoint.url, { handshakeTimeout: 15000, perMessageDeflate: false });
     const sendSeedLinkCommand = (command) => {
       seedLinkState.protocolMessages.push({ at: Date.now(), line: `> ${command}` });
       if (seedLinkState.protocolMessages.length > 30) seedLinkState.protocolMessages.shift();
@@ -1217,8 +1237,20 @@ function startSeedLinkBackground() {
       seedLinkState.acceptedStations = [...acceptedGroups];
       seedLinkState.acceptedNetworks = [...new Set([...acceptedGroups].map(id => id.split('.')[0]))];
       seedLinkState.handshakeAt = Date.now();
+      seedLinkState.lastDataAt = null;
       seedLinkState.handshakeReady = true;
       seedLinkState.connected = true;
+      const handshakeCompletedAt = seedLinkState.handshakeAt;
+      noDataTimer = setInterval(() => {
+        if (ws.readyState !== WebSocket.OPEN || !seedLinkState.handshakeReady) return;
+        const latestSampleAt = seedLinkState.lastDataAt;
+        const referenceAt = latestSampleAt == null ? handshakeCompletedAt : latestSampleAt;
+        if (Date.now() - referenceAt > 30000) {
+          seedLinkState.lastError = `${endpoint.name}: el sıkışma tamamlandı ancak 30 saniyedir gerçek dalga örneği gelmedi.`;
+          try { ws.close(4004, 'No fresh waveform after handshake'); } catch {}
+        }
+      }, 5000);
+      noDataTimer.unref?.();
     };
     ws.on('open', () => {
       seedLinkState.connecting = false;
@@ -1382,20 +1414,27 @@ function startSeedLinkBackground() {
     });
     ws.on('close', (code, reason) => {
       if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
+      if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
+      if (noDataTimer) { clearInterval(noDataTimer); noDataTimer = null; }
       seedLinkState.connected = false; seedLinkState.transportConnected = false; seedLinkState.handshakeReady = false; seedLinkState.connecting = false;
-      seedLinkState.lastError = `SeedLink bağlantısı kapandı (${code}${reason?.length ? `: ${reason.toString()}` : ''}).`;
+      const reasonText = `SeedLink bağlantısı kapandı (${code}${reason?.length ? `: ${reason.toString()}` : ''}).`;
+      if (SEEDLINK_ENDPOINTS.length > 1) rotateSeedLinkEndpoint(`${endpoint.name}: ${reasonText}`);
+      else seedLinkState.lastError = reasonText;
       scheduleSeedLinkReconnect();
     });
     ws.on('error', error => {
       if (handshakeTimer) { clearTimeout(handshakeTimer); handshakeTimer = null; }
+      if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
+      if (noDataTimer) { clearInterval(noDataTimer); noDataTimer = null; }
       seedLinkState.connected = false; seedLinkState.transportConnected = false; seedLinkState.handshakeReady = false; seedLinkState.connecting = false;
-      seedLinkState.lastError = `SeedLink bağlantı hatası: ${error.message}`;
+      seedLinkState.lastError = `${endpoint.name} bağlantı hatası: ${error.message}`;
       try { ws.close(); } catch {}
       scheduleSeedLinkReconnect();
     });
   } catch (error) {
     seedLinkState.connecting = false;
-    seedLinkState.lastError = error.message;
+    if (SEEDLINK_ENDPOINTS.length > 1) rotateSeedLinkEndpoint(`${endpoint.name}: ${error.message}`);
+    else seedLinkState.lastError = error.message;
     scheduleSeedLinkReconnect();
   }
 }
