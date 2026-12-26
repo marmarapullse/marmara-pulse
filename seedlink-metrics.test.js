@@ -58,3 +58,18 @@ test('snapshot keeps only measurements younger than ten seconds', () => {
   const snapshot = metrics.snapshot(10000);
   assert.deepEqual(snapshot.stations.map(x => x.station), ['KO.NINE']);
 });
+
+test('per-station packet continuity detects real sample-time gaps without counting normal packet boundaries', () => {
+  const metrics = new SeedLinkMetrics();
+  metrics.record({ station: 'KO.CONT', sampleStartAt: 1000, sampleEndAt: 1990,
+    receivedAt: 2000, processedAt: 2010, sampleCount: 100, sampleRate: 100 });
+  const contiguous = metrics.record({ station: 'KO.CONT', sampleStartAt: 2000, sampleEndAt: 2990,
+    receivedAt: 3000, processedAt: 3010, sampleCount: 100, sampleRate: 100 });
+  assert.equal(contiguous.gapMs, 0);
+  assert.equal(contiguous.gapDetected, false);
+  const gap = metrics.record({ station: 'KO.CONT', sampleStartAt: 3100, sampleEndAt: 4090,
+    receivedAt: 4100, processedAt: 4110, sampleCount: 100, sampleRate: 100 });
+  assert.equal(gap.gapMs, 100);
+  assert.equal(gap.gapDetected, true);
+  assert.equal(gap.continuityGapCount, 1);
+});
