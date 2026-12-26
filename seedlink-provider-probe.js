@@ -216,7 +216,7 @@ async function probeConnection(provider, url) {
 
     try { ws.send('END\r\n'); } catch {}
     const deadline = Date.now() + PACKET_WINDOW_MS;
-    while (Date.now() < deadline) {
+    while (result.subscribedStations.length > 0 && Date.now() < deadline) {
       const remaining = deadline - Date.now();
       try {
         const message = await queue.waitFor(
@@ -263,12 +263,13 @@ async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
     for (const url of connectionUrls(provider)) {
       selected = await probeConnection(provider, url);
       report.providers.push(selected);
-      if (selected.transportConnected) break;
+      if (selected.helloReceived) break;
     }
   }
   report.completedAt = new Date().toISOString();
   report.summary = {
-    providersConnected: report.providers.filter(item => item.transportConnected).length,
+    providersTransportConnected: report.providers.filter(item => item.transportConnected).length,
+    providersWithHandshake: report.providers.filter(item => item.helloReceived).length,
     providersWithTargetStations: report.providers.filter(item => item.targetStationsOffered.length > 0).length,
     providersWithRawTargetPackets: report.providers.filter(item => item.rawPacketCount > 0).length,
     totalRawTargetPackets: report.providers.reduce((sum, item) => sum + item.rawPacketCount, 0)
