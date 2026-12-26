@@ -100,6 +100,7 @@ Inventory coordinates and instrument labels are descriptive metadata; they do no
 - The 40 decoded packets populated HHZ, HHN and HHE captures (100 Hz). Each resulting time series was contiguous within the captured window; all three channels matched ten-stage StationXML responses and passed full-stage EarthScope Evalresp calibration to m/s² (3/3 channels, zero calibration failures). The captured time span was approximately 46 seconds, not a long-duration continuity test.
 
 The WSS probe's packet evidence is point-in-time evidence. It does not establish 60-minute continuity, continuous availability, or public-release readiness.
+- EarthScope documents this as an archive-ingest stream: availability, completeness and latency are not guaranteed, and the service's own internal processing is normally well below one second. Therefore our measured 7–8 second median data age needs upstream feed investigation; it cannot be attributed solely to the Marmara Pulse client without additional source-side measurements. EarthScope also asks clients to use no more than five concurrent connections and to send protocol keepalive packets no more frequently than once every four minutes. Marmara Pulse's Node service uses one shared upstream WSS connection.
 
 ### Calibration evidence
 
@@ -135,6 +136,7 @@ The branch contains an experimental STA/LTA and station-quorum candidate engine,
 - SeisBench PhaseNet and EQTransformer waveform-model catalogue: https://seisbench.readthedocs.io/en/stable/pages/documentation/models/waveform_models.html
 - Quantitative benchmark of deep-learning phase pickers (including cross-domain transfer): https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2021JB023499
 - PhaseNet original method and P/S probability outputs: https://arxiv.org/abs/1803.03211
+- EarthScope SeedLink service limits, connection and latency expectations: https://docs.earthscope.org/service/seedlink
 - USGS ShakeAlert algorithms and processing chain: https://www.shakealert.org/system-information/shakealert-system-algorithms/
 - USGS, ShakeAlert overview and alert partners: https://www.usgs.gov/programs/earthquake-hazards/science/earthquake-early-warning-overview
 - USGS, Alaska ShakeAlert implementation plan (system architecture, aggregators, decision module and health messages): https://pubs.usgs.gov/publication/ofr20251003/full
