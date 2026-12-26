@@ -36,7 +36,7 @@ The allowlist contains eight KO stations:
 - Latest provider CI probe completed a handshake, found KO.MDUB, accepted the station subscription and received four raw SeedLink data frames in its observation window.
 
 **Independent official-client evidence**
-- EarthScope's official Python client used TLS port 18500, found KO.MDUB and decoded 40 real MiniSEED packets over a 45-second window.
+- EarthScope's official Python client used TLS port 18500, found KO.MDUB and decoded 41 real MiniSEED packets over a 45-second window.
 - The records contained HHZ, HHN and HHE at 100 Hz.
 - All three records were matched with ten-stage StationXML and calibrated using full-stage EarthScope Evalresp into m/s²; the captured channels passed with zero calibration failures.
 - This sample window is approximately 46 seconds, not a long-duration continuity test.
@@ -73,7 +73,10 @@ The allowlist contains eight KO stations:
 - Added a manual GitHub Actions workflow requiring a deployed HTTPS candidate URL. Its default regional soak quorum is four distinct fresh, advancing stations; the quorum can be varied explicitly for narrower transport diagnostics.
 
 **Latest observed CI**
-- Main application suite: 162 passed, 0 failed (latest completed run on the then-current candidate; later soak-quorum edits are undergoing another CI pass).
+- Main application suite: 163 passed, 0 failed.
+- Research catalogue suite: 9 passed, 0 failed.
+- Independent official SeedLink client cross-check and real MiniSEED calibration: completed successfully on the latest verified run (41 records; 3/3 channels calibrated).
+- Latest public WSS provider probe: 4 KO.MDUB data frames; the experimental Node TLS path still fails to receive HELLO and is excluded from production defaults.
 - Research catalogue suite: 9 passed, 0 failed.
 - KO.MDUB StationXML/Evalresp metadata validation: 3 channels passed.
 - Latest public WSS provider verification: 4 raw KO.MDUB SeedLink frames.
