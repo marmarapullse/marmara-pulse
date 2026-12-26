@@ -55,7 +55,7 @@ The allowlist contains eight KO stations:
 **Production path**
 - Response-corrected, calibrated and sufficiently fresh vertical SeedLink samples enter the conservative STA/LTA candidate engine. The default candidate quorum is four distinct stations, aligned with the separate readiness gate.
 - Samples older than the five-second live-analysis threshold are not used to create live trigger candidates.
-- A station trigger candidate is explicitly not a confirmed P-phase pick.
+- A station trigger candidate is explicitly not a confirmed P-phase pick. Its default quorum is four distinct stations, aligned with the separate operational readiness gate.
 - The readiness evaluator keeps public warning disabled and blocks operational readiness without a validated phase picker and event-location model.
 
 **Research-only modules added**
@@ -75,7 +75,7 @@ The allowlist contains eight KO stations:
 - Added a manual GitHub Actions workflow requiring a deployed HTTPS candidate URL. Its default regional soak quorum is four distinct fresh, advancing stations; the quorum can be varied explicitly for narrower transport diagnostics.
 
 **Latest observed CI**
-- Main application suite: **166 passed, 0 failed**.
+- Main application suite: **167 passed, 0 failed**.
 - Research catalogue suite: **9 passed, 0 failed**.
 - KO.MDUB StationXML/Evalresp validation: 3 channels passed.
 - Latest completed public WSS provider probe: 4 raw KO.MDUB SeedLink data frames.
