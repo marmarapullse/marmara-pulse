@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const { SeedLinkTlsTransport } = require('./seedlink-tls-transport');
+const { summarizeStationFeeds, seedLinkTransportLabel } = require('./station-health-summary');
 const { StationEngine } = require('./station-core');
 const { assessEarlyWarningReadiness } = require('./early-warning-readiness');
 const { validateSupportedResponse, normalizePhysicalUnit, responseToAcceleration } = require('./station-calibration');
@@ -831,7 +832,7 @@ const server = http.createServer((req, res) => {
       region: REGIONAL_PROVINCES,
       source: {
         provider: seedLinkState.provider,
-        transport: 'MiniSEED over WebSocket',
+        transport: seedLinkTransportLabel(activeSeedLinkEndpoint()?.url),
         endpointHost,
         transportConnected: seedLinkState.transportConnected === true,
         handshakeReady: seedLinkState.handshakeReady === true,
@@ -851,12 +852,16 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/station-health') {
     const now = Date.now();
     const feeds = [...kandilliPolls.values()];
-    const recent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt >= 0 && now - x.lastDataAt < 10000);
     const seedDataAgeMs = seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt;
     const seedRecent = seedDataAgeMs !== null && seedDataAgeMs >= 0 && seedDataAgeMs <= 5000;
     const liveMeasurements = seedLinkMetrics.snapshot(now);
+    const stationSummary = summarizeStationFeeds({
+      liveStations: liveMeasurements.stations,
+      archiveFeeds: feeds,
+      now
+    });
     const lastDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
-    const activeStations = [...new Set([...liveMeasurements.stations.map(x => x.station), ...recent.map(x => x.station)])];
+    const activeStations = stationSummary.activeStations;
     const seedLink = {
       ...seedLinkState,
       dataAgeMs: seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt,
@@ -868,17 +873,17 @@ const server = http.createServer((req, res) => {
     return json(res, 200, {
       ok: true, service: 'marmara-pulse-integrated-station-bridge',
       providerConnected: seedRecent, hasAcceptedData: activeStations.length > 0, connectedClients: stationWss.clients.size,
-      activeArchiveFeeds: feeds.length, freshDataFeeds: recent.length,
+      activeArchiveFeeds: feeds.length, freshDataFeeds: stationSummary.freshDataFeedCount,
       activeStations, lastDataAt,
       waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : recent.length ? 'fdsn-archive-secondary' : 'offline',
       liveStream: seedRecent, liveMeasurementCount: liveMeasurements.totalMeasurements,
-      acceptedStationCount: liveMeasurements.stationCount + recent.length,
+      acceptedStationCount: stationSummary.acceptedStationCount,
       liveStationCount: liveMeasurements.underFiveSecondsStationCount,
       secondaryStationCount: Math.max(0, liveMeasurements.stationCount - liveMeasurements.underFiveSecondsStationCount),
       liveUnderFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
       admissionPolicy: { ...stationAdmission, decisions: stationAdmission.decisions.slice(-20) },
       seedLink,
-      providers: [...new Set([...recent.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? ['EarthScope SeedLink WSS'] : [])])],
+      providers: [...new Set([...stationSummary.freshArchiveFeeds.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? [seedLinkState.provider] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
       note: seedRecent ? '5 saniye veya daha hızlı kalibre edilmiş Marmara SeedLink verisi alınıyor. 5–10 saniye yalnızca Marmara içi ikincil görüntülemedir; 10 saniye ve üzeri reddedilir.'
         : recent.length ? '5–10 saniyelik Marmara içi ikincil veri var; erken uyarı değerlendirmesine katılmaz.'
