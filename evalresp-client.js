@@ -5,7 +5,7 @@ function buildEvalrespUrl({ network, station, location, channel, time, sampleRat
   const minfreq = Number(sampleRate) / Number(fftLength);
   const maxfreq = Number(sampleRate) / 2;
   if (!Number.isFinite(minfreq) || minfreq <= 0 || !Number.isFinite(maxfreq) || maxfreq <= minfreq || nfreq < 8 || nfreq > 10000) {
-    throw new Error('Evalresp için örnekleme frekansı aralığı geçersiz.');
+    throw new Error(`Evalresp için örnekleme frekansı aralığı geçersiz (sampleRate=${sampleRate}, fftLength=${fftLength}, nfreq=${nfreq}, minfreq=${minfreq}, maxfreq=${maxfreq}).`);
   }
   const url = new URL('https://service.earthscope.org/irisws/evalresp/1/query');
   const params = url.searchParams;
