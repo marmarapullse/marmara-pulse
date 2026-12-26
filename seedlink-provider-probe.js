@@ -180,33 +180,34 @@ async function probeConnection(provider, url) {
     await command(queue, ws, 'SLPROTO 4.0');
     await command(queue, ws, 'USERAGENT marmara-pulse-provider-probe/1.0');
 
-    ws.send('INFO STATIONS KO_*\\r\\n');
-    let infoMessage = await queue.waitFor(
-      message => Boolean(parseInfoMessage(message)) || (!message.isBinary && /^(OK|ERROR)\b/i.test(message.text.trim())),
-      COMMAND_TIMEOUT_MS * 2,
-      'INFO STATIONS KO_*'
-    );
-    if (!infoMessage.isBinary && /^ERROR\b/i.test(infoMessage.text.trim())) {
-      throw new Error('INFO STATIONS reddedildi: ' + infoMessage.text.trim());
-    }
-    if (!infoMessage.isBinary && /^OK\b/i.test(infoMessage.text.trim())) {
-      infoMessage = await queue.waitFor(
-        message => Boolean(parseInfoMessage(message)) || (!message.isBinary && /^ERROR\b/i.test(message.text.trim())),
+    ws.send('INFO STATIONS KO_*\r\n');
+    let parsedInfo = null;
+    try {
+      const infoMessage = await queue.waitFor(
+        message => Boolean(parseInfoMessage(message)) || messageLine(message).startsWith('ERROR'),
         COMMAND_TIMEOUT_MS * 2,
-        'INFO STATIONS binary response'
+        'INFO STATIONS KO_*'
       );
-      if (!infoMessage.isBinary && /^ERROR\b/i.test(infoMessage.text.trim())) {
-        throw new Error('INFO STATIONS reddedildi: ' + infoMessage.text.trim());
-      }
+      if (messageLine(infoMessage).startsWith('ERROR')) throw new Error(messageLine(infoMessage));
+      parsedInfo = parseInfoMessage(infoMessage);
+      if (!parsedInfo?.json) throw new Error(parsedInfo?.error || 'INFO STATIONS JSON yanıtı geçersiz.');
+    } catch (error) {
+      result.errors.push('INFO STATIONS sorgusu sonuçlanmadı: ' + error.message);
     }
-    const parsedInfo = parseInfoMessage(infoMessage);
-    if (!parsedInfo?.json) throw new Error(parsedInfo?.error || 'INFO STATIONS yanıtı geçersiz.');
-    result.infoStationsReceived = true;
-    const listedStations = Array.isArray(parsedInfo.json.station) ? parsedInfo.json.station : [];
-    result.providerStationCount = listedStations.length;
-    result.targetStationsOffered = selectRegionalStationIds(parsedInfo.json);
 
-    for (const stationId of result.targetStationsOffered) {
+    const stationCandidates = parsedInfo?.json
+      ? selectRegionalStationIds(parsedInfo.json)
+      : [...REGIONAL_STATION_IDS].sort();
+    if (parsedInfo?.json) {
+      result.infoStationsReceived = true;
+      result.providerStationCount = Array.isArray(parsedInfo.json.station) ? parsedInfo.json.station.length : 0;
+      result.targetStationsOffered = stationCandidates;
+      result.stationDiscoveryMethod = 'SeedLink v4 INFO STATIONS KO_*';
+    } else {
+      result.stationDiscoveryMethod = 'SeedLink v4 direct allowlist STATION requests; INFO STATIONS unavailable';
+    }
+
+    for (const stationId of stationCandidates) {
       const seedId = stationId.replace('.', '_');
       const sub = { station: stationId, stationAccepted: false, selectAccepted: false, dataAccepted: false, error: null };
       try {
@@ -216,12 +217,14 @@ async function probeConnection(provider, url) {
         sub.selectAccepted = true;
         await command(queue, ws, 'DATA');
         sub.dataAccepted = true;
+        if (!parsedInfo?.json) result.targetStationsOffered.push(stationId);
       } catch (error) {
         sub.error = error.message;
       }
       result.stationSubscriptions.push(sub);
     }
-
+    result.targetStationsOffered = [...new Set(result.targetStationsOffered)].sort();
+    result.subscribedStations = result.stationSubscriptions.filter(item => item.dataAccepted).map(item => item.station);
     try { ws.send('END\r\n'); } catch {}
     const deadline = Date.now() + PACKET_WINDOW_MS;
     while (result.subscribedStations.length > 0 && Date.now() < deadline) {
@@ -312,10 +315,10 @@ class TcpFrameQueue {
         const frame = this.buffer.subarray(0,total);
         this.buffer = this.buffer.subarray(total);
         const record = frame.subarray(8);
-        const station = record.subarray(8,13).toString('ascii').trim();
-        const location = record.subarray(13,15).toString('ascii').trim();
-        const channel = record.subarray(15,18).toString('ascii').trim();
-        const network = record.subarray(18,20).toString('ascii').trim();
+        const station = record.subarray(8,13).toString('ascii').replace(/\\0/g,'').trim();
+        const location = record.subarray(13,15).toString('ascii').replace(/\\0/g,'').trim();
+        const channel = record.subarray(15,18).toString('ascii').replace(/\\0/g,'').trim();
+        const network = record.subarray(18,20).toString('ascii').replace(/\\0/g,'').trim();
         const stationId = network && station ? network + '_' + station : '';
         const packet = { format:'legacy-mseed2', subformat:'D', sequence, stationId, station, network, location, channel, payload:record };
         this.transcript.push({ type:'legacy-packet', sequence, stationId, channel, bytes:frame.length });
@@ -416,8 +419,32 @@ async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',u
         result.stationSubscriptions.push(sub);
       }
     }else{
-      result.stationDiscoveryMethod='SeedLink v3 per-station STATION commands; INFO JSON is unavailable';
-      for(const stationId of [...REGIONAL_STATION_IDS].sort()){
+      result.stationDiscoveryMethod='SeedLink v3 CAT inventory followed by per-station STATION commands';
+      socket.write('CAT\r\n');
+      const catLines=[];
+      let lastCatMessageAt=Date.now();
+      const catDeadline=Date.now()+1800;
+      while(Date.now()<catDeadline && Date.now()-lastCatMessageAt<500){
+        try{
+          const remaining=Math.min(500,catDeadline-Date.now());
+          const message=await queue.waitFor(item=>item.type==='line',remaining,'CAT station list');
+          lastCatMessageAt=Date.now();
+          if(message.line!=='OK' && message.line!=='END') catLines.push(message.line);
+        }catch(error){
+          if(!/zaman aşımı/.test(error.message)){result.errors.push('CAT: '+error.message);break;}
+        }
+      }
+      result.stationCatalogueLines=catLines.slice(0,100);
+      const catText=catLines.join('\n').toUpperCase();
+      const listedTargets=[...REGIONAL_STATION_IDS].filter(id=>{
+        const [network,station]=id.split('.');
+        const stationSeen=catLines.some(line=>new RegExp('(^|[^A-Z0-9])'+station+'([^A-Z0-9]|$)','i').test(line));
+        const networkSeen=catLines.some(line=>new RegExp('(^|[^A-Z0-9])'+network+'([^A-Z0-9]|$)','i').test(line));
+        return stationSeen && (networkSeen || new RegExp('(^|[^A-Z0-9])'+network+'_'+station+'([^A-Z0-9]|$)','i').test(catText));
+      }).sort();
+      result.providerStationCount=catLines.length;
+      result.targetStationsOffered=listedTargets;
+      for(const stationId of listedTargets){
         const [network,station]=stationId.split('.');
         const sub={station:stationId,stationAccepted:false,selectAccepted:null,dataAccepted:false,error:null,streamFilter:'all station streams'};
         try{
@@ -425,12 +452,12 @@ async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',u
           sub.stationAccepted=true;
           await sendCommand('DATA');
           sub.dataAccepted=true;
-          result.targetStationsOffered.push(stationId);
         }catch(error){sub.error=error.message;}
         result.stationSubscriptions.push(sub);
       }
     }
-    if(result.stationSubscriptions.some(item=>item.dataAccepted)){
+    result.subscribedStations=result.stationSubscriptions.filter(item=>item.dataAccepted).map(item=>item.station);
+    if(result.subscribedStations.length){
       socket.write('END\r\n');
       const deadline=Date.now()+PACKET_WINDOW_MS;
       while(Date.now()<deadline){
