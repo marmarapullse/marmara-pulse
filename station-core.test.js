@@ -129,3 +129,11 @@ test('yaş eşiği paket başlangıcına değil son örneğin zamanına göre ö
   assert.equal(result.error,undefined);
   assert.equal(result.delayed,true);
 });
+
+
+test('regional STA/LTA candidate quorum defaults to four and accepts explicit bounded overrides', () => {
+  assert.equal(new StationEngine().quorum, 4);
+  assert.equal(new StationEngine({ quorum: 3 }).quorum, 3);
+  assert.equal(new StationEngine({ quorum: 9 }).quorum, 4);
+  assert.equal(new StationEngine({ quorum: 1 }).quorum, 4);
+});
