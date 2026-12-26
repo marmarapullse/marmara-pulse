@@ -80,6 +80,6 @@ test('provider probe reads HHZ, HHN and HHE codes from real MiniSEED2 fixed head
 test('provider probe rejects truncated or malformed MiniSEED channel headers', () => {
   assert.equal(miniSeed2ChannelCode(Buffer.alloc(19)), null);
   const record = Buffer.alloc(512);
-  record.write('123', 15, 'ascii');
+  record.write('H?Z', 15, 'ascii');
   assert.equal(miniSeed2ChannelCode(record), null);
 });
