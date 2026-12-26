@@ -42,7 +42,7 @@ test('rejects mixed stations, inconsistent sample rates and raw counts while ali
   assert.equal(aligned.timestamp, records[2].timestamp + 6);
   assert.ok(aligned.sampleCount < records[0].samples.length);
   assert.throws(() => synchronizeThreeComponents([
-    records[0], records[1], { ...records[2], sampleRate: 50 }
+    records[0], records[1], { ...records[2], sampleRate: 50, samples: records[2].samples.slice(0, 300) }
   ], { now: 2000000000000 }), /same sample rate/);
   assert.throws(() => synchronizeThreeComponents([
     records[0], records[1], { ...records[2], unit: 'counts', calibrated: false }
