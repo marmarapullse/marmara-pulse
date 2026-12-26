@@ -17,7 +17,7 @@
 ## Canlı sağlayıcı sırası ve otomatik geçiş
 
 Varsayılan SeedLink sırası:
-1. ORFEUS Data Center public SeedLink WebSocket: `ws://eida.orfeus-eu.org:18000`
+1. ORFEUS Data Center public SeedLink WebSocket: `wss://eida.orfeus-eu.org:18000`
 2. EarthScope SeedLink WebSocket: `wss://rtserve.earthscope.org/seedlink`
 
 ORFEUS'un kendi canlı dalga sayfası, bu sunucunun yalnızca sunduğu istasyonları gösterdiğini ve gerçek zamanlı akış için WebSocket bağlantısı kullandığını açıklıyor. Marmara Pulse, her sağlayıcının `INFO STATIONS KO_*` cevabını alır, sonra sadece bölgesel allowlist'teki istasyonları ve tam StationXML yanıtı bulunan kanalları seçer. Hedef istasyon yoksa/abonelik başarısızsa diğer sağlayıcıya geçer. El sıkışma tamamlandığı halde 30 saniye gerçek, kalibre edilmiş dalga örneği gelmezse de o oturum kapatılarak sıradaki sağlayıcı denenir. Aktif kaynak ve geçiş sayısı sağlık API'sinde görünür.
