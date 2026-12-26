@@ -31,14 +31,19 @@ test('synchronizes the three calibrated physical components of one station', () 
   assert.equal(synced.vectorMagnitude.length, 600);
 });
 
-test('rejects mixed stations, unsynchronised timestamps and raw counts', () => {
+test('rejects mixed stations, inconsistent sample rates and raw counts while aligning fractional start offsets', () => {
   const records = makeRecords();
   assert.throws(() => synchronizeThreeComponents([
     records[0], records[1], { ...records[2], station: 'SAUV' }
   ], { now: 2000000000000 }), /same station/);
-  assert.throws(() => synchronizeThreeComponents([
+  const aligned = synchronizeThreeComponents([
     records[0], records[1], { ...records[2], timestamp: records[2].timestamp + 6 }
-  ], { now: 2000000000000 }), /time-aligned/);
+  ], { now: 2000000000000 });
+  assert.equal(aligned.timestamp, records[2].timestamp + 6);
+  assert.ok(aligned.sampleCount < records[0].samples.length);
+  assert.throws(() => synchronizeThreeComponents([
+    records[0], records[1], { ...records[2], sampleRate: 50 }
+  ], { now: 2000000000000 }), /same sample rate/);
   assert.throws(() => synchronizeThreeComponents([
     records[0], records[1], { ...records[2], unit: 'counts', calibrated: false }
   ], { now: 2000000000000 }), /response-corrected/);
