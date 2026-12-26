@@ -198,6 +198,10 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def has_decoded_target_packets(report: dict[str, Any]) -> bool:
+    return any(int(item.get('rawPacketCount', 0) or 0) > 0 for item in report.get('providers', []))
+
+
 def main() -> int:
     report = {
         "name": "Independent EarthScope SeedLink Python client verification",
@@ -227,7 +231,7 @@ def main() -> int:
         handle.write(rendered + "\n")
     print(rendered)
     # A reachable server is not enough: require decoded waveform packets from a target station.
-    return 0 if report["summary"]["providersWithDecodedPackets"] else 1
+    return 0 if has_decoded_target_packets(report) else 1
 
 
 if __name__ == "__main__":
