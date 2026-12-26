@@ -1,5 +1,8 @@
 'use strict';
 
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+
 if (typeof globalThis.Element === 'undefined') globalThis.Element = class Element {};
 if (typeof globalThis.HTMLElement === 'undefined') globalThis.HTMLElement = class HTMLElement extends globalThis.Element {};
 if (typeof globalThis.customElements === 'undefined') globalThis.customElements = { define() {}, get() { return undefined; } };
