@@ -833,6 +833,7 @@ const server = http.createServer((req, res) => {
         handshakeReady: seedLinkState.handshakeReady === true,
         lastDataAt: seedLinkState.lastDataAt,
         reconnects: seedLinkState.reconnects,
+        providerSwitches: seedLinkState.providerSwitches,
         lastError: seedLinkState.lastError
       },
       summary,
