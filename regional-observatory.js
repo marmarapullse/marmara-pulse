@@ -183,7 +183,7 @@
 
   function handleWaveform(message) {
     if (!message || message.type !== 'waveform' || message.source !== 'seedlink' ||
-        message.delayed === true || message.realtime === false ||
+        message.delayed === true || message.realtime === false || message.unit !== 'g' ||
         message.calibrated !== true || message.responseCorrected !== true ||
         !Array.isArray(message.samples) || !Number.isFinite(Number(message.sampleRate))) return;
     let stationId = '';
@@ -246,24 +246,25 @@
     state.reconnectTimer = setTimeout(() => { state.reconnectTimer = null; if (!document.hidden) connectWaveforms(); }, delay);
   }
 
-  window.MarmaraPulseRegionalResize = () => { if (!state.map && window.L) initMap(); if (state.map) state.map.invalidateSize({ animate:false }); renderMap(); drawWaveform(); };
+  window.MarmaraPulseRegionalResize = () => {
+    if (!state.map && window.L) initMap();
+    if (state.map) state.map.invalidateSize({ animate:false });
+    renderMap(); drawWaveform();
+    if (!root.closest('.view')?.hidden) refreshHealth().finally(connectWaveforms);
+  };
 
   function start() {
-    initMap();
     if (!state.pollTimer) state.pollTimer = setInterval(refreshHealth, 5000);
-    root.addEventListener('click', event => {
-      const button = event.target.closest('[data-station-id]');
-      if (button?.dataset.stationId) selectStation(button.dataset.stationId);
-    });
-    connectWaveforms();
-    refreshHealth();
+    if (!root.closest('.view')?.hidden) {
+      if (window.L) initMap();
+      refreshHealth().finally(connectWaveforms);
+    }
     window.addEventListener('resize', drawWaveform, { passive:true });
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      connectWaveforms();
-      refreshHealth();
+    if (!document.hidden && !root.closest('.view')?.hidden) {
+      refreshHealth().finally(connectWaveforms);
       if (state.map) setTimeout(() => state.map.invalidateSize(), 120);
     }
   });
