@@ -123,6 +123,7 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
         result["targetStationsOffered"] = target_ids
         if not target_ids:
             result["note"] = "Sağlayıcının istasyon kataloğunda hedef istasyon bulunamadı."
+            result["completedAt"] = utc_now()
             return result
 
         for station in target_ids:
@@ -251,8 +252,9 @@ def main() -> int:
         "startedAt": utc_now(),
         "providers": [],
     }
+    max_attempts = max(1, min(3, int(os.getenv('OFFICIAL_PROBE_MAX_ATTEMPTS', '2'))))
     for provider in PROVIDERS:
-        report["providers"].append(probe_with_retries(provider, max_attempts=2))
+        report["providers"].append(probe_with_retries(provider, max_attempts=max_attempts))
     report["summary"] = {
         "providersConnected": sum(1 for item in report["providers"] if item["connected"]),
         "providersWithTargetStations": sum(1 for item in report["providers"] if item["targetStationsOffered"]),
