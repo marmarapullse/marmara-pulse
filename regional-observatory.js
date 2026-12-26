@@ -246,7 +246,7 @@
     state.reconnectTimer = setTimeout(() => { state.reconnectTimer = null; if (!document.hidden) connectWaveforms(); }, delay);
   }
 
-  window.MarmaraPulseRegionalResize = () => { if (state.map) state.map.invalidateSize({ animate:false }); drawWaveform(); };
+  window.MarmaraPulseRegionalResize = () => { if (!state.map && window.L) initMap(); if (state.map) state.map.invalidateSize({ animate:false }); renderMap(); drawWaveform(); };
 
   function start() {
     initMap();
