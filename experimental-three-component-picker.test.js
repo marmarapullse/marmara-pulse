@@ -61,3 +61,13 @@ test('weak signal contrast remains a rejected onset candidate', () => {
   assert.equal(result.accepted, false);
   assert.equal(result.reason, 'insufficient-signal-contrast');
 });
+
+test('aligns component windows with different lengths and sub-half-sample start skew', () => {
+  const records = makeRecords();
+  records[0] = { ...records[0], timestamp: records[0].timestamp - 2, samples: records[0].samples.slice(0, 580) };
+  records[1] = { ...records[1], timestamp: records[1].timestamp + 1, samples: records[1].samples.slice(0, 590) };
+  const aligned = synchronizeThreeComponents(records, { now: 2000000000000, maxAgeMs: 5000 });
+  assert.equal(aligned.sampleCount, 580);
+  assert.equal(aligned.timestamp, records[1].timestamp);
+  assert.equal(aligned.vectorMagnitude.length, 580);
+});
