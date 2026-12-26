@@ -17,13 +17,30 @@ jobs:
           python-version: "3.12"
       - name: Install the official EarthScope SeedLink client
         run: python -m pip install --upgrade pip && python -m pip install seedlink-client==0.3.0
+      - name: Install JavaScript waveform processing dependencies
+        run: npm install
       - name: Cross-check live streams with the official client
         run: python official-seedlink-probe.py
         continue-on-error: true
         env:
           OUTPUT_FILE: official-seedlink-client-report.json
-          OFFICIAL_PROBE_WINDOW_SECONDS: "15"
+          CAPTURE_DIR: seedlink-captures
+          OFFICIAL_PROBE_WINDOW_SECONDS: "30"
           OFFICIAL_PROBE_IO_TIMEOUT_SECONDS: "4"
+      - name: Process captured real MiniSEED records with full-stage Evalresp
+        run: node mdub-live-calibration-probe.js
+        continue-on-error: true
+        env:
+          CAPTURE_DIR: seedlink-captures
+          OUTPUT_FILE: mdub-live-calibration-report.json
+      - name: Upload real waveform calibration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdub-live-calibration-report
+          path: mdub-live-calibration-report.json
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload decoded waveform verification report
         if: always()
         uses: actions/upload-artifact@v4
