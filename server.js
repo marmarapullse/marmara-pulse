@@ -16,6 +16,7 @@ const { isStaleWaveformError } = require('./seedlink-errors');
 const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex } = require('./seedlink-providers');
+const { DEFAULT_RECONNECT_DELAY_MS, nextSeedLinkReconnect } = require('./seedlink-reconnect');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
@@ -1020,7 +1021,7 @@ const seedLinkSkipStations = new Set(); // yeniden bağlanmada yalnızca reddedi
 let seedLinkStationSubscriptions = null, seedLinkStationInventoryAt = 0, seedLinkStationInventoryPromise = null;
 let seedLinkFlushTimer = null;
 let seedLinkReconnectTimer = null;
-let seedLinkReconnectDelay = 5000;
+let seedLinkReconnectDelay = DEFAULT_RECONNECT_DELAY_MS;
 
 function activeSeedLinkEndpoint() {
   return SEEDLINK_ENDPOINTS[seedLinkEndpointIndex] || SEEDLINK_ENDPOINTS[0];
@@ -1033,7 +1034,6 @@ function rotateSeedLinkEndpoint(reason) {
   seedLinkState.endpointHost = new URL(next.url).host;
   seedLinkState.providerSwitches += 1;
   seedLinkState.lastError = `${reason}; sıradaki kaynak: ${next.name}`;
-  seedLinkReconnectDelay = 5000;
   console.warn('[SeedLink failover]', seedLinkState.lastError);
 }
 
@@ -1277,7 +1277,6 @@ function startSeedLinkBackground() {
       seedLinkState.acceptedNetworks = [];
       seedLinkState.acceptedStations = [];
       seedLinkState.connectedAt = Date.now();
-      seedLinkReconnectDelay = 5000;
       sendSeedLinkCommand('HELLO');
       handshakeTimer = setTimeout(() => {
         if (!handshakeStarted && ws.readyState === WebSocket.OPEN) {
@@ -1473,9 +1472,9 @@ function startSeedLinkBackground() {
 function scheduleSeedLinkReconnect() {
   if (seedLinkReconnectTimer) return;
   seedLinkState.reconnects++;
-  const delay = seedLinkReconnectDelay;
-  seedLinkReconnectDelay = Math.min(120000, Math.round(seedLinkReconnectDelay * 1.8));
-  seedLinkReconnectTimer = setTimeout(() => { seedLinkReconnectTimer = null; startSeedLinkBackground(); }, delay);
+  const retry = nextSeedLinkReconnect(seedLinkReconnectDelay);
+  seedLinkReconnectDelay = retry.nextDelayMs;
+  seedLinkReconnectTimer = setTimeout(() => { seedLinkReconnectTimer = null; startSeedLinkBackground(); }, retry.delayMs);
   if (seedLinkFlushTimer) { clearInterval(seedLinkFlushTimer); seedLinkFlushTimer = null; }
 }
 
@@ -1544,6 +1543,9 @@ async function flushSeedLinkBuffers() {
           };
           const result = stationEngine.ingest(frame, admissionNow, { source: 'seedlink', maxAgeMs: 9999 });
           if (result.error) throw new Error(result.error);
+          // A transport open or handshake is not proof of a healthy data path.
+          // Reset reconnect backoff only after a fresh, calibrated live sample is accepted.
+          if (result.delayed !== true) seedLinkReconnectDelay = DEFAULT_RECONNECT_DELAY_MS;
           const packet = { ...frame, unit: 'g', source: 'seedlink', delayed: result.delayed === true, dataAgeMs: result.dataAgeMs ?? Math.max(0, Date.now() - result.packet.endTime), samples: result.packet.samplesG };
           const payload = JSON.stringify(packet);
           broadcast('station_waveform', packet); // EventSource fallback keeps the browser feed alive on mobile networks.
