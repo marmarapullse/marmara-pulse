@@ -5,19 +5,18 @@ const {
   DEFAULT_SEEDLINK_ENDPOINTS, resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex
 } = require('./seedlink-providers');
 
-test('default regional providers try ORFEUS live SeedLink then EarthScope WSS', () => {
+test('default regional provider is the live EarthScope WSS feed verified for KO.MDUB', () => {
   const endpoints = resolveSeedLinkEndpoints({});
-  assert.deepEqual(endpoints.map(item => item.name), ['ORFEUS public SeedLink', 'EarthScope SeedLink']);
-  assert.equal(endpoints[0].url, 'wss://eida.orfeus-eu.org:18000');
-  assert.equal(endpoints[1].url, 'wss://rtserve.earthscope.org/seedlink');
-  assert.equal(DEFAULT_SEEDLINK_ENDPOINTS.length, 2);
+  assert.deepEqual(endpoints.map(item => item.name), ['EarthScope SeedLink']);
+  assert.equal(endpoints[0].url, 'wss://rtserve.earthscope.org/seedlink');
+  assert.equal(DEFAULT_SEEDLINK_ENDPOINTS.length, 1);
 });
 
-test('a configured legacy endpoint remains first while the other public provider is available as fallback', () => {
-  const endpoints = resolveSeedLinkEndpoints({ SEEDLINK_URL: 'wss://rtserve.earthscope.org/seedlink' });
+test('a configured legacy endpoint remains first and verified EarthScope stays as fallback', () => {
+  const endpoints = resolveSeedLinkEndpoints({ SEEDLINK_URL: 'wss://custom.provider.example/seedlink' });
   assert.equal(endpoints.length, 2);
-  assert.equal(endpoints[0].name, 'EarthScope SeedLink');
-  assert.equal(endpoints[1].name, 'ORFEUS public SeedLink');
+  assert.equal(endpoints[0].name, 'SeedLink · custom.provider.example');
+  assert.equal(endpoints[1].name, 'EarthScope SeedLink');
 });
 
 test('an explicit endpoint list overrides defaults and removes duplicates', () => {
