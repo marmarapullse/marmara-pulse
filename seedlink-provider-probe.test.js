@@ -1,0 +1,27 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { normalizeStationId, selectRegionalStationIds, connectionUrls } = require('./seedlink-provider-probe');
+const { REGIONAL_STATION_IDS } = require('./regional-network');
+
+test('probe normalizes FDSN station ids and filters to the eight regional stations', () => {
+  assert.equal(normalizeStationId('KO_SAUV'), 'KO.SAUV');
+  assert.equal(normalizeStationId('KO.SAUV'), 'KO.SAUV');
+  assert.equal(normalizeStationId('bad'), '');
+  const result = selectRegionalStationIds({
+    station: [{id:'KO_SAUV'},{id:'KO_UVEZ'},{id:'KO_BOLI'},{id:'KO_SAUV'},{id:'TU_SAK1'},{id:'KO_DKL'}]
+  });
+  assert.deepEqual(result, ['KO.BOLI','KO.SAUV','KO.UVEZ']);
+  assert.ok(result.every(id => REGIONAL_STATION_IDS.has(id)));
+});
+
+test('ORFEUS provider probe checks secure and plain websocket schemes on the documented host and port', () => {
+  const urls = connectionUrls({name:'ORFEUS public SeedLink',url:'wss://eida.orfeus-eu.org:18000'});
+  assert.deepEqual(urls, ['wss://eida.orfeus-eu.org:18000','ws://eida.orfeus-eu.org:18000']);
+});
+
+test('EarthScope provider probe preserves its secure SeedLink websocket endpoint', () => {
+  assert.deepEqual(connectionUrls({name:'EarthScope SeedLink',url:'wss://rtserve.earthscope.org/seedlink'}), [
+    'wss://rtserve.earthscope.org/seedlink'
+  ]);
+});
