@@ -59,7 +59,8 @@ class StationEngine {
     this.ltaSeconds = options.ltaSeconds || 5;
     this.ratioThreshold = options.ratioThreshold || 3;
     this.pgaThresholdG = options.pgaThresholdG || 0.008;
-    this.quorum = options.quorum || 3;
+    // Match the operational readiness gate: a regional candidate needs four independent stations by default.
+    this.quorum = Number.isInteger(options.quorum) && options.quorum >= 2 && options.quorum <= 8 ? options.quorum : 4;
     this.windowMs = options.windowMs || 8000;
     this.radiusKm = options.radiusKm || 120;
     this.states = new Map();
