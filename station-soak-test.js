@@ -10,6 +10,13 @@ if (!baseUrl) {
   console.error('BASE_URL gerekli. Örnek: BASE_URL=https://marmara-pulse-1.onrender.com npm run test:station-soak');
   process.exit(2);
 }
+let parsedBaseUrl;
+try { parsedBaseUrl = new URL(baseUrl); }
+catch { console.error('BASE_URL geçerli bir HTTPS URL olmalı.'); process.exit(2); }
+if (parsedBaseUrl.protocol !== 'https:' || parsedBaseUrl.username || parsedBaseUrl.password || parsedBaseUrl.search || parsedBaseUrl.hash) {
+  console.error('BASE_URL yalnızca kimlik bilgisi, sorgu veya parça içermeyen HTTPS URL olabilir.');
+  process.exit(2);
+}
 
 const startedAt = Date.now();
 const deadline = startedAt + durationMs;
