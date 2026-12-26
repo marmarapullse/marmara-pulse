@@ -515,14 +515,19 @@ async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
   return report;
 }
 
-module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue };
+function providerProbeExitCode(report) {
+  return Number(report?.summary?.totalRawTargetPackets) > 0 ? 0 : 1;
+}
+
+module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue, providerProbeExitCode };
 
 if (require.main === module) {
   runProbe().then(report => {
     const serialized = JSON.stringify(report, null, 2);
     fs.writeFileSync(outputPath, serialized + '\n');
     process.stdout.write(serialized + '\n');
-    if (!report.summary.providersConnected) process.exitCode = 1;
+    // A handshake or catalogue is not a live waveform. Require at least one decoded target packet.
+    process.exitCode = providerProbeExitCode(report);
   }).catch(error => {
     console.error(error);
     process.exitCode = 1;
