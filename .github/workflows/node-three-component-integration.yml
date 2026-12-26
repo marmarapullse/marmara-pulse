@@ -8,7 +8,7 @@ on:
       duration_seconds:
         description: Live observation duration (seconds)
         required: true
-        default: "75"
+        default: "120"
         type: string
       require_three_components:
         description: Fail unless the Node service observes a fresh aligned E/N/Z station
