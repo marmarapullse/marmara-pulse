@@ -39,7 +39,7 @@ def normalise(value: Any) -> str:
 
 
 def collect_station_ids(value: Any, found: set[str] | None = None) -> set[str]:
-    found = found or set()
+    found = set() if found is None else found
     if isinstance(value, dict):
         direct = value.get("id") or value.get("station_id") or value.get("stationID")
         if direct:
