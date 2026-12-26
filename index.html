@@ -3581,6 +3581,7 @@ function init() {
   run('navigation', () => go(TABS.includes(hs) ? hs : 'canli', true));
   const warmTasks = [
     ['live-map', () => ensureLiveMap()],
+    ['station-workspace', () => window.MarmaraPulseRegionalResize?.()],
     ['soil-workspace', () => ensureZemin()],
     ['sequence', () => ensureSequence()],
     ['history', () => ensureHistory()]
