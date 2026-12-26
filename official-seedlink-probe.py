@@ -19,7 +19,8 @@ TARGETS = [
 ]
 PROVIDERS = [
     {"name": "ORFEUS ODC", "host": "eida.orfeus-eu.org", "port": 18000},
-    {"name": "EarthScope", "host": "rtserve.earthscope.org", "port": 18000},
+    {"name": "EarthScope TLS", "host": "rtserve.earthscope.org", "port": 18500},
+    {"name": "EarthScope TCP", "host": "rtserve.earthscope.org", "port": 18000},
     {"name": "GEOFON", "host": "geofon.gfz.de", "port": 18000},
 ]
 WINDOW_SECONDS = float(os.getenv("OFFICIAL_PROBE_WINDOW_SECONDS", "15"))
@@ -225,7 +226,8 @@ def main() -> int:
     with open(OUTPUT, "w", encoding="utf-8") as handle:
         handle.write(rendered + "\n")
     print(rendered)
-    return 0 if report["summary"]["providersConnected"] else 1
+    # A reachable server is not enough: require decoded waveform packets from a target station.
+    return 0 if report["summary"]["providersWithDecodedPackets"] else 1
 
 
 if __name__ == "__main__":
