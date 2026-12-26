@@ -6,7 +6,8 @@ const { pickThreeComponentOnset } = require('./experimental-three-component-pick
 class SeedLinkThreeComponentResearch {
   constructor(options = {}) {
     this.allowedStations = new Set(options.allowedStations || REGIONAL_STATION_IDS);
-    this.maxAgeMs = Number.isFinite(options.maxAgeMs) ? options.maxAgeMs : 5000;
+    this.maxAgeMs = Number.isFinite(options.maxAgeMs) ? Math.max(1000, Math.min(9999, options.maxAgeMs)) : 9999;
+    this.operationalFreshMs = Number.isFinite(options.operationalFreshMs) ? Math.max(1000, Math.min(5000, options.operationalFreshMs)) : 5000;
     this.maxGapMs = Number.isFinite(options.maxGapMs) ? options.maxGapMs : 2000;
     this.windowSeconds = Number.isFinite(options.windowSeconds) ? options.windowSeconds : 5;
     this.minimumSnr = Number.isFinite(options.minimumSnr) ? options.minimumSnr : 2.0;
@@ -139,7 +140,8 @@ class SeedLinkThreeComponentResearch {
       });
       this.alignedWindows++;
       this.lastAlignedAt = now;
-      state.latestResult = result;
+      const operationalFresh = Number(result.dataAgeMs) <= this.operationalFreshMs;
+      state.latestResult = { ...result, operationalFresh, delayed: !operationalFresh, warningEligible: false };
       if (result.accepted) {
         if (state.lastCandidateCountedAt == null || Math.abs(result.timestamp - state.lastCandidateCountedAt) >= 1000) {
           this.onsetCandidates++;
@@ -207,7 +209,8 @@ class SeedLinkThreeComponentResearch {
         sampleRate: item.sampleRate,
         sampleCount: item.samples.length,
         dataAgeMs: Math.max(0, now - item.lastSampleAt),
-        fresh: now >= item.lastSampleAt && now - item.lastSampleAt <= this.maxAgeMs
+        fresh: now >= item.lastSampleAt && now - item.lastSampleAt <= this.maxAgeMs,
+        operationalFresh: now >= item.lastSampleAt && now - item.lastSampleAt <= this.operationalFreshMs
       }));
       return {
         stationId: state.stationId,
@@ -215,10 +218,14 @@ class SeedLinkThreeComponentResearch {
         channelPrefix: state.channelPrefix,
         components,
         componentsReady: ['E', 'N', 'Z'].every(code => components.some(item => item.component === code && item.fresh && item.sampleCount >= 1.5 * item.sampleRate)),
+        operationallyFresh: ['E', 'N', 'Z'].every(code => components.some(item => item.component === code && item.operationalFresh && item.sampleCount >= 1.5 * item.sampleRate)),
         latestResult: state.latestResult ? {
           accepted: state.latestResult.accepted,
           phaseConfirmed: false,
           warningEligible: false,
+          operationalFresh: state.latestResult.operationalFresh === true,
+          delayed: state.latestResult.delayed === true,
+          dataAgeMs: state.latestResult.dataAgeMs ?? null,
           timestamp: state.latestResult.timestamp || null,
           reason: state.latestResult.reason || null,
           signalToNoiseRatio: state.latestResult.signalToNoiseRatio || null
@@ -230,7 +237,8 @@ class SeedLinkThreeComponentResearch {
       alignedWindows: this.alignedWindows,
       onsetCandidates: this.onsetCandidates,
       stationCount: stations.length,
-      freshThreeComponentStations: stations.filter(item => item.componentsReady).length,
+      researchReadyThreeComponentStations: stations.filter(item => item.componentsReady).length,
+      freshThreeComponentStations: stations.filter(item => item.operationallyFresh).length,
       lastComponentAt: this.lastComponentAt,
       lastAlignedAt: this.lastAlignedAt,
       lastCandidateAt: this.lastCandidateAt,
