@@ -35,7 +35,7 @@
       node.textContent = 'SeedLink taşıma bağlantısı yok';
       node.className = 'regional-transport transport-off';
     }
-    $('#regionalTransportDetail').textContent = source?.lastError || 'Taşıma bağlantısı ve gerçek ölçüm durumu ayrı izlenir.';
+    $('#regionalTransportDetail').textContent = [source?.provider, source?.endpointHost, source?.lastError || 'Bağlantı, istasyon aboneliği ve gerçek örnek akışı ayrı doğrulanır.'].filter(Boolean).join(' · ');
   }
 
   function statusMarkup(station) {
