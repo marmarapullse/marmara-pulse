@@ -15,7 +15,7 @@ const { SeedLinkChannelSelector } = require('./seedlink-channel');
 const { isStaleWaveformError } = require('./seedlink-errors');
 const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
-const { pickThreeComponentOnset } = require('./experimental-three-component-picker');
+const { SeedLinkThreeComponentResearch } = require('./seedlink-three-component-research');
 const { resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex } = require('./seedlink-providers');
 const { DEFAULT_RECONNECT_DELAY_MS, nextSeedLinkReconnect } = require('./seedlink-reconnect');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
@@ -864,6 +864,7 @@ const server = http.createServer((req, res) => {
     });
     const lastDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
     const activeStations = stationSummary.activeStations;
+    const threeComponentResearch = seedLinkThreeComponentResearch.snapshot(now);
     const seedLink = {
       ...seedLinkState,
       dataAgeMs: seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt,
@@ -885,6 +886,7 @@ const server = http.createServer((req, res) => {
       liveUnderFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
       admissionPolicy: { ...stationAdmission, decisions: stationAdmission.decisions.slice(-20) },
       seedLink,
+      threeComponentResearch,
       providers: [...new Set([...stationSummary.freshArchiveFeeds.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? [seedLinkState.provider] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
       note: seedRecent ? '5 saniye veya daha hızlı kalibre edilmiş Marmara SeedLink verisi alınıyor. 5–10 saniye yalnızca Marmara içi ikincil görüntülemedir; 10 saniye ve üzeri reddedilir.'
@@ -1014,8 +1016,7 @@ const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
-const seedLinkThreeComponentBuffers = new Map();
-const seedLinkThreeComponentStats = { componentRecords: 0, alignedWindows: 0, onsetCandidates: 0, lastComponentAt: null, lastAlignedAt: null, lastCandidateAt: null, lastError: null };
+const seedLinkThreeComponentResearch = new SeedLinkThreeComponentResearch({ allowedStations: REGIONAL_STATION_IDS });
 let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
 let seedLinkLastStatusLogAt = 0;
@@ -1496,106 +1497,6 @@ function scheduleSeedLinkReconnect() {
   if (seedLinkFlushTimer) { clearInterval(seedLinkFlushTimer); seedLinkFlushTimer = null; }
 }
 
-function appendThreeComponentResearchSample({ network, station, location, channel, timestamp, sampleRate, samples, now = Date.now() }) {
-  const component = String(channel || '').slice(-1).toUpperCase();
-  if (!['E', 'N', 'Z'].includes(component) || !Array.isArray(samples) || samples.length < 1) return false;
-  const stationId = `${network}.${station}`;
-  const preferredVertical = seedLinkChannelSelector.get(stationId);
-  if (!preferredVertical
-      || String(channel).slice(0, 2) !== preferredVertical.channel.slice(0, 2)
-      || (location || '--') !== preferredVertical.location) return false;
-
-  const rate = Number(sampleRate);
-  if (!Number.isFinite(rate) || rate < 20 || rate > 500) return false;
-  const dt = 1000 / rate;
-  const sampleEndAt = timestamp + (samples.length - 1) * dt;
-  const ageMs = now - sampleEndAt;
-  if (!Number.isFinite(ageMs) || ageMs < -1000 || ageMs > 5000) return false;
-
-  let stationState = seedLinkThreeComponentBuffers.get(stationId);
-  if (!stationState) {
-    stationState = { network, station, location: location || '--', channelPrefix: String(channel).slice(0, 2), components: new Map(), latestCandidate: null, lastCandidateCountedAt: null, lastAnalyzedAt: 0 };
-    seedLinkThreeComponentBuffers.set(stationId, stationState);
-  }
-  if (stationState.channelPrefix !== String(channel).slice(0, 2) || stationState.location !== (location || '--')) {
-    stationState = { network, station, location: location || '--', channelPrefix: String(channel).slice(0, 2), components: new Map(), latestCandidate: null, lastCandidateCountedAt: null, lastAnalyzedAt: 0 };
-    seedLinkThreeComponentBuffers.set(stationId, stationState);
-  }
-
-  let buffer = stationState.components.get(component);
-  if (!buffer || buffer.sampleRate !== rate) {
-    buffer = { timestamp, sampleRate: rate, samples: [], lastSampleAt: null, lastAt: now };
-    stationState.components.set(component, buffer);
-  }
-  const expectedNext = buffer.timestamp + buffer.samples.length * dt;
-  const deltaSamples = (timestamp - expectedNext) / dt;
-  let freshSamples = samples;
-  if (buffer.samples.length) {
-    if (deltaSamples > 0.5) {
-      // Do not interpolate across packet loss. A gap resets this component's research window.
-      buffer = { timestamp, sampleRate: rate, samples: [], lastSampleAt: null, lastAt: now };
-      stationState.components.set(component, buffer);
-    } else if (deltaSamples < -0.5) {
-      const overlapSamples = Math.ceil((expectedNext - timestamp) / dt - 0.5);
-      if (overlapSamples >= samples.length) return false;
-      freshSamples = samples.slice(Math.max(0, overlapSamples));
-    }
-  }
-  if (!freshSamples.length) return false;
-  if (!buffer.samples.length) buffer.timestamp = timestamp;
-  buffer.samples.push(...freshSamples);
-  const maxSamples = Math.max(1, Math.floor(rate * 5));
-  if (buffer.samples.length > maxSamples) {
-    const trim = buffer.samples.length - maxSamples;
-    buffer.samples.splice(0, trim);
-    buffer.timestamp += trim * dt;
-  }
-  buffer.lastSampleAt = buffer.timestamp + (buffer.samples.length - 1) * dt;
-  buffer.lastAt = now;
-  seedLinkThreeComponentStats.componentRecords++;
-  seedLinkThreeComponentStats.lastComponentAt = now;
-
-  const ordered = ['E', 'N', 'Z'].map(code => stationState.components.get(code));
-  if (ordered.some(item => !item || item.sampleRate !== rate || item.samples.length < Math.ceil(rate * 1.5)
-      || now - item.lastSampleAt < 0 || now - item.lastSampleAt > 5000)) return true;
-  if (now - stationState.lastAnalyzedAt < 500) return true;
-  stationState.lastAnalyzedAt = now;
-
-  const records = ['E', 'N', 'Z'].map(code => {
-    const item = stationState.components.get(code);
-    return {
-      network,
-      station,
-      channel: stationState.channelPrefix + code,
-      timestamp: item.timestamp,
-      sampleRate: item.sampleRate,
-      unit: 'm/s2',
-      calibrated: true,
-      responseCorrected: true,
-      samples: item.samples.slice()
-    };
-  });
-  try {
-    const result = pickThreeComponentOnset(records, { now, maxAgeMs: 5000, minimumSnr: 2.0 });
-    if (!result.accepted) {
-      stationState.latestCandidate = { ...result, stationId, warningEligible: false };
-      return true;
-    }
-    stationState.latestCandidate = { ...result, stationId, warningEligible: false, phaseConfirmed: false };
-    seedLinkThreeComponentStats.alignedWindows++;
-    seedLinkThreeComponentStats.lastAlignedAt = now;
-    if (stationState.lastCandidateCountedAt == null || Math.abs(result.timestamp - stationState.lastCandidateCountedAt) >= 1000) {
-      seedLinkThreeComponentStats.onsetCandidates++;
-      stationState.lastCandidateCountedAt = result.timestamp;
-      seedLinkThreeComponentStats.lastCandidateAt = now;
-    }
-    seedLinkThreeComponentStats.lastError = null;
-  } catch (error) {
-    seedLinkThreeComponentStats.lastError = error.message;
-  }
-  return true;
-}
-
 let seedLinkFlushBusy = false;
 async function flushSeedLinkBuffers() {
   // One flush cycle at a time; station calibration runs concurrently with a small cap.
@@ -1659,10 +1560,11 @@ async function flushSeedLinkBuffers() {
             // N/E components are calibrated and buffered for the isolated research picker only.
             // They never enter the production stationEngine's single-channel STA/LTA state.
             if (admissionAgeMs >= 0 && admissionAgeMs <= 5000) {
-              appendThreeComponentResearchSample({
+              seedLinkThreeComponentResearch.append({
                 network: entry.network, station: entry.station, location: entry.location,
-                channel: entry.channel, timestamp, sampleRate: out.sampleRate, samples, now: admissionNow
-              });
+                channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
+                calibrated: true, responseCorrected: true, samples
+              }, admissionNow);
             }
             entry.lastSentEnd = timestamp + samples.length * dt;
             entry.chunks = entry.chunks.slice(-2);
@@ -1680,10 +1582,11 @@ async function flushSeedLinkBuffers() {
           // Reset reconnect backoff only after a fresh, calibrated live sample is accepted.
           if (result.delayed !== true) {
             seedLinkReconnectDelay = DEFAULT_RECONNECT_DELAY_MS;
-            appendThreeComponentResearchSample({
+            seedLinkThreeComponentResearch.append({
               network: entry.network, station: entry.station, location: entry.location,
-              channel: entry.channel, timestamp, sampleRate: out.sampleRate, samples, now: admissionNow
-            });
+              channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
+              calibrated: true, responseCorrected: true, samples
+            }, admissionNow);
           }
           const packet = { ...frame, unit: 'g', source: 'seedlink', delayed: result.delayed === true, dataAgeMs: result.dataAgeMs ?? Math.max(0, Date.now() - result.packet.endTime), samples: result.packet.samplesG };
           const payload = JSON.stringify(packet);
