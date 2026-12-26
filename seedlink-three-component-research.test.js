@@ -1,0 +1,73 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { SeedLinkThreeComponentResearch } = require('./seedlink-three-component-research');
+
+function makeRecords({ now = 2_000_000_000_000, rate = 100, onsetSeconds = 3, amplitude = 0.02, samples = 600 } = {}) {
+  const random = (() => { let state = 5; return () => { state = (1664525 * state + 1013904223) >>> 0; return state / 0x100000000 - 0.5; }; })();
+  const timestamp = now - samples / rate * 1000;
+  const traces = { E: [], N: [], Z: [] };
+  for (let i = 0; i < samples; i++) {
+    const t = i / rate;
+    const wave = t >= onsetSeconds ? amplitude * Math.sin(2 * Math.PI * 8 * (t - onsetSeconds)) : 0;
+    traces.E.push(random() * 0.0002 + wave * 0.6);
+    traces.N.push(random() * 0.0002 + wave * 0.7);
+    traces.Z.push(random() * 0.0002 + wave);
+  }
+  return ['E', 'N', 'Z'].map(component => ({
+    network: 'KO', station: 'MDUB', location: '--', channel: 'HH' + component,
+    timestamp, sampleRate: rate, unit: 'm/s2',
+    calibrated: true, responseCorrected: true, samples: traces[component]
+  }));
+}
+
+test('live research buffer aligns calibrated E/N/Z and produces only an experimental onset candidate', () => {
+  const picker = new SeedLinkThreeComponentResearch({ allowedStations: new Set(['KO.MDUB']) });
+  const records = makeRecords();
+  const e = picker.append(records[0], 2_000_000_000_000);
+  const n = picker.append(records[1], 2_000_000_000_000);
+  const z = picker.append(records[2], 2_000_000_000_000);
+  assert.equal(e.aligned, false);
+  assert.equal(n.aligned, false);
+  assert.equal(z.aligned, true);
+  assert.equal(z.result.accepted, true);
+  assert.equal(z.result.phase, null);
+  assert.equal(z.result.phaseConfirmed, false);
+  assert.equal(z.result.warningEligible, false);
+  const snapshot = picker.snapshot(2_000_000_000_000);
+  assert.equal(snapshot.stationCount, 1);
+  assert.equal(snapshot.freshThreeComponentStations, 1);
+  assert.deepEqual(snapshot.stations[0].components.map(item => item.component).sort(), ['E', 'N', 'Z']);
+});
+
+test('rejects non-regional stations, non-acceleration units and delayed components', () => {
+  const picker = new SeedLinkThreeComponentResearch({ allowedStations: new Set(['KO.MDUB']) });
+  const [e] = makeRecords();
+  assert.equal(picker.append({ ...e, station: 'OTHER' }, 2_000_000_000_000).accepted, false);
+  assert.equal(picker.append({ ...e, unit: 'counts', calibrated: false }, 2_000_000_000_000).accepted, false);
+  assert.equal(picker.append(e, 2_000_000_010_000).accepted, false);
+  assert.equal(picker.snapshot(2_000_000_000_000).componentRecords, 0);
+});
+
+test('does not combine horizontal data from a different channel family or location', () => {
+  const picker = new SeedLinkThreeComponentResearch({ allowedStations: new Set(['KO.MDUB']) });
+  const records = makeRecords();
+  picker.append(records[2], 2_000_000_000_000);
+  picker.append({ ...records[0], channel: 'BH E'.replace(' ', '') }, 2_000_000_000_000);
+  picker.append({ ...records[1], location: '10' }, 2_000_000_000_000);
+  const snapshot = picker.snapshot(2_000_000_000_000);
+  assert.equal(snapshot.freshThreeComponentStations, 0);
+  assert.equal(snapshot.stations[0].componentsReady, false);
+});
+
+test('caps each component window and ignores fully duplicated packet overlap', () => {
+  const picker = new SeedLinkThreeComponentResearch({ allowedStations: new Set(['KO.MDUB']) });
+  const [e] = makeRecords({ samples: 700 });
+  picker.append(e, 2_000_000_000_000);
+  const duplicate = picker.append(e, 2_000_000_000_000);
+  assert.equal(duplicate.duplicate, true);
+  const snapshot = picker.snapshot(2_000_000_000_000);
+  assert.equal(snapshot.componentRecords, 1);
+  assert.equal(snapshot.stations[0].components[0].sampleCount, 500);
+});
