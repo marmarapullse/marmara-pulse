@@ -46,11 +46,17 @@ function summarise(body) {
   const stations = Array.isArray(research.stations) ? research.stations : [];
   return {
     at: new Date().toISOString(),
-    providerConnected: body.source?.transportConnected === true,
-    seedLinkTransportConnected: body.source?.transportConnected === true,
-    seedLinkHandshakeReady: body.source?.handshakeReady === true,
+    providerConnected: body.providerConnected === true,
+    seedLinkTransportConnected: body.seedLink?.transportConnected === true,
+    seedLinkHandshakeReady: body.seedLink?.handshakeReady === true,
+    acceptedStations: Array.isArray(body.seedLink?.acceptedStations) ? body.seedLink.acceptedStations : [],
+    subscribedStations: Array.isArray(body.seedLink?.subscribedStations) ? body.seedLink.subscribedStations : [],
+    rawPackets: Number(body.seedLink?.rawPackets) || 0,
     calibratedVerticalPackets: Number(body.seedLink?.calibratedPackets) || 0,
-    rawPackets: Number(body.source?.rawPackets) || 0,
+    binaryFrames: Number(body.seedLink?.binaryFrames) || 0,
+    lastRawPacketAgeMs: body.seedLink?.rawPacketAgeMs ?? null,
+    lastSeedLinkError: body.seedLink?.lastError || null,
+    componentSelectorWarnings: Array.isArray(body.seedLink?.componentSelectorWarnings) ? body.seedLink.componentSelectorWarnings.slice(-10) : [],
     threeComponentResearch: {
       componentRecords: Number(research.componentRecords) || 0,
       alignedWindows: Number(research.alignedWindows) || 0,
@@ -124,6 +130,14 @@ function summarise(body) {
       observations: report.observations.length,
       providerConnectedObserved: report.observations.some(item => item.providerConnected),
       handshakeReadyObserved: report.observations.some(item => item.seedLinkHandshakeReady),
+      transportConnectedObserved: report.observations.some(item => item.seedLinkTransportConnected),
+      rawPacketsObserved: Math.max(0, ...report.observations.map(item => item.rawPackets || 0)),
+      calibratedVerticalPacketsObserved: Math.max(0, ...report.observations.map(item => item.calibratedVerticalPackets || 0)),
+      binaryFramesObserved: Math.max(0, ...report.observations.map(item => item.binaryFrames || 0)),
+      lastSeedLinkError: latest.lastSeedLinkError || null,
+      acceptedStations: latest.acceptedStations || [],
+      subscribedStations: latest.subscribedStations || [],
+      lastComponentSelectorWarnings: latest.componentSelectorWarnings || [],
       componentRecordsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.componentRecords || 0)),
       alignedWindowsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.alignedWindows || 0)),
       freshThreeComponentStationsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.freshThreeComponentStations || 0)),
@@ -135,7 +149,7 @@ function summarise(body) {
     report.endedAt = new Date().toISOString();
     report.serverLogTail = logLines.slice(-50);
     fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
-    console.log(JSON.stringify(report.summary, null, 2));
+    console.log(JSON.stringify({ summary: report.summary, serverLogTail: report.serverLogTail }, null, 2));
     console.log('Full report: ' + output);
 
     if (String(process.env.REQUIRE_THREE_COMPONENTS || '0') === '1' && !report.summary.threeComponentNodePathObserved) {
