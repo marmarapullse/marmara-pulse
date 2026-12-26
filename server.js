@@ -13,7 +13,7 @@ const { validateSupportedResponse, normalizePhysicalUnit, responseToAcceleration
 const { buildEvalrespUrl, parseEvalrespComplex, deconvolvePackedSpectrum } = require('./evalresp-client');
 const { SeedLinkChannelSelector } = require('./seedlink-channel');
 const { isStaleWaveformError } = require('./seedlink-errors');
-const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand } = require('./seedlink-client');
+const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand, isOptionalHorizontalSelectorCommand } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { SeedLinkThreeComponentResearch } = require('./seedlink-three-component-research');
 const { resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex } = require('./seedlink-providers');
@@ -1011,7 +1011,7 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null, componentSelectorWarnings: [] };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
@@ -1322,8 +1322,13 @@ function startSeedLinkBackground() {
           const failed = inFlight;
           awaitingCommandReply = false;
           if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
-          if (failed && isStationScopedHandshakeCommand(failed.command, failed.group)) {
-            // STATION, SELECT veya DATA reddedilirse yalnızca bu istasyonu atla; kalan listeye devam et.
+          if (failed && isOptionalHorizontalSelectorCommand(failed.command)) {
+            // N/E are research-only. Their absence must never cancel a station's production Z stream.
+            seedLinkState.componentSelectorWarnings.push({ at: Date.now(), station: failed.group, command: failed.command, reply: line.slice(0, 160) });
+            if (seedLinkState.componentSelectorWarnings.length > 40) seedLinkState.componentSelectorWarnings.shift();
+            sendNextHandshakeCommand();
+          } else if (failed && isStationScopedHandshakeCommand(failed.command, failed.group)) {
+            // STATION, required Z SELECT or DATA failure skips only this station.
             skippedGroups.add(failed.group);
             seedLinkSkipStations.add(failed.group);
             seedLinkState.rejectedNetworks.push({ at: Date.now(), station: failed.group, command: failed.command, reply: line.slice(0, 160) });
