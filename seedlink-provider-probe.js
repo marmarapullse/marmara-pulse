@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const WebSocket = require('ws');
+const net = require('node:net');
 const { parseSeedLinkPacket, isSeedLinkHelloFrame } = require('./seedlink-client');
 const { DEFAULT_SEEDLINK_ENDPOINTS } = require('./seedlink-providers');
 const { REGIONAL_STATION_IDS } = require('./regional-network');
@@ -257,6 +258,163 @@ async function probeConnection(provider, url) {
   return result;
 }
 
+class TcpFrameQueue {
+  constructor(socket) {
+    this.buffer = Buffer.alloc(0);
+    this.messages = [];
+    this.waiters = [];
+    this.transcript = [];
+    this.failure = null;
+    socket.on('data', chunk => {
+      this.buffer = Buffer.concat([this.buffer, Buffer.from(chunk)]);
+      this.parse();
+    });
+    socket.on('error', error => { this.failure = error; this.flush(); });
+    socket.on('close', () => { this.failure ||= new Error('SeedLink TCP bağlantısı kapandı.'); this.flush(); });
+  }
+
+  parse() {
+    while (this.buffer.length) {
+      if (this.buffer.length >= 2 && this.buffer.subarray(0,2).toString('ascii') === 'SE') {
+        if (this.buffer.length < 17) return;
+        const payloadLength = this.buffer.readUInt32LE(4);
+        const stationLength = this.buffer.readUInt8(16);
+        const total = 17 + stationLength + payloadLength;
+        if (total < 18 || total > 2 * 1024 * 1024) {
+          this.failure = new Error('SeedLink TCP paket başlığı geçersiz.');
+          this.flush();
+          return;
+        }
+        if (this.buffer.length < total) return;
+        const frame = this.buffer.subarray(0,total);
+        this.buffer = this.buffer.subarray(total);
+        const packet = parseSeedLinkPacket(frame);
+        if (!packet) {
+          this.failure = new Error('SeedLink TCP paket çerçevesi çözümlenemedi.');
+          this.flush();
+          return;
+        }
+        const message = { type:'packet', packet };
+        this.transcript.push({ type:'packet', format:packet.format, subformat:packet.subformat, stationId:packet.stationId, bytes:frame.length });
+        if (this.transcript.length > 60) this.transcript.shift();
+        this.messages.push(message);
+      } else {
+        const newline = this.buffer.indexOf(0x0a);
+        if (newline < 0) return;
+        const line = this.buffer.subarray(0,newline).toString('utf8').replace(/\r$/, '').trim();
+        this.buffer = this.buffer.subarray(newline + 1);
+        if (!line) continue;
+        const message = { type:'line', line };
+        this.transcript.push({ type:'line', line:line.slice(0,180) });
+        if (this.transcript.length > 60) this.transcript.shift();
+        this.messages.push(message);
+      }
+      this.flush();
+    }
+  }
+
+  flush() {
+    for (let i=0;i<this.waiters.length;) {
+      const waiter=this.waiters[i];
+      const index=this.messages.findIndex(waiter.predicate);
+      if(index>=0){
+        const [message]=this.messages.splice(index,1);
+        this.waiters.splice(i,1);
+        clearTimeout(waiter.timer);
+        waiter.resolve(message);
+      } else if(this.failure){
+        this.waiters.splice(i,1);
+        clearTimeout(waiter.timer);
+        waiter.reject(this.failure);
+      } else i++;
+    }
+  }
+
+  waitFor(predicate, timeoutMs, label) {
+    const index=this.messages.findIndex(predicate);
+    if(index>=0)return Promise.resolve(this.messages.splice(index,1)[0]);
+    if(this.failure)return Promise.reject(this.failure);
+    return new Promise((resolve,reject)=>{
+      const waiter={predicate,resolve,reject,timer:setTimeout(()=>{
+        const at=this.waiters.indexOf(waiter);
+        if(at>=0)this.waiters.splice(at,1);
+        reject(new Error(label+' zaman aşımı ('+timeoutMs+' ms)'));
+      },timeoutMs)};
+      this.waiters.push(waiter);
+    });
+  }
+}
+
+async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',url:'tcp://eida.orfeus-eu.org:18000'}) {
+  const result={provider:provider.name,url:provider.url,transportConnected:false,helloReceived:false,protocolVersion:null,infoStationsReceived:false,providerStationCount:null,targetStationsOffered:[],stationSubscriptions:[],rawPacketsByStation:{},rawPacketCount:0,errors:[]};
+  let socket=null,queue=null;
+  try{
+    const endpoint=new URL(provider.url);
+    socket=net.createConnection({host:endpoint.hostname,port:Number(endpoint.port)||18000});
+    socket.setNoDelay(true);
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('TCP bağlantı zaman aşımı: '+provider.url)),CONNECT_TIMEOUT_MS);
+      socket.once('connect',()=>{clearTimeout(timer);resolve();});
+      socket.once('error',error=>{clearTimeout(timer);reject(error);});
+    });
+    result.transportConnected=true;
+    queue=new TcpFrameQueue(socket);
+    socket.write('HELLO\r\n');
+    const hello=await queue.waitFor(m=>m.type==='line'&&/^SeedLink\\s+v/i.test(m.line),COMMAND_TIMEOUT_MS,'TCP SeedLink HELLO');
+    result.helloReceived=true;
+    const version=hello.line.match(/SeedLink\\s+v([0-9.]+)/i);
+    result.protocolVersion=version?version[1]:'banner-received';
+    const sendCommand=async command=>{
+      socket.write(command+'\r\n');
+      const reply=await queue.waitFor(m=>m.type==='line'&&/^(OK|ERROR)\\b/i.test(m.line),COMMAND_TIMEOUT_MS,command);
+      if(/^ERROR\\b/i.test(reply.line))throw new Error(command+' reddedildi: '+reply.line);
+    };
+    await sendCommand('SLPROTO 4.0');
+    await sendCommand('USERAGENT marmara-pulse-provider-probe/1.0');
+    socket.write('INFO STATIONS KO_*\r\n');
+    const info=await queue.waitFor(m=>(m.type==='packet'&&m.packet.format==='J')||(m.type==='line'&&/^ERROR\\b/i.test(m.line)),COMMAND_TIMEOUT_MS*2,'TCP INFO STATIONS');
+    if(info.type==='line')throw new Error('INFO STATIONS reddedildi: '+info.line);
+    const json=JSON.parse(info.packet.payload.toString('utf8'));
+    const listed=Array.isArray(json.station)?json.station:[];
+    result.infoStationsReceived=true;
+    result.providerStationCount=listed.length;
+    result.targetStationsOffered=selectRegionalStationIds(json);
+    for(const stationId of result.targetStationsOffered){
+      const sub={station:stationId,stationAccepted:false,selectAccepted:false,dataAccepted:false,error:null};
+      const seedId=stationId.replace('.','_');
+      try{
+        await sendCommand('STATION '+seedId);sub.stationAccepted=true;
+        await sendCommand('SELECT *_*_*_Z:native');sub.selectAccepted=true;
+        await sendCommand('DATA');sub.dataAccepted=true;
+      }catch(error){sub.error=error.message;}
+      result.stationSubscriptions.push(sub);
+    }
+    if(result.stationSubscriptions.some(item=>item.dataAccepted)){
+      socket.write('END\r\n');
+      const deadline=Date.now()+PACKET_WINDOW_MS;
+      while(Date.now()<deadline){
+        const remaining=deadline-Date.now();
+        try{
+          const msg=await queue.waitFor(m=>m.type==='packet'&&m.packet.format!=='J',Math.min(remaining,1000),'TCP waveform packet window');
+          const stationId=normalizeStationId(msg.packet.stationId);
+          if(!REGIONAL_STATION_IDS.has(stationId))continue;
+          result.rawPacketsByStation[stationId]=(result.rawPacketsByStation[stationId]||0)+1;
+          result.rawPacketCount++;
+        }catch(error){if(!/zaman aşımı/.test(error.message)){result.errors.push(error.message);break;}}
+      }
+    }
+  }catch(error){result.errors.push(error.message||String(error));}
+  finally{
+    result.protocolMessages=queue?.transcript||[];
+    try{socket?.end();}catch{}
+    setTimeout(()=>{try{socket?.destroy();}catch{}},150).unref?.();
+  }
+  result.rawStationsSeen=Object.keys(result.rawPacketsByStation).sort();
+  result.subscribedStations=result.stationSubscriptions.filter(item=>item.dataAccepted).map(item=>item.station);
+  result.completedAt=new Date().toISOString();
+  return result;
+}
+
 async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
   const report = {
     name: 'Marmara Pulse public SeedLink provider verification',
@@ -273,10 +431,14 @@ async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
       report.providers.push(selected);
       if (selected.helloReceived) break;
     }
+    if (provider.name.toLowerCase().includes('orfeus') && !selected?.helloReceived) {
+      const tcp = await probeOrfeusTcp();
+      report.providers.push(tcp);
+    }
   }
   report.completedAt = new Date().toISOString();
   report.summary = {
-    providersTransportConnected: report.providers.filter(item => item.transportConnected).length,
+      providersTransportConnected: report.providers.filter(item => item.transportConnected).length,
     providersWithHandshake: report.providers.filter(item => item.helloReceived).length,
     providersWithTargetStations: report.providers.filter(item => item.targetStationsOffered.length > 0).length,
     providersWithRawTargetPackets: report.providers.filter(item => item.rawPacketCount > 0).length,
@@ -285,7 +447,7 @@ async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
   return report;
 }
 
-module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe };
+module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue };
 
 if (require.main === module) {
   runProbe().then(report => {
