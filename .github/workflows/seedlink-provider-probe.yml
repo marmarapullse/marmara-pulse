@@ -9,7 +9,6 @@ jobs:
   provider-probe:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,7 +17,6 @@ jobs:
       - run: npm install
       - name: Probe ORFEUS and EarthScope public SeedLink feeds
         run: npm run test:seedlink-provider-probe
-        continue-on-error: true
         env:
           OUTPUT_FILE: seedlink-provider-report.json
           SEEDLINK_PROBE_CONNECT_TIMEOUT_MS: "10000"
