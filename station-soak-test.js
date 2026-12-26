@@ -120,7 +120,7 @@ async function poll() {
   report.summary = evaluateStationSoak(report, {
     minPollSuccessRatio: Number(process.env.MIN_POLL_SUCCESS_RATIO || 0.99),
     minLivePollRatio: Number(process.env.MIN_LIVE_POLL_RATIO || 0.95),
-    minFreshStations: Number(process.env.MIN_FRESH_STATIONS || 1),
+    minFreshStations: Number(process.env.MIN_FRESH_STATIONS || 4),
     minAdvancingSamples: Number(process.env.MIN_ADVANCING_SAMPLES || 10),
     maxAllowedGapMs: Number(process.env.MAX_ALLOWED_SAMPLE_GAP_MS || 2000),
     minimumDurationRatio: Number(process.env.MIN_DURATION_RATIO || 0.99)
