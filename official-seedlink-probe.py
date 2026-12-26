@@ -77,6 +77,7 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
         "subscribedStations": [],
         "packets": [],
         "errors": [],
+        "rawPacketCount": 0,
     }
     client: SeedLink | None = None
     try:
@@ -194,7 +195,7 @@ def main() -> int:
     report["summary"] = {
         "providersConnected": sum(1 for item in report["providers"] if item["connected"]),
         "providersWithTargetStations": sum(1 for item in report["providers"] if item["targetStationsOffered"]),
-        "providersWithDecodedPackets": sum(1 for item in report["providers"] if item["rawPacketCount"]),
+        "providersWithDecodedPackets": sum(1 for item in report["providers"] if item.get("rawPacketCount", 0)),
         "totalDecodedPackets": sum(item["rawPacketCount"] for item in report["providers"]),
         "stationsWithPackets": sorted({
             packet["station"]
