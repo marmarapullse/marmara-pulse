@@ -111,7 +111,7 @@ The branch contains an experimental STA/LTA and station-quorum candidate engine,
 
 ## 6. Release gates still open
 
-- Integrate the independently verified EarthScope TLS/18500 client into the service only after adapter, reconnect, authentication, station allowlist, calibration and load tests; the current Node service's live path remains WSS. Obtain and verify a reliable, authorised live feed for additional stations in Sakarya, Düzce and Bolu; do not fabricate coverage where the provider does not offer it.
+- If desired, debug the Node TLS/18500 upstream-close behaviour; keep it opt-in until the same live HELLO and raw MiniSEED acceptance checks as WSS pass. The current Node service's production default remains the directly verified WSS path. Obtain and verify a reliable, authorised live feed for additional stations in Sakarya, Düzce and Bolu; do not fabricate coverage where the provider does not offer it.
 - Re-run the official client cross-check over TLS 18500 and the WSS stream; preserve the raw reports and confirm packet age, sample progression and decode quality.
 - Demonstrate full-stage response correction on fresh real MiniSEED for every channel that will enter analysis.
 - Run a deployment-backed 60-minute / 5-second soak test; report downtime, stale intervals, sample advancement, gaps, packet loss and recovery.
