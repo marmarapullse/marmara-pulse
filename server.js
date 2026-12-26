@@ -875,7 +875,7 @@ const server = http.createServer((req, res) => {
       providerConnected: seedRecent, hasAcceptedData: activeStations.length > 0, connectedClients: stationWss.clients.size,
       activeArchiveFeeds: feeds.length, freshDataFeeds: stationSummary.freshDataFeedCount,
       activeStations, lastDataAt,
-      waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : recent.length ? 'fdsn-archive-secondary' : 'offline',
+      waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : stationSummary.freshDataFeedCount ? 'fdsn-archive-secondary' : 'offline',
       liveStream: seedRecent, liveMeasurementCount: liveMeasurements.totalMeasurements,
       acceptedStationCount: stationSummary.acceptedStationCount,
       liveStationCount: liveMeasurements.underFiveSecondsStationCount,
@@ -886,7 +886,7 @@ const server = http.createServer((req, res) => {
       providers: [...new Set([...stationSummary.freshArchiveFeeds.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? [seedLinkState.provider] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
       note: seedRecent ? '5 saniye veya daha hızlı kalibre edilmiş Marmara SeedLink verisi alınıyor. 5–10 saniye yalnızca Marmara içi ikincil görüntülemedir; 10 saniye ve üzeri reddedilir.'
-        : recent.length ? '5–10 saniyelik Marmara içi ikincil veri var; erken uyarı değerlendirmesine katılmaz.'
+        : stationSummary.freshDataFeedCount ? '5–10 saniyelik Marmara içi ikincil veri var; erken uyarı değerlendirmesine katılmaz.'
           : 'Kabul koşullarını sağlayan güncel Sakarya–Düzce–Bolu SeedLink örneği yok.'
     });
   }
