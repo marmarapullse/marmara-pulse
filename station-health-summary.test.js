@@ -25,7 +25,7 @@ test('future, stale and malformed archive feeds are excluded', () => {
     liveStations: [],
     archiveFeeds: [
       { station: 'KO.MDUB', lastDataAt: 10001 },
-      { station: 'KO.SAUV', lastDataAt: 1 },
+      { station: 'KO.SAUV', lastDataAt: -1 },
       { station: '', lastDataAt: 9900 },
       { station: 'KO.BOLI', lastDataAt: 9999 }
     ]
