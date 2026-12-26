@@ -1,7 +1,7 @@
 'use strict';
 
 const DEFAULT_SEEDLINK_ENDPOINTS = Object.freeze([
-  Object.freeze({ name: 'ORFEUS public SeedLink', url: 'wss://eida.orfeus-eu.org:18000' }),
+  // Directly verified: EarthScope v4 WSS advertises KO.MDUB and delivers live MiniSEED.
   Object.freeze({ name: 'EarthScope SeedLink', url: 'wss://rtserve.earthscope.org/seedlink' })
 ]);
 
