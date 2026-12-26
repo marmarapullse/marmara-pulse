@@ -211,12 +211,15 @@ async function probeConnection(provider, url) {
 
     for (const stationId of stationCandidates) {
       const seedId = stationId.replace('.', '_');
-      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, dataAccepted: false, error: null };
+      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, selectedComponents: [], dataAccepted: false, error: null };
       try {
         await command(queue, ws, 'STATION ' + seedId);
         sub.stationAccepted = true;
-        await command(queue, ws, 'SELECT *_*_*_Z:native');
-        sub.selectAccepted = true;
+        for (const component of ['Z', 'N', 'E']) {
+          await command(queue, ws, `SELECT *_*_*_${component}:native`);
+          sub.selectedComponents.push(component);
+        }
+        sub.selectAccepted = sub.selectedComponents.length === 3;
         await command(queue, ws, 'DATA');
         sub.dataAccepted = true;
         if (!parsedInfo?.json) result.targetStationsOffered.push(stationId);
@@ -242,6 +245,13 @@ async function probeConnection(provider, url) {
         const stationId = normalizeStationId(packet.stationId);
         if (!REGIONAL_STATION_IDS.has(stationId)) continue;
         result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
+        if (packet.format === '2' && packet.payload.length >= 20) {
+          const channel = packet.payload.subarray(15, 18).toString('ascii').trim();
+          if (/^[A-Z0-9]{3}$/.test(channel)) {
+            result.rawChannelsByStation[stationId] ||= {};
+            result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
+          }
+        }
         result.rawPacketCount++;
       } catch (error) {
         if (!/zaman aşımı/.test(error.message)) {
@@ -383,12 +393,15 @@ async function probeTlsConnection(provider, url) {
     }
 
     for (const stationId of candidates) {
-      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, dataAccepted: false, error: null };
+      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, selectedComponents: [], dataAccepted: false, error: null };
       try {
         await command(queue, transport, 'STATION ' + stationId.replace('.', '_'));
         sub.stationAccepted = true;
-        await command(queue, transport, 'SELECT *_*_*_Z:native');
-        sub.selectAccepted = true;
+        for (const component of ['Z', 'N', 'E']) {
+          await command(queue, transport, `SELECT *_*_*_${component}:native`);
+          sub.selectedComponents.push(component);
+        }
+        sub.selectAccepted = sub.selectedComponents.length === 3;
         await command(queue, transport, 'DATA');
         sub.dataAccepted = true;
         if (!parsedInfo?.json) result.targetStationsOffered.push(stationId);
@@ -415,6 +428,13 @@ async function probeTlsConnection(provider, url) {
           const stationId = normalizeStationId(packet.stationId);
           if (!REGIONAL_STATION_IDS.has(stationId)) continue;
           result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
+          if (packet.format === '2' && packet.payload.length >= 20) {
+            const channel = packet.payload.subarray(15, 18).toString('ascii').trim();
+            if (/^[A-Z0-9]{3}$/.test(channel)) {
+              result.rawChannelsByStation[stationId] ||= {};
+              result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
+            }
+          }
           result.rawPacketCount++;
         } catch (error) {
           if (!/zaman aşımı/.test(error.message)) {
