@@ -95,3 +95,10 @@ The allowlist contains eight KO stations:
 - PR #25 remains draft-only, not merged and not deployed.
 - No public-warning thresholds or authorization were changed.
 - The remaining external and field-validation items cannot be closed by source-code changes alone. Until they pass, Marmara Pulse is an experimental seismic-data research system, not a certified public earthquake early-warning service.
+
+
+## Latest Node three-component integration finding
+- The independent provider probe accepted all three selectors for KO.MDUB and observed 11 raw MiniSEED2 frames in one 15-second window: HHZ 4, HHN 4, HHE 3.
+- A separate 75-second run of the actual Node server handshook and received 63 raw frames; it built three channel buffers but did not produce a calibrated vertical packet or an aligned E/N/Z window. This is not being counted as successful application-level three-component ingestion.
+- The reason was identified in the regional freshness policy: Bolu lies outside the older inner-Marmara bounds, so samples older than five seconds were rejected before they could reach calibration/research buffering. The production five-second threshold must remain unchanged for live STA/LTA and warning decisions.
+- A new isolation path has been added: calibrated samples aged 5–10 seconds may populate the three-component research buffer with explicit delayed/non-operational flags; samples aged 10 seconds or more remain rejected. The buffer separately reports research-ready stations and operationally fresh stations. This latest path still requires its CI/integration rerun before it can be called verified.
