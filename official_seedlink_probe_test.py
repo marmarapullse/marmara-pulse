@@ -41,6 +41,65 @@ class SeedLinkCatalogueParserTests(unittest.TestCase):
         self.assertTrue(any(p["host"] == "rtserve.earthscope.org" and p["port"] == 18500 for p in MODULE.PROVIDERS))
         self.assertTrue(any(p["host"] == "rtserve.earthscope.org" and p["port"] == 18000 for p in MODULE.PROVIDERS))
 
+
+    def test_official_probe_retries_transient_disconnect_then_preserves_success(self):
+        calls = []
+        def fake_probe(provider):
+            calls.append(provider["name"])
+            if len(calls) == 1:
+                return {
+                    "provider": provider["name"], "connected": False,
+                    "targetStationsOffered": [], "rawPacketCount": 0,
+                    "errors": ["connection reset by peer"]
+                }
+            return {
+                "provider": provider["name"], "connected": True,
+                "targetStationsOffered": ["KO.MDUB"], "rawPacketCount": 2,
+                "errors": []
+            }
+        result = MODULE.probe_with_retries(
+            {"name": "test", "host": "test.invalid", "port": 18500},
+            max_attempts=2, probe_fn=fake_probe, sleep_fn=lambda _seconds: None
+        )
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(result["rawPacketCount"], 2)
+        self.assertEqual(result["attemptCount"], 2)
+        self.assertEqual(result["attemptHistory"][0]["rawPacketCount"], 0)
+        self.assertEqual(result["attemptHistory"][1]["rawPacketCount"], 2)
+
+    def test_official_probe_does_not_retry_a_provider_catalogue_without_regional_targets(self):
+        calls = []
+        def fake_probe(provider):
+            calls.append(provider["name"])
+            return {
+                "provider": provider["name"], "connected": True,
+                "targetStationsOffered": [], "rawPacketCount": 0, "errors": []
+            }
+        result = MODULE.probe_with_retries(
+            {"name": "test", "host": "test.invalid", "port": 18000},
+            max_attempts=2, probe_fn=fake_probe, sleep_fn=lambda _seconds: None
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(result["attemptCount"], 1)
+        self.assertEqual(result["rawPacketCount"], 0)
+
+    def test_official_probe_exhausted_attempts_keeps_each_failure(self):
+        calls = []
+        def fake_probe(provider):
+            calls.append(provider["name"])
+            return {
+                "provider": provider["name"], "connected": False,
+                "targetStationsOffered": [], "rawPacketCount": 0,
+                "errors": ["connection reset"]
+            }
+        result = MODULE.probe_with_retries(
+            {"name": "test", "host": "test.invalid", "port": 18500},
+            max_attempts=2, probe_fn=fake_probe, sleep_fn=lambda _seconds: None
+        )
+        self.assertEqual(result["attemptCount"], 2)
+        self.assertEqual(len(result["attemptHistory"]), 2)
+        self.assertFalse(MODULE.has_decoded_target_packets({"providers": [result]}))
+
     def test_filters_catalogue_to_explicit_region_allowlist(self):
         allowed = {"KO.SAUV", "KO.UVEZ", "KO.BOLI"}
         catalogue = {
