@@ -38,3 +38,11 @@ test('full complex response deconvolution divides packed FFT by response', () =>
   assert.equal(out[n - 1], 3);
   assert.equal(out[0], 0);
 });
+
+
+test('Evalresp validation diagnostics include the rejected sample-rate and FFT inputs', () => {
+  assert.throws(
+    () => buildEvalrespUrl({ network:'KO',station:'TEST',location:'--',channel:'HHZ',time:'2026-12-27T00:00:00',sampleRate:100,fftLength:8 }),
+    /sampleRate=100, fftLength=8, nfreq=4/
+  );
+});
