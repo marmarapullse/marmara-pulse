@@ -255,6 +255,7 @@ async function probeConnection(provider, url) {
         result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
         const channel = packet.format === '2' ? miniSeed2ChannelCode(packet.payload) : null;
         if (channel) {
+          result.rawChannelsByStation[stationId] ||= {};
           result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
         }
         result.rawPacketCount++;
@@ -436,6 +437,7 @@ async function probeTlsConnection(provider, url) {
           result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
           const channel = packet.format === '2' ? miniSeed2ChannelCode(packet.payload) : null;
           if (channel) {
+            result.rawChannelsByStation[stationId] ||= {};
             result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
           }
           result.rawPacketCount++;
