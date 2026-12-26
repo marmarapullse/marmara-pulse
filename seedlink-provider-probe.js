@@ -172,14 +172,24 @@ async function probeConnection(provider, url) {
     await command(queue, ws, 'SLPROTO 4.0');
     await command(queue, ws, 'USERAGENT marmara-pulse-provider-probe/1.0');
 
-    ws.send('INFO STATIONS KO_*\r\n');
-    const infoMessage = await queue.waitFor(
-      message => Boolean(parseInfoMessage(message)) || (!message.isBinary && /^ERROR\b/i.test(message.text.trim())),
+    ws.send('INFO STATIONS KO_*\\r\\n');
+    let infoMessage = await queue.waitFor(
+      message => Boolean(parseInfoMessage(message)) || (!message.isBinary && /^(OK|ERROR)\b/i.test(message.text.trim())),
       COMMAND_TIMEOUT_MS * 2,
       'INFO STATIONS KO_*'
     );
     if (!infoMessage.isBinary && /^ERROR\b/i.test(infoMessage.text.trim())) {
       throw new Error('INFO STATIONS reddedildi: ' + infoMessage.text.trim());
+    }
+    if (!infoMessage.isBinary && /^OK\b/i.test(infoMessage.text.trim())) {
+      infoMessage = await queue.waitFor(
+        message => Boolean(parseInfoMessage(message)) || (!message.isBinary && /^ERROR\b/i.test(message.text.trim())),
+        COMMAND_TIMEOUT_MS * 2,
+        'INFO STATIONS binary response'
+      );
+      if (!infoMessage.isBinary && /^ERROR\b/i.test(infoMessage.text.trim())) {
+        throw new Error('INFO STATIONS reddedildi: ' + infoMessage.text.trim());
+      }
     }
     const parsedInfo = parseInfoMessage(infoMessage);
     if (!parsedInfo?.json) throw new Error(parsedInfo?.error || 'INFO STATIONS yanıtı geçersiz.');
