@@ -68,6 +68,7 @@ function summarise(body) {
       alignedWindows: Number(research.alignedWindows) || 0,
       onsetCandidates: Number(research.onsetCandidates) || 0,
       freshThreeComponentStations: Number(research.freshThreeComponentStations) || 0,
+      researchReadyThreeComponentStations: Number(research.researchReadyThreeComponentStations) || 0,
       stationCount: Number(research.stationCount) || 0,
       lastError: research.lastError || null,
       stations: stations.map(station => ({
@@ -149,9 +150,13 @@ function summarise(body) {
       componentRecordsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.componentRecords || 0)),
       alignedWindowsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.alignedWindows || 0)),
       freshThreeComponentStationsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.freshThreeComponentStations || 0)),
+      operationallyFreshThreeComponentStationsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.freshThreeComponentStations || 0)),
+      researchReadyThreeComponentStationsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.researchReadyThreeComponentStations || 0)),
       latestFreshThreeComponentStations: Number(latestResearch.freshThreeComponentStations) || 0,
+      latestResearchReadyThreeComponentStations: Number(latestResearch.researchReadyThreeComponentStations) || 0,
       latestChannelCodes: [...channelNames].sort(),
-      threeComponentNodePathObserved: report.observations.some(item => (item.threeComponentResearch?.freshThreeComponentStations || 0) > 0),
+      threeComponentNodePathObserved: report.observations.some(item => (item.threeComponentResearch?.researchReadyThreeComponentStations || 0) > 0),
+      threeComponentOperationalPathObserved: report.observations.some(item => (item.threeComponentResearch?.freshThreeComponentStations || 0) > 0),
       warningEnabled: false
     };
     report.endedAt = new Date().toISOString();
@@ -160,7 +165,7 @@ function summarise(body) {
     console.log(JSON.stringify({ summary: report.summary, serverLogTail: report.serverLogTail }, null, 2));
     console.log('Full report: ' + output);
 
-    if (String(process.env.REQUIRE_THREE_COMPONENTS || '0') === '1' && !report.summary.threeComponentNodePathObserved) {
+    if (String(process.env.REQUIRE_THREE_COMPONENTS || '0') === '1' && !report.summary.threeComponentOperationalPathObserved) {
       process.exitCode = 1;
     }
   } catch (error) {
