@@ -7,6 +7,7 @@ import os
 import re
 import time
 import traceback
+from pathlib import Path
 from datetime import datetime, timezone
 from typing import Any
 
@@ -23,6 +24,7 @@ PROVIDERS = [
 WINDOW_SECONDS = float(os.getenv("OFFICIAL_PROBE_WINDOW_SECONDS", "15"))
 IO_TIMEOUT_SECONDS = float(os.getenv("OFFICIAL_PROBE_IO_TIMEOUT_SECONDS", "4"))
 OUTPUT = os.getenv("OUTPUT_FILE", "official-seedlink-client-report.json")
+CAPTURE_DIR = Path(os.getenv("CAPTURE_DIR", "seedlink-captures"))
 
 
 def utc_now() -> str:
@@ -78,6 +80,7 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
         "packets": [],
         "errors": [],
         "rawPacketCount": 0,
+        "capturedRecords": [],
     }
     client: SeedLink | None = None
     try:
@@ -147,6 +150,20 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
                 processing_ms = (time.perf_counter() - started) * 1000
                 sample_end_s = float(record.endtime_seconds)
                 age_ms = (received_at - sample_end_s) * 1000
+                if packet.station_id == "KO_MDUB":
+                    source_parts = str(record.sourceid).split("_")
+                    channel_code = "".join(source_parts[-3:]) if len(source_parts) >= 3 else "UNK"
+                    CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
+                    capture_path = CAPTURE_DIR / f"KO_MDUB_{channel_code}.mseed"
+                    with capture_path.open("ab") as capture:
+                        capture.write(packet.payload)
+                    result["capturedRecords"].append({
+                        "file": str(capture_path),
+                        "channel": channel_code,
+                        "sequence": packet.seqnum,
+                        "bytes": len(packet.payload),
+                        "sampleCount": int(record.samplecnt)
+                    })
                 result["packets"].append({
                     "station": packet.station_id,
                     "sequence": packet.seqnum,
@@ -197,6 +214,7 @@ def main() -> int:
         "providersWithTargetStations": sum(1 for item in report["providers"] if item["targetStationsOffered"]),
         "providersWithDecodedPackets": sum(1 for item in report["providers"] if item.get("rawPacketCount", 0)),
         "totalDecodedPackets": sum(item["rawPacketCount"] for item in report["providers"]),
+        "capturedFiles": sorted({capture["file"] for item in report["providers"] for capture in item.get("capturedRecords", [])}),
         "stationsWithPackets": sorted({
             packet["station"]
             for item in report["providers"]
