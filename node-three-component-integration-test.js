@@ -46,11 +46,11 @@ function summarise(body) {
   const stations = Array.isArray(research.stations) ? research.stations : [];
   return {
     at: new Date().toISOString(),
-    providerConnected: body.providerConnected === true,
-    seedLinkTransportConnected: body.seedLink?.transportConnected === true,
-    seedLinkHandshakeReady: body.seedLink?.handshakeReady === true,
+    providerConnected: body.source?.transportConnected === true,
+    seedLinkTransportConnected: body.source?.transportConnected === true,
+    seedLinkHandshakeReady: body.source?.handshakeReady === true,
     calibratedVerticalPackets: Number(body.seedLink?.calibratedPackets) || 0,
-    rawPackets: Number(body.seedLink?.rawPackets) || 0,
+    rawPackets: Number(body.source?.rawPackets) || 0,
     threeComponentResearch: {
       componentRecords: Number(research.componentRecords) || 0,
       alignedWindows: Number(research.alignedWindows) || 0,
