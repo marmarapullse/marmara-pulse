@@ -42,7 +42,7 @@ test('SeedLink TLS transport parses fragmented text lines and binary v4 frames',
   const socket = new FakeTlsSocket();
   const transport = new SeedLinkTlsTransport('seedlink+tls://rtserve.earthscope.org:18500', { connect: () => socket });
   const messages = [];
-  transport.on('message', (data, isBinary) => messages.push({ text: data.toString(), isBinary }));
+  transport.on('message', (data, isBinary) => messages.push({ data: Buffer.from(data), text: data.toString(), isBinary }));
   socket.emit('secureConnect');
   socket.emit('data', Buffer.from('SeedLink v4.0 test\r\nO'));
   socket.emit('data', Buffer.from('K\r\n'));
@@ -55,7 +55,7 @@ test('SeedLink TLS transport parses fragmented text lines and binary v4 frames',
   assert.equal(messages[0].isBinary, false);
   assert.equal(messages[1].text, 'OK\r\n');
   assert.equal(messages[1].isBinary, false);
-  assert.deepEqual(Buffer.from(messages[2].text), frame);
+  assert.deepEqual(messages[2].data, frame);
   assert.equal(messages[2].isBinary, true);
 });
 
