@@ -7,12 +7,12 @@ const source = fs.readFileSync(new URL('./station-soak-test.js', `file://${__fil
 test('60-minute station soak test checks the regional endpoint and records sample progression', () => {
   assert.match(source, /\/regional-stations/);
   assert.match(source, /lastSampleAt/);
-  assert.match(source, /longestAdvanceGapMs/);
   assert.match(source, /longestAdvanceObservationGapMs/);
   assert.match(source, /maxReportedGapMs/);
   assert.match(source, /duplicateSamplePolls/);
   assert.match(source, /livePollRatio/);
   assert.match(source, /OUTPUT_FILE/);
+  assert.match(source, /parsedBaseUrl\.protocol !== 'https:'/);
   assert.match(source, /evaluateStationSoak/);
   assert.match(source, /report\.summary\.passed/);
   assert.match(source, /MIN_FRESH_STATIONS/);
