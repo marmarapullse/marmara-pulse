@@ -58,9 +58,8 @@ function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL'], stationSubscriptio
 }
 
 function isStationScopedHandshakeCommand(command, group) {
-  return Boolean(group) && /^(STATION|SELECT|DATA)\\b/i.test(String(command || '').trim());
+  return Boolean(group) && /^(STATION|SELECT|DATA)\b/i.test(String(command || '').trim());
 }
-
 function seedLinkHandshake(networks = ['KO', 'IJ', 'TL'], stationSubscriptions = null) {
   const plan = seedLinkHandshakePlan(networks, stationSubscriptions);
   return ['HELLO', ...plan.header, ...plan.groups.flatMap(group => group.commands), 'END'];
