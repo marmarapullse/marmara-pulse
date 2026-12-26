@@ -71,3 +71,39 @@ test('caps each component window and ignores fully duplicated packet overlap', (
   assert.equal(snapshot.componentRecords, 1);
   assert.equal(snapshot.stations[0].components[0].sampleCount, 500);
 });
+
+
+test('accepts 5–10 s samples for delayed research only and never marks them operationally fresh', () => {
+  const now = 2_000_000_000_000;
+  const picker = new SeedLinkThreeComponentResearch({
+    allowedStations: new Set(['KO.MDUB']),
+    maxAgeMs: 9999,
+    operationalFreshMs: 5000
+  });
+  const records = makeRecords({ now: now - 7000 });
+  picker.append(records[0], now);
+  picker.append(records[1], now);
+  const aligned = picker.append(records[2], now);
+  assert.equal(aligned.aligned, true);
+  assert.equal(aligned.result.accepted, true);
+  assert.equal(aligned.result.warningEligible, false);
+  assert.equal(aligned.result.operationalFresh, false);
+  assert.equal(aligned.result.delayed, true);
+  const snapshot = picker.snapshot(now);
+  assert.equal(snapshot.researchReadyThreeComponentStations, 1);
+  assert.equal(snapshot.freshThreeComponentStations, 0);
+  assert.equal(snapshot.stations[0].operationallyFresh, false);
+});
+
+test('rejects three-component samples at or beyond the ten-second research cutoff', () => {
+  const now = 2_000_000_000_000;
+  const picker = new SeedLinkThreeComponentResearch({
+    allowedStations: new Set(['KO.MDUB']),
+    maxAgeMs: 9999
+  });
+  const records = makeRecords({ now: now - 10000 });
+  assert.equal(picker.append(records[0], now).accepted, false);
+  assert.equal(picker.append(records[1], now).accepted, false);
+  assert.equal(picker.append(records[2], now).accepted, false);
+  assert.equal(picker.snapshot(now).componentRecords, 0);
+});
