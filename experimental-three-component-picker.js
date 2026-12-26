@@ -43,17 +43,38 @@ function synchronizeThreeComponents(records, options = {}) {
   const maxStartSkewMs = 500 / rate;
   const starts = ordered.map(record => record.timestamp);
   const ends = ordered.map(record => record.endAt);
-  if (Math.max(...starts) - Math.min(...starts) > maxStartSkewMs) throw new Error('Three components are not time-aligned within half a sample.');
-  if (new Set(ordered.map(record => record.samples.length)).size !== 1) throw new Error('Three components must contain the same number of samples.');
-  const samples = ordered[0].samples.length;
-  if (Math.max(...ends) - Math.min(...ends) > maxStartSkewMs) throw new Error('Three component end times are not aligned.');
+  const alignedStart = Math.max(...starts);
+  const offsets = ordered.map(record => {
+    const exactOffset = (alignedStart - record.timestamp) * rate / 1000;
+    const integerOffset = Math.round(exactOffset);
+    if (Math.abs(exactOffset - integerOffset) * 1000 / rate > maxStartSkewMs) {
+      throw new Error('Three components are not time-aligned within half a sample.');
+    }
+    return integerOffset;
+  });
+  const endBySamples = Math.min(...ordered.map((record, index) =>
+    record.samples.length - offsets[index]
+  ));
+  const endByClock = Math.floor((Math.min(...ends) - alignedStart) * rate / 1000) + 1;
+  const sampleCount = Math.min(endBySamples, endByClock);
+  if (!Number.isInteger(sampleCount) || sampleCount < Math.ceil(rate * 1.5)) {
+    throw new Error('Three components have insufficient common overlap after time alignment.');
+  }
+  const aligned = ordered.map((record, index) =>
+    record.samples.slice(offsets[index], offsets[index] + sampleCount)
+  );
+  const alignedEnd = alignedStart + (sampleCount - 1) / rate * 1000;
+  const componentAgeMs = Math.max(...ordered.map(() => Number(now) - alignedEnd));
+  if (componentAgeMs < -1000 || componentAgeMs > maxAgeMs) {
+    throw new Error('Aligned three-component window is stale or has an invalid clock.');
+  }
   return {
     stationId: ordered[0].network + '.' + ordered[0].station,
     sampleRate: rate,
-    timestamp: Math.max(...starts),
-    sampleCount: samples,
-    componentAgeMs: Math.max(...ordered.map(record => record.ageMs)),
-    vectorMagnitude: Array.from({ length: samples }, (_, i) => Math.hypot(ordered[0].samples[i], ordered[1].samples[i], ordered[2].samples[i]))
+    timestamp: alignedStart,
+    sampleCount,
+    componentAgeMs,
+    vectorMagnitude: Array.from({ length: sampleCount }, (_, i) => Math.hypot(aligned[0][i], aligned[1][i], aligned[2][i]))
   };
 }
 
