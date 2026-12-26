@@ -4,7 +4,8 @@ if (typeof globalThis.Element === 'undefined') globalThis.Element = class Elemen
 if (typeof globalThis.HTMLElement === 'undefined') globalThis.HTMLElement = class HTMLElement extends globalThis.Element {};
 if (typeof globalThis.customElements === 'undefined') globalThis.customElements = { define() {}, get() { return undefined; } };
 
-const sp = await import('seisplotjs/nodeonly');
+let sp;
+const spPromise = import('seisplotjs/nodeonly');
 const { DOMParser } = require('@xmldom/xmldom');
 const { installStationXmlDomCompatibility } = require('./stationxml-node');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
@@ -139,6 +140,7 @@ async function probeChannel(channel) {
 }
 
 (async () => {
+  sp = await spPromise;
   const report = {
     name: 'KO.MDUB StationXML + EarthScope Evalresp verification',
     startedAt: new Date().toISOString(),
