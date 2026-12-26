@@ -22,6 +22,11 @@ on:
         required: true
         default: "0.95"
         type: string
+      min_fresh_stations:
+        description: Minimum number of distinct stations that must remain fresh and advancing
+        required: true
+        default: "4"
+        type: string
 permissions:
   contents: read
 jobs:
@@ -40,6 +45,7 @@ jobs:
           DURATION_MINUTES: ${{ inputs.duration_minutes }}
           POLL_SECONDS: ${{ inputs.poll_seconds }}
           MIN_LIVE_POLL_RATIO: ${{ inputs.min_live_poll_ratio }}
+          MIN_FRESH_STATIONS: ${{ inputs.min_fresh_stations }}
           OUTPUT_FILE: station-soak-report.json
       - name: Upload soak report
         if: always()
