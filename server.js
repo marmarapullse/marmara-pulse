@@ -1557,20 +1557,37 @@ async function flushSeedLinkBuffers() {
           const admission = assessStationData(out.station, admissionAgeMs);
           recordStationAdmission(out.station, admissionAgeMs, admission, 'seedlink');
           if (!admission.accepted) {
-            if (entry.channel.endsWith('Z')) seedLinkChannelSelector.markFailure(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
+            // Outer-region 5–10 s samples (e.g. Bolu) stay out of live warning logic,
+            // but may be response-corrected for delayed research. 10 s+ remains rejected.
+            const delayedResearchOnly = admission.reason === 'outside-marmara-not-fast-enough'
+              && admissionAgeMs >= 0 && admissionAgeMs < 10000;
+            if (delayedResearchOnly) {
+              seedLinkThreeComponentResearch.append({
+                network: entry.network, station: entry.station, location: entry.location,
+                channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
+                calibrated: true, responseCorrected: true, samples
+              }, admissionNow);
+            } else if (entry.channel.endsWith('Z')) {
+              seedLinkChannelSelector.markFailure(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
+            }
             entry.lastProcessedAt = processingLastAt;
+            entry.lastSentEnd = timestamp + samples.length * dt;
+            entry.chunks = entry.chunks.slice(-2);
+            entry.bytes = entry.chunks.reduce((n, b) => n + b.length, 0);
+            entry.firstAt = Date.now();
             continue;
           }
           if (!entry.channel.endsWith('Z')) {
-            // N/E components are calibrated and buffered for the isolated research picker only.
-            // They never enter the production stationEngine's single-channel STA/LTA state.
-            if (admissionAgeMs >= 0 && admissionAgeMs <= 5000) {
+            // N/E components never enter the production stationEngine's single-channel STA/LTA state.
+            // Accepted <=5 s data are operationally fresh; 5–10 s outer-region records remain research-only.
+            if (admissionAgeMs >= 0 && admissionAgeMs < 10000) {
               seedLinkThreeComponentResearch.append({
                 network: entry.network, station: entry.station, location: entry.location,
                 channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
                 calibrated: true, responseCorrected: true, samples
               }, admissionNow);
             }
+            entry.lastProcessedAt = processingLastAt;
             entry.lastSentEnd = timestamp + samples.length * dt;
             entry.chunks = entry.chunks.slice(-2);
             entry.bytes = entry.chunks.reduce((n, b) => n + b.length, 0);
@@ -1585,8 +1602,9 @@ async function flushSeedLinkBuffers() {
           if (result.error) throw new Error(result.error);
           // A transport open or handshake is not proof of a healthy data path.
           // Reset reconnect backoff only after a fresh, calibrated live sample is accepted.
-          if (result.delayed !== true) {
-            seedLinkReconnectDelay = DEFAULT_RECONNECT_DELAY_MS;
+          if (result.delayed !== true) seedLinkReconnectDelay = DEFAULT_RECONNECT_DELAY_MS;
+          // Z follows the same research buffer as N/E; only <=5 s samples are live-analysis eligible.
+          if (admissionAgeMs >= 0 && admissionAgeMs < 10000) {
             seedLinkThreeComponentResearch.append({
               network: entry.network, station: entry.station, location: entry.location,
               channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
