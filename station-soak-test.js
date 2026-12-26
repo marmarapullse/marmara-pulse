@@ -67,9 +67,9 @@ async function poll() {
       }
       const rate = Number(station.sampleRate);
       if (Number.isFinite(rate) && rate > 0) stat.sampleRates.add(rate);
-      if (Number(station.gapMs) > 15) {
+      if (sampleAt !== stat.lastSampleAt && station.gapDetected === true) {
         stat.gapEvents += 1;
-        stat.maxReportedGapMs = Math.max(stat.maxReportedGapMs, Number(station.gapMs));
+        stat.maxReportedGapMs = Math.max(stat.maxReportedGapMs, Number(station.gapMs) || 0);
       }
     }
     report.polls.push({
