@@ -1568,6 +1568,8 @@ function renderStationList() {
   const host=$('stationList'); if(!host)return;
   const acceptedRecords=getAcceptedStationRecords(),now=Date.now();
   const fastCount=acceptedRecords.filter(st=>{const state=stationStates.get(st.id);return state?.source!=='fdsn-archive'&&now-Number(state?.sampleTimestamp)<=5000;}).length;
+  const archiveCount=acceptedRecords.filter(st=>stationStates.get(st.id)?.source==='fdsn-archive').length;
+  const secondaryCount=Math.max(0,acceptedRecords.length-fastCount-archiveCount);
   $('stMetaCount').textContent=acceptedRecords.length;
   $('stLiveCount').textContent=fastCount;
   $('stLastAge').textContent=stationLastWaveAt?`${Math.max(0,Math.floor((now-stationLastWaveAt)/1000))} sn`:'—';
@@ -1585,7 +1587,7 @@ function renderStationList() {
   const sel=$('stationNetwork');
   if(sel){const old=sel.value;const opts=['<option value="">Tüm ağlar</option>',...networks.map(n=>`<option value="${esc(n)}">${esc(n)} ağı</option>`)];sel.innerHTML=opts.join('');if(networks.includes(old))sel.value=old;}
   $('stationSummary').textContent=acceptedRecords.length
-    ?`${filtered.length}/${acceptedRecords.length} kabul edilmiş istasyon · ${fastCount} hızlı (≤5 sn) · ${acceptedRecords.length-fastCount} ikincil (5–10 sn) / arşiv (≤5 dk) · ${networks.length} ağ`
+    ?`${filtered.length}/${acceptedRecords.length} kabul edilmiş istasyon · ${fastCount} hızlı (≤5 sn) · ${secondaryCount} ikincil (5–10 sn) · ${archiveCount} arşiv (≤5 dk) · ${networks.length} ağ`
     :'Henüz kabul koşullarını karşılayan gerçek istasyon verisi yok.';
   if(!acceptedRecords.length){host.innerHTML='<div class="empty">Henüz kabul ölçütlerini karşılayan kalibre edilmiş dalga paketi alınmadı. Marmara içindeki istasyonlar 10 saniyeden genç; Marmara dışındakiler 5 saniye veya daha hızlı veri gönderdiğinde görünür. 10 saniye ve üzeri veri gösterilmez.</div>';paintStationMap();return;}
   if(!filtered.length){host.innerHTML='<div class="empty">Arama veya ağ filtresine uygun kabul edilmiş istasyon bulunamadı.</div>';paintStationMap();return;}
