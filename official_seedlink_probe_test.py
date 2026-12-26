@@ -33,6 +33,14 @@ class SeedLinkCatalogueParserTests(unittest.TestCase):
         found = MODULE.collect_station_ids(catalogue)
         self.assertEqual(found, {"KO.UVEZ", "KO.BOLI"})
 
+    def test_connected_provider_without_target_packets_is_not_live_success(self):
+        self.assertFalse(MODULE.has_decoded_target_packets({"providers": [{"connected": True, "rawPacketCount": 0}]}))
+        self.assertTrue(MODULE.has_decoded_target_packets({"providers": [{"connected": True, "rawPacketCount": 2}]}))
+
+    def test_earthscope_tls_port_is_present_in_provider_matrix(self):
+        self.assertTrue(any(p["host"] == "rtserve.earthscope.org" and p["port"] == 18500 for p in MODULE.PROVIDERS))
+        self.assertTrue(any(p["host"] == "rtserve.earthscope.org" and p["port"] == 18000 for p in MODULE.PROVIDERS))
+
     def test_filters_catalogue_to_explicit_region_allowlist(self):
         allowed = {"KO.SAUV", "KO.UVEZ", "KO.BOLI"}
         catalogue = {
