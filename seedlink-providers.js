@@ -1,7 +1,7 @@
 'use strict';
 
 const DEFAULT_SEEDLINK_ENDPOINTS = Object.freeze([
-  Object.freeze({ name: 'ORFEUS public SeedLink', url: 'ws://eida.orfeus-eu.org:18000' }),
+  Object.freeze({ name: 'ORFEUS public SeedLink', url: 'wss://eida.orfeus-eu.org:18000' }),
   Object.freeze({ name: 'EarthScope SeedLink', url: 'wss://rtserve.earthscope.org/seedlink' })
 ]);
 
