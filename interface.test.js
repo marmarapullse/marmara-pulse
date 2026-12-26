@@ -9,7 +9,8 @@ test('station workspace exposes the Sakarya-Duzce-Bolu regional observatory with
   assert.match(html, /id="regionalStationMap"/);
   assert.match(html, /id="regionalWaveform"/);
   assert.match(html, /Sakarya · Düzce · Bolu/);
-  assert.match(html, /regional-stations/);
+  const regionalJs = fs.readFileSync(new URL('./regional-observatory.js', `file://${__filename}`), 'utf8');
+  assert.match(regionalJs, /regional-stations/);
   assert.doesNotMatch(html, /KULLANICI HİZMETİ KAPALI/);
   assert.doesNotMatch(html, /id="commandLiveCount"/);
   assert.doesNotMatch(html, /id="stLiveCount"/);
