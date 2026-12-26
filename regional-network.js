@@ -28,7 +28,7 @@ function classifyRegionalStation(metric, now = Date.now()) {
   return 'offline';
 }
 
-function regionalStationSnapshot(station, metric, now = Date.now()) {
+function regionalStationSnapshot(station, metric, now = Date.now(), rawMetric = null) {
   const status = classifyRegionalStation(metric, now);
   const age = metric && Number.isFinite(Number(metric.sampleEndAt))
     ? Math.max(0, Number(now) - Number(metric.sampleEndAt)) : null;
@@ -36,6 +36,11 @@ function regionalStationSnapshot(station, metric, now = Date.now()) {
     ...station,
     status,
     measured: !!metric,
+    lastRawPacketAt: rawMetric && Number.isFinite(Number(rawMetric.lastRawPacketAt)) ? Number(rawMetric.lastRawPacketAt) : null,
+    rawDataAgeMs: rawMetric && Number.isFinite(Number(rawMetric.lastRawPacketAt)) ? Math.max(0, Number(now) - Number(rawMetric.lastRawPacketAt)) : null,
+    rawPacketCount: Number(rawMetric?.rawPacketCount) || 0,
+    lastRawSequence: rawMetric?.lastSequence == null ? null : String(rawMetric.lastSequence),
+    calibrationState: metric ? 'calibrated' : rawMetric?.lastRawPacketAt ? 'raw-awaiting-calibration' : 'awaiting-raw-data',
     sampleRate: metric && Number.isFinite(Number(metric.sampleRate)) ? Number(metric.sampleRate) : null,
     lastSampleStartAt: metric && Number.isFinite(Number(metric.sampleStartAt)) ? Number(metric.sampleStartAt) : null,
     lastSampleAt: metric && Number.isFinite(Number(metric.sampleEndAt)) ? Number(metric.sampleEndAt) : null,
