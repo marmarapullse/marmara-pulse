@@ -15,6 +15,7 @@ test('60-minute station soak test checks the regional endpoint and records sampl
   assert.match(source, /parsedBaseUrl\.protocol !== 'https:'/);
   assert.match(source, /evaluateStationSoak/);
   assert.match(source, /report\.summary\.passed/);
+  assert.match(source, /if \(!report\.summary\.passed\) process\.exitCode = 1/);
   assert.match(source, /MIN_FRESH_STATIONS/);
   assert.match(source, /DURATION_MINUTES\s*\|\|\s*60/);
 });
