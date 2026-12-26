@@ -2,25 +2,28 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  DEFAULT_SEEDLINK_ENDPOINTS, resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex
+  DEFAULT_SEEDLINK_ENDPOINTS, EXPERIMENTAL_TLS_ENDPOINT, resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex
 } = require('./seedlink-providers');
 
-test('default regional provider is the live EarthScope WSS feed verified for KO.MDUB', () => {
+test('production default uses only the Node-verified EarthScope WSS provider', () => {
   const endpoints = resolveSeedLinkEndpoints({});
-  assert.deepEqual(endpoints.map(item => item.name), ['EarthScope SeedLink WSS', 'EarthScope SeedLink TLS']);
-  assert.deepEqual(endpoints.map(item => item.url), [
-    'wss://rtserve.earthscope.org/seedlink',
-    'seedlink+tls://rtserve.earthscope.org:18500'
-  ]);
-  assert.equal(DEFAULT_SEEDLINK_ENDPOINTS.length, 2);
+  assert.deepEqual(endpoints.map(item => item.name), ['EarthScope SeedLink WSS']);
+  assert.deepEqual(endpoints.map(item => item.url), ['wss://rtserve.earthscope.org/seedlink']);
+  assert.equal(DEFAULT_SEEDLINK_ENDPOINTS.length, 1);
+});
+
+test('TLS/18500 remains opt-in until the Node adapter independently passes the live handshake', () => {
+  const defaultEndpoints = resolveSeedLinkEndpoints({});
+  const experimental = resolveSeedLinkEndpoints({ SEEDLINK_ENABLE_EXPERIMENTAL_TLS: '1' });
+  assert.equal(defaultEndpoints.some(item => item.url === EXPERIMENTAL_TLS_ENDPOINT.url), false);
+  assert.equal(experimental.some(item => item.url === EXPERIMENTAL_TLS_ENDPOINT.url), true);
 });
 
 test('a configured legacy endpoint remains first and verified EarthScope stays as fallback', () => {
   const endpoints = resolveSeedLinkEndpoints({ SEEDLINK_URL: 'wss://custom.provider.example/seedlink' });
-  assert.equal(endpoints.length, 3);
+  assert.equal(endpoints.length, 2);
   assert.equal(endpoints[0].name, 'SeedLink · custom.provider.example');
   assert.equal(endpoints[1].name, 'EarthScope SeedLink WSS');
-  assert.equal(endpoints[2].name, 'EarthScope SeedLink TLS');
 });
 
 test('an explicit endpoint list overrides defaults and removes duplicates', () => {
