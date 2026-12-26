@@ -384,6 +384,7 @@ async function probeTlsConnection(provider, url) {
     }
   } catch (error) {
     result.errors.push(error.message || String(error));
+    result.transportDiagnostics = transport?.diagnostics?.() || null;
   } finally {
     try { transport?.close(1000, 'TLS provider probe complete'); } catch {}
     setTimeout(() => { try { transport?.terminate(); } catch {} }, 150).unref?.();
