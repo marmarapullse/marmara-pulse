@@ -4,12 +4,22 @@ const fs = require('node:fs');
 const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
-test('station user service is clearly closed and the research center is reachable', () => {
-  assert.match(html, /KULLANICI HİZMETİ KAPALI/);
-  assert.match(html, /İstasyon Ağı/);
-  assert.match(html, /location\.href='\/research\.html'/);
+test('station workspace exposes the Sakarya-Duzce-Bolu regional observatory without old disabled UI', () => {
+  assert.match(html, /id="regionalObservatory"/);
+  assert.match(html, /id="regionalStationMap"/);
+  assert.match(html, /id="regionalWaveform"/);
+  assert.match(html, /Sakarya · Düzce · Bolu/);
+  assert.match(html, /regional-stations/);
+  assert.doesNotMatch(html, /KULLANICI HİZMETİ KAPALI/);
   assert.doesNotMatch(html, /id="commandLiveCount"/);
   assert.doesNotMatch(html, /id="stLiveCount"/);
+  const js = fs.readFileSync(new URL('./regional-observatory.js', `file://${__filename}`), 'utf8');
+  assert.match(js, /message\\.source !== 'seedlink'/);
+  assert.match(js, /message\\.calibrated !== true/);
+  assert.match(js, /message\\.responseCorrected !== true/);
+  const regionalCss = fs.readFileSync(new URL('./regional-observatory.css', `file://${__filename}`), 'utf8');
+  assert.match(regionalCss, /regional-station-list/);
+  assert.match(regionalCss, /@media\\(max-width:760px\\)/);
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {
