@@ -20,6 +20,7 @@ TARGETS = [
 PROVIDERS = [
     {"name": "ORFEUS ODC", "host": "eida.orfeus-eu.org", "port": 18000},
     {"name": "EarthScope", "host": "rtserve.earthscope.org", "port": 18000},
+    {"name": "GEOFON", "host": "geofon.gfz.de", "port": 18000},
 ]
 WINDOW_SECONDS = float(os.getenv("OFFICIAL_PROBE_WINDOW_SECONDS", "15"))
 IO_TIMEOUT_SECONDS = float(os.getenv("OFFICIAL_PROBE_IO_TIMEOUT_SECONDS", "4"))
