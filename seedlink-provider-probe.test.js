@@ -60,7 +60,7 @@ test('legacy SeedLink v3 TCP frame parser extracts the station from a 520-byte M
 });
 
 
-test('live provider probe requires decoded regional waveform packets, not only a transport handshake', () => {
+test('live provider probe requires a recognized regional SeedLink data frame, not only a handshake', () => {
   assert.equal(providerProbeExitCode({summary:{providersTransportConnected:1,providersWithHandshake:1,totalRawTargetPackets:0}}),1);
   assert.equal(providerProbeExitCode({summary:{providersTransportConnected:1,providersWithHandshake:1,totalRawTargetPackets:3}}),0);
 });
