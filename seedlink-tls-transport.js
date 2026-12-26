@@ -31,7 +31,7 @@ class SeedLinkTlsTransport extends EventEmitter {
 
     const connect = options.connect || tls.connect;
     this.socket = connect({
-      host: endpoint.hostname,
+      host: options.address || endpoint.hostname,
       port,
       servername: endpoint.hostname,
       rejectUnauthorized: true,
@@ -68,6 +68,7 @@ class SeedLinkTlsTransport extends EventEmitter {
       authorizationError: this.socket?.authorizationError || null,
       remoteAddress: this.socket?.remoteAddress || null,
       remotePort: this.socket?.remotePort || null,
+      serverName: new URL(this.url).hostname,
       bufferedBytes: this.buffer.length
     };
   }
