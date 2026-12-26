@@ -315,10 +315,10 @@ class TcpFrameQueue {
         const frame = this.buffer.subarray(0,total);
         this.buffer = this.buffer.subarray(total);
         const record = frame.subarray(8);
-        const station = record.subarray(8,13).toString('ascii').replace(/\\0/g,'').trim();
-        const location = record.subarray(13,15).toString('ascii').replace(/\\0/g,'').trim();
-        const channel = record.subarray(15,18).toString('ascii').replace(/\\0/g,'').trim();
-        const network = record.subarray(18,20).toString('ascii').replace(/\\0/g,'').trim();
+        const station = record.subarray(8,13).toString('ascii').replace(/\0/g,'').trim();
+        const location = record.subarray(13,15).toString('ascii').replace(/\0/g,'').trim();
+        const channel = record.subarray(15,18).toString('ascii').replace(/\0/g,'').trim();
+        const network = record.subarray(18,20).toString('ascii').replace(/\0/g,'').trim();
         const stationId = network && station ? network + '_' + station : '';
         const packet = { format:'legacy-mseed2', subformat:'D', sequence, stationId, station, network, location, channel, payload:record };
         this.transcript.push({ type:'legacy-packet', sequence, stationId, channel, bytes:frame.length });
