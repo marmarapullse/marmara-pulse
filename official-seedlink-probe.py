@@ -57,10 +57,6 @@ def collect_station_ids(value: Any, found: set[str] | None = None) -> set[str]:
     elif isinstance(value, list):
         for item in value:
             collect_station_ids(item, found)
-    elif isinstance(value, str):
-        station_id = normalise(value)
-        if station_id:
-            found.add(station_id)
     return found
 
 
