@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const {
   REGIONAL_STATIONS, REGIONAL_STATION_IDS, REGIONAL_PROVINCES,
   classifyRegionalStation, regionalStationSnapshot
