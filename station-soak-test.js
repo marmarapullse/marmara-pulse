@@ -63,6 +63,10 @@ async function poll() {
           stat.advancedSamples++;
           stat.lastAdvanceObservedAt = observedAt;
           stat.lastSampleAt = sampleAt;
+          if (station.gapDetected === true) {
+            stat.gapEvents += 1;
+            stat.maxReportedGapMs = Math.max(stat.maxReportedGapMs, Number(station.gapMs) || 0);
+          }
         }
       }
       const rate = Number(station.sampleRate);
