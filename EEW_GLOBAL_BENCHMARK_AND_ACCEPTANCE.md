@@ -88,7 +88,7 @@ Inventory coordinates and instrument labels are descriptive metadata; they do no
 - The latest WSS probe completed the handshake, discovered nine stations in the provider catalogue, found KO.MDUB among the regional targets, accepted STATION/SELECT/DATA and received four recognised raw SeedLink target data frames in its 15-second observation window.
 - The other seven target stations were not listed by this provider in that test.
 - ORFEUS ODC was confirmed as native SeedLink v3.3 TCP on port 18000; its observed catalogue contained no target station. It is not a regional live fallback.
-- The official EarthScope Python client connected through TLS on port 18500, negotiated SeedLink v4.0, received the station catalogue (4,164 entries), found KO.MDUB and decoded 40 real MiniSEED packets during a 45-second observation window. Plain TCP port 18000 was unreachable from that runner; TLS 18500 worked.
+- The independent official EarthScope Python client connected through TLS on port 18500, negotiated SeedLink v4.0, received the station catalogue (4,164 entries), found KO.MDUB and decoded 40 real MiniSEED packets during a 45-second observation window. Plain TCP port 18000 was unreachable from that runner; TLS 18500 worked. **This is an independent verification/capture path; the main Node service still uses its WebSocket SeedLink adapter and has not yet been switched to this TLS/TCP client.**
 - At receive time, packet data age ranged from 3,879 ms to 12,740 ms (median 7,725 ms). Thus a subset arrived within 5 seconds, but the 5-second freshness target was not consistently met; the data-age distribution is not an end-to-end notification-latency measurement.
 - The 40 decoded packets populated HHZ, HHN and HHE captures (100 Hz). Each resulting time series was contiguous within the captured window; all three channels matched ten-stage StationXML responses and passed full-stage EarthScope Evalresp calibration to m/s² (3/3 channels, zero calibration failures). The captured time span was approximately 46 seconds, not a long-duration continuity test.
 
@@ -104,7 +104,7 @@ The branch contains an experimental STA/LTA and station-quorum candidate engine,
 
 ## 6. Release gates still open
 
-- Obtain and verify a reliable, authorised live feed for additional stations in Sakarya, Düzce and Bolu; do not fabricate coverage where the provider does not offer it.
+- Integrate the independently verified EarthScope TLS/18500 client into the service only after adapter, reconnect, authentication, station allowlist, calibration and load tests; the current Node service's live path remains WSS. Obtain and verify a reliable, authorised live feed for additional stations in Sakarya, Düzce and Bolu; do not fabricate coverage where the provider does not offer it.
 - Re-run the official client cross-check over TLS 18500 and the WSS stream; preserve the raw reports and confirm packet age, sample progression and decode quality.
 - Demonstrate full-stage response correction on fresh real MiniSEED for every channel that will enter analysis.
 - Run a deployment-backed 60-minute / 5-second soak test; report downtime, stale intervals, sample advancement, gaps, packet loss and recovery.
