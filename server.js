@@ -15,6 +15,7 @@ const { SeedLinkChannelSelector } = require('./seedlink-channel');
 const { isStaleWaveformError } = require('./seedlink-errors');
 const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
+const { pickThreeComponentOnset } = require('./experimental-three-component-picker');
 const { resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex } = require('./seedlink-providers');
 const { DEFAULT_RECONNECT_DELAY_MS, nextSeedLinkReconnect } = require('./seedlink-reconnect');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
@@ -1013,6 +1014,8 @@ const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
+const seedLinkThreeComponentBuffers = new Map();
+const seedLinkThreeComponentStats = { componentRecords: 0, alignedWindows: 0, onsetCandidates: 0, lastAlignedAt: null, lastCandidateAt: null, lastError: null };
 let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
 let seedLinkLastStatusLogAt = 0;
@@ -1233,7 +1236,8 @@ function startSeedLinkBackground() {
           seedLinkState.subscribedStations = availableSubscriptions.map(station => station.id);
           seedLinkState.stationCatalogCount = availableSubscriptions.length;
           seedLinkState.stationCatalogSample = availableSubscriptions.slice(0, 12).map(station => station.id);
-          const stationPlan = seedLinkHandshakePlan([], availableSubscriptions);
+          // Keep the Z component for the production STA/LTA path and collect matching N/E components separately for research-only phase-picking validation.
+          const stationPlan = seedLinkHandshakePlan([], availableSubscriptions, ['Z', 'N', 'E']);
           pending = stationPlan.groups.flatMap(group => group.commands.map(command => ({ command, group: group.network })));
           sendNextHandshakeCommand();
         }).catch(error => {
@@ -1424,13 +1428,27 @@ function startSeedLinkBackground() {
               if (codes.length < 4) continue;
               [network, station, location, channel] = codes;
             }
-            if (!KOERI_ALLOWED_NETWORKS.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !/^[A-Z0-9]{3}$/.test(channel) || !channel.endsWith('Z')) continue;
+            const component = channel.slice(-1);
+            if (!KOERI_ALLOWED_NETWORKS.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !/^[A-Z0-9]{3}$/.test(channel) || !['Z', 'N', 'E'].includes(component)) continue;
             const stationKey = `${network}.${station}`;
-            const selection = seedLinkChannelSelector.choose(stationKey, {channel,location:location || '--',format:packet.format});
-            if (!selection.accepted) continue;
-            if (selection.switched && selection.previous) {
-              const oldKey = `${network}.${station}.${selection.previous.location}.${selection.previous.channel}.M${selection.previous.format}`;
-              seedLinkBuffers.delete(oldKey);
+            if (component === 'Z') {
+              const selection = seedLinkChannelSelector.choose(stationKey, {channel,location:location || '--',format:packet.format});
+              if (!selection.accepted) continue;
+              if (selection.switched && selection.previous) {
+                for (const [oldKey, oldEntry] of seedLinkBuffers) {
+                  if (oldEntry.network === network && oldEntry.station === station
+                      && oldEntry.location === selection.previous.location
+                      && oldEntry.channel.slice(0, 2) === selection.previous.channel.slice(0, 2)) {
+                    seedLinkBuffers.delete(oldKey);
+                  }
+                }
+                seedLinkThreeComponentBuffers.delete(stationKey);
+              }
+            } else {
+              const preferredVertical = seedLinkChannelSelector.get(stationKey);
+              if (!preferredVertical
+                  || channel.slice(0, 2) !== preferredVertical.channel.slice(0, 2)
+                  || (location || '--') !== preferredVertical.location) continue;
             }
             const key = `${network}.${station}.${location || '--'}.${channel}.M${packet.format}`;
             let entry = seedLinkBuffers.get(key);
