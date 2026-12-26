@@ -1443,7 +1443,7 @@ function startSeedLinkBackground() {
                     seedLinkBuffers.delete(oldKey);
                   }
                 }
-                seedLinkThreeComponentBuffers.delete(stationKey);
+                seedLinkThreeComponentResearch.resetStation(stationKey);
               }
             } else {
               const preferredVertical = seedLinkChannelSelector.get(stationKey);
