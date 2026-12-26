@@ -60,7 +60,7 @@ test('production server.js authenticates ingest and relays calibrated waveforms 
   assert.equal(invalid.status, 422);
 
   const outOfScope = await post(`${base}/station-ingest`, token, {
-    type: 'waveform', station: { network: 'KO', code: 'SAUV', lat: 40.7401, lon: 30.3271 },
+    type: 'waveform', station: { network: 'KO', code: 'TEST', lat: 40.7, lon: 29 },
     timestamp: Date.now() - 1500, sampleRate: 100, unit: 'g', calibrated: true, responseCorrected: true,
     samples: Array(100).fill(0.0001)
   });
@@ -71,7 +71,7 @@ test('production server.js authenticates ingest and relays calibrated waveforms 
     ws.once('message', data => { clearTimeout(timer); resolve(JSON.parse(data.toString())); });
   });
   const accepted = await post(`${base}/station-ingest`, token, {
-    type: 'waveform', station: { network: 'KO', code: 'TEST', lat: 40.7, lon: 29 },
+    type: 'waveform', station: { network: 'KO', code: 'SAUV', lat: 40.7401, lon: 30.3271 },
     timestamp: Date.now() - 1500, sampleRate: 100, unit: 'g', calibrated: true, responseCorrected: true,
     samples: Array(100).fill(0.0001)
   });
