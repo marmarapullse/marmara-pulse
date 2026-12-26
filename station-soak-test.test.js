@@ -8,9 +8,13 @@ test('60-minute station soak test checks the regional endpoint and records sampl
   assert.match(source, /\/regional-stations/);
   assert.match(source, /lastSampleAt/);
   assert.match(source, /longestAdvanceGapMs/);
-  assert.match(source, /longestSampleGapMs/);
+  assert.match(source, /longestAdvanceObservationGapMs/);
+  assert.match(source, /maxReportedGapMs/);
   assert.match(source, /duplicateSamplePolls/);
   assert.match(source, /livePollRatio/);
   assert.match(source, /OUTPUT_FILE/);
+  assert.match(source, /evaluateStationSoak/);
+  assert.match(source, /report\.summary\.passed/);
+  assert.match(source, /MIN_FRESH_STATIONS/);
   assert.match(source, /DURATION_MINUTES\s*\|\|\s*60/);
 });
