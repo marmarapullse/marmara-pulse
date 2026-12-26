@@ -18,6 +18,7 @@ test('station workspace exposes the Sakarya-Duzce-Bolu regional observatory with
   assert.match(js, /message\.source !== 'seedlink'/);
   assert.match(js, /message\.calibrated !== true/);
   assert.match(js, /message\.responseCorrected !== true/);
+  assert.ok(js.includes('const rawAge = station.rawDataAgeMs'));
   const regionalCss = fs.readFileSync(new URL('./regional-observatory.css', `file://${__filename}`), 'utf8');
   assert.match(regionalCss, /regional-station-list/);
   assert.ok(regionalCss.includes('@media(max-width:760px)'));
