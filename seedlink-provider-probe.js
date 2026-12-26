@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const dns = require('node:dns').promises;
 const WebSocket = require('ws');
 const net = require('node:net');
 const { parseSeedLinkPacket, isSeedLinkHelloFrame } = require('./seedlink-client');
@@ -262,11 +263,11 @@ async function probeConnection(provider, url) {
   return result;
 }
 
-async function openTlsTransport(url) {
+async function openTlsTransport(url, address = null) {
   return new Promise((resolve, reject) => {
     let transport;
     try {
-      transport = new SeedLinkTlsTransport(url, { connectTimeoutMs: CONNECT_TIMEOUT_MS });
+      transport = new SeedLinkTlsTransport(url, { connectTimeoutMs: CONNECT_TIMEOUT_MS, address });
     } catch (error) {
       reject(error);
       return;
@@ -296,24 +297,61 @@ async function probeTlsConnection(provider, url) {
     stationSubscriptions: [],
     rawPacketsByStation: {},
     rawPacketCount: 0,
+    addressAttempts: [],
     errors: []
   };
   let transport, queue;
   try {
-    const opened = await openTlsTransport(url);
-    transport = opened.transport;
-    queue = opened.queue;
+    const endpoint = new URL(url);
+    let addresses = [];
+    try {
+      addresses = await dns.lookup(endpoint.hostname, { all: true, verbatim: true });
+    } catch (error) {
+      result.errors.push('DNS lookup: ' + error.message);
+    }
+    if (!addresses.length) addresses = [{ address: endpoint.hostname, family: 0 }];
+
+    let hello = null;
+    let lastError = null;
+    for (const address of addresses) {
+      let attempt;
+      try {
+        attempt = await openTlsTransport(url, address.address);
+        const candidateTransport = attempt.transport;
+        const candidateQueue = attempt.queue;
+        candidateTransport.send('HELLO\\r\\n');
+        const candidateHello = await candidateQueue.waitFor(
+          message => isSeedLinkHelloFrame(message.buffer) || /SeedLink\\s+v/i.test(message.text),
+          COMMAND_TIMEOUT_MS,
+          'SeedLink TLS HELLO'
+        );
+        transport = candidateTransport;
+        queue = candidateQueue;
+        hello = candidateHello;
+        result.addressAttempts.push({ address: address.address, family: address.family, tlsConnected: true, helloReceived: true });
+        break;
+      } catch (error) {
+        lastError = error;
+        result.addressAttempts.push({
+          address: address.address,
+          family: address.family,
+          tlsConnected: !!attempt,
+          helloReceived: false,
+          error: error.message
+        });
+        try { attempt?.transport?.close(1000, 'retry next TLS address'); } catch {}
+      }
+    }
+    if (!transport || !queue || !hello) {
+      throw lastError || new Error('No TLS address completed the SeedLink HELLO handshake');
+    }
+
     result.transportConnected = true;
-    transport.send('HELLO\\r\\n');
-    const hello = await queue.waitFor(
-      message => isSeedLinkHelloFrame(message.buffer) || /SeedLink\\s+v/i.test(message.text),
-      COMMAND_TIMEOUT_MS,
-      'SeedLink TLS HELLO'
-    );
     result.helloReceived = true;
     const banner = hello.buffer.toString('utf8');
     const version = banner.match(/SeedLink\\s+v([0-9.]+)/i);
     result.protocolVersion = version ? version[1] : 'banner-received';
+    result.connectedAddress = transport.diagnostics?.().remoteAddress || null;
     await command(queue, transport, 'SLPROTO 4.0');
     await command(queue, transport, 'USERAGENT marmara-pulse-tls-probe/1.0');
 
