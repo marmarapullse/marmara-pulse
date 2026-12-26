@@ -348,7 +348,7 @@ class TcpFrameQueue {
 async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',url:'tcp://eida.orfeus-eu.org:18000'}) {
   const result={provider:provider.name,url:provider.url,transportConnected:false,helloReceived:false,protocolVersion:null,infoStationsReceived:false,providerStationCount:null,targetStationsOffered:[],stationSubscriptions:[],rawPacketsByStation:{},rawPacketCount:0,errors:[]};
   let socket=null,queue=null;
-  try{
+  try {
     const endpoint=new URL(provider.url);
     socket=net.createConnection({host:endpoint.hostname,port:Number(endpoint.port)||18000});
     socket.setNoDelay(true);
@@ -360,19 +360,19 @@ async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',u
     result.transportConnected=true;
     queue=new TcpFrameQueue(socket);
     socket.write('HELLO\r\n');
-    const hello=await queue.waitFor(m=>m.type==='line'&&/^SeedLink\\s+v/i.test(m.line),COMMAND_TIMEOUT_MS,'TCP SeedLink HELLO');
+    const hello=await queue.waitFor(m=>m.type==='line'&&/^SeedLink\s+v/i.test(m.line),COMMAND_TIMEOUT_MS,'TCP SeedLink HELLO');
     result.helloReceived=true;
-    const version=hello.line.match(/SeedLink\\s+v([0-9.]+)/i);
+    const version=hello.line.match(/^SeedLink v([0-9.]+)/i);
     result.protocolVersion=version?version[1]:'banner-received';
     const sendCommand=async command=>{
       socket.write(command+'\r\n');
-      const reply=await queue.waitFor(m=>m.type==='line'&&/^(OK|ERROR)\\b/i.test(m.line),COMMAND_TIMEOUT_MS,command);
-      if(/^ERROR\\b/i.test(reply.line))throw new Error(command+' reddedildi: '+reply.line);
+      const reply=await queue.waitFor(m=>m.type==='line'&&/^(OK|ERROR)\b/i.test(m.line),COMMAND_TIMEOUT_MS,command);
+      if(/^ERROR\b/i.test(reply.line))throw new Error(command+' reddedildi: '+reply.line);
     };
     await sendCommand('SLPROTO 4.0');
     await sendCommand('USERAGENT marmara-pulse-provider-probe/1.0');
     socket.write('INFO STATIONS KO_*\r\n');
-    const info=await queue.waitFor(m=>(m.type==='packet'&&m.packet.format==='J')||(m.type==='line'&&/^ERROR\\b/i.test(m.line)),COMMAND_TIMEOUT_MS*2,'TCP INFO STATIONS');
+    const info=await queue.waitFor(m=>(m.type==='packet'&&m.packet.format==='J')||(m.type==='line'&&/^ERROR\b/i.test(m.line)),COMMAND_TIMEOUT_MS*2,'TCP INFO STATIONS');
     if(info.type==='line')throw new Error('INFO STATIONS reddedildi: '+info.line);
     const json=JSON.parse(info.packet.payload.toString('utf8'));
     const listed=Array.isArray(json.station)?json.station:[];
