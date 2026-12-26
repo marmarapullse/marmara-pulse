@@ -10,20 +10,28 @@ function baseReport() {
     failedPolls: 2,
     plannedDurationMs: 3_600_000,
     actualDurationMs: 3_600_000,
-    stations: {
-      'KO.MDUB': {
-        observations: 720, advancedSamples: 719, livePolls: 715,
-        livePollRatio: 715 / 720, gapEvents: 0, maxReportedGapMs: 0
-      }
-    }
+    stations: Object.fromEntries(['KO.MDUB', 'KO.SAUV', 'KO.UVEZ', 'KO.BOLI'].map(id => [id, {
+      observations: 720, advancedSamples: 719, livePolls: 715,
+      livePollRatio: 715 / 720, gapEvents: 0, maxReportedGapMs: 0
+    }]))
   };
 }
 
 test('passes only when polling, run duration and live sample continuity meet criteria', () => {
   const result = evaluateStationSoak(baseReport());
   assert.equal(result.passed, true);
-  assert.deepEqual(result.passingFreshStations, ['KO.MDUB']);
+  assert.deepEqual(result.passingFreshStations, ['KO.MDUB', 'KO.SAUV', 'KO.UVEZ', 'KO.BOLI']);
+  assert.equal(result.requirements.minFreshStations, 4);
   assert.equal(result.attemptedPolls, 722);
+});
+
+test('fails if fewer than four regional stations remain fresh', () => {
+  const report = baseReport();
+  delete report.stations['KO.BOLI'];
+  const result = evaluateStationSoak(report);
+  assert.equal(result.passed, false);
+  assert.equal(result.requirements.minFreshStations, 4);
+  assert.equal(result.checks[2].observed, 3);
 });
 
 test('fails if the provider has a high stale/delayed ratio', () => {
@@ -40,7 +48,7 @@ test('fails on recorded continuity gaps even when samples keep advancing', () =>
   report.stations['KO.MDUB'].maxReportedGapMs = 2500;
   const result = evaluateStationSoak(report);
   assert.equal(result.passed, false);
-  assert.deepEqual(result.passingFreshStations, []);
+  assert.deepEqual(result.passingFreshStations, ['KO.SAUV', 'KO.UVEZ', 'KO.BOLI']);
 });
 
 test('fails when the polling success rate or soak duration is insufficient', () => {
