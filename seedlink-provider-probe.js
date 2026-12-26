@@ -271,11 +271,14 @@ async function openTlsTransport(url) {
       reject(error);
       return;
     }
+    // Attach the protocol queue before TLS secureConnect: some servers can send
+    // an initial banner immediately after the TLS handshake.
+    const queue = new MessageQueue(transport);
     const timer = setTimeout(() => {
       try { transport.terminate(); } catch {}
       reject(new Error('SeedLink TLS açılış zaman aşımı: ' + url));
     }, CONNECT_TIMEOUT_MS);
-    transport.once('open', () => { clearTimeout(timer); resolve(transport); });
+    transport.once('open', () => { clearTimeout(timer); resolve({ transport, queue }); });
     transport.once('error', error => { clearTimeout(timer); reject(error); });
   });
 }
@@ -297,9 +300,10 @@ async function probeTlsConnection(provider, url) {
   };
   let transport, queue;
   try {
-    transport = await openTlsTransport(url);
+    const opened = await openTlsTransport(url);
+    transport = opened.transport;
+    queue = opened.queue;
     result.transportConnected = true;
-    queue = new MessageQueue(transport);
     transport.send('HELLO\\r\\n');
     const hello = await queue.waitFor(
       message => isSeedLinkHelloFrame(message.buffer) || /SeedLink\\s+v/i.test(message.text),
