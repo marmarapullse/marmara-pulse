@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { locateExperimentalEvent, haversineKm } = require('./experimental-event-locator');
 
 const now = 2_000_000_000_000;
-const trueEvent = { latitude: 40.65, longitude: 31.12, depthKm: 8, originTimeMs: now - 10000 };
+const trueEvent = { latitude: 40.65, longitude: 31.12, depthKm: 8, originTimeMs: now - 30000 };
 const stationCoords = [
   ['KO.SAUV', 40.74, 30.33],
   ['KO.UVEZ', 40.90, 30.90],
