@@ -57,9 +57,13 @@ function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL'], stationSubscriptio
   return { header, groups };
 }
 
+function isStationScopedHandshakeCommand(command, group) {
+  return Boolean(group) && /^(STATION|SELECT|DATA)\\b/i.test(String(command || '').trim());
+}
+
 function seedLinkHandshake(networks = ['KO', 'IJ', 'TL'], stationSubscriptions = null) {
   const plan = seedLinkHandshakePlan(networks, stationSubscriptions);
   return ['HELLO', ...plan.header, ...plan.groups.flatMap(group => group.commands), 'END'];
 }
 
-module.exports = { parseSeedLinkPacket, seedLinkHandshake, seedLinkHandshakePlan, isSeedLinkHelloFrame, SEEDLINK_USER_AGENT };
+module.exports = { parseSeedLinkPacket, seedLinkHandshake, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand, SEEDLINK_USER_AGENT };
