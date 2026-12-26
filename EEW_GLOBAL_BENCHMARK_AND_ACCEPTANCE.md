@@ -16,7 +16,7 @@ The possible benefit is a few seconds of extra time for people and automated sys
 
 ShakeAlert does not depend on one trigger or one magnitude estimate. Its production architecture combines independent source algorithms, a solution aggregator, ground-motion estimation and a decision module. EPIC detects P-wave arrivals and estimates source parameters; FinDer adds finite-fault information from observed acceleration; GFAST-PGD adds GNSS displacement information for very large events. The decision module checks publication thresholds before messages are sent to licensed alert partners.
 
-The published EPIC description requires P-wave triggers at four or more stations and a proportion of nearby stations to have triggered. FinDer uses multiple spatially connected stations exceeding a ground-motion threshold. These are examples of measured multi-station evidence—not numbers that can safely be copied into an eight-station regional network without local validation.
+The published EPIC description requires P-wave triggers at four or more stations and at least 40% of nearby stations to have triggered. FinDer requires at least four spatially connected stations to exceed its PGA trigger threshold (the published ShakeAlert page specifies 2 cm/s²). These are examples of measured multi-station evidence—not numbers that can safely be copied into an eight-station regional network without local validation.
 
 **Marmara Pulse implication:** retain separate detection and decision stages; update event estimates as more stations report; calculate station coverage and evidence quality; never treat one station or one packet as a public alert.
 
