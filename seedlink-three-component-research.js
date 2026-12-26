@@ -43,7 +43,7 @@ class SeedLinkThreeComponentResearch {
         timestamp: normalized.timestamp,
         sampleRate: normalized.sampleRate,
         samples: [],
-        nextExpectedTimestamp: timestamp,
+        nextExpectedTimestamp: normalized.timestamp,
         lastSampleAt: null,
         lastReceivedAt: now
       };
@@ -76,6 +76,7 @@ class SeedLinkThreeComponentResearch {
             timestamp: normalized.timestamp,
             sampleRate: normalized.sampleRate,
             samples: [],
+            nextExpectedTimestamp: normalized.timestamp,
             lastSampleAt: null,
             lastReceivedAt: now
           };
