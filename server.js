@@ -11,7 +11,7 @@ const { validateSupportedResponse, normalizePhysicalUnit, responseToAcceleration
 const { buildEvalrespUrl, parseEvalrespComplex, deconvolvePackedSpectrum } = require('./evalresp-client');
 const { SeedLinkChannelSelector } = require('./seedlink-channel');
 const { isStaleWaveformError } = require('./seedlink-errors');
-const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame } = require('./seedlink-client');
+const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex } = require('./seedlink-providers');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
@@ -811,7 +811,10 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/regional-stations') {
     const now = Date.now();
     const stations = REGIONAL_STATIONS.map(station => regionalStationSnapshot(
-      station, seedLinkMetrics.stations.get(station.id) || null, now
+      station,
+      seedLinkMetrics.stations.get(station.id) || null,
+      now,
+      seedLinkRawStationMetrics.get(station.id) || null
     ));
     const summary = {
       stationCount: stations.length,
@@ -832,13 +835,16 @@ const server = http.createServer((req, res) => {
         transportConnected: seedLinkState.transportConnected === true,
         handshakeReady: seedLinkState.handshakeReady === true,
         lastDataAt: seedLinkState.lastDataAt,
+        lastRawPacketAt: seedLinkState.lastRawPacketAt,
+        rawPacketAgeMs: seedLinkState.lastRawPacketAt == null ? null : Math.max(0, now - seedLinkState.lastRawPacketAt),
+        rawPackets: seedLinkState.rawPackets,
         reconnects: seedLinkState.reconnects,
         providerSwitches: seedLinkState.providerSwitches,
         lastError: seedLinkState.lastError
       },
       summary,
       stations,
-      note: 'Envanter ve canlı veri ayrı durumdur. Canlı durumu yalnızca gerçek, kalibre edilmiş MiniSEED örneğinin son zaman damgası belirler. İstasyon metaverisi veri akışını kanıtlamaz.'
+      note: 'Envanter ve canlı veri ayrı durumdur. Kalibre edilmiş örnek yaşı ile ham paket yaşı ayrı ölçülür. Ham paket gelmesi, alet yanıtının başarıyla düzeltildiğini kanıtlamaz.'
     });
   }
   if (req.method === 'GET' && req.url === '/station-health') {
@@ -995,8 +1001,9 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null };
 const seedLinkMetrics = new SeedLinkMetrics();
+const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
 let seedLinkLastErrorLogAt = 0;
@@ -1239,15 +1246,16 @@ function startSeedLinkBackground() {
       seedLinkState.acceptedNetworks = [...new Set([...acceptedGroups].map(id => id.split('.')[0]))];
       seedLinkState.handshakeAt = Date.now();
       seedLinkState.lastDataAt = null;
+      seedLinkState.lastRawPacketAt = null;
       seedLinkState.handshakeReady = true;
       seedLinkState.connected = true;
       const handshakeCompletedAt = seedLinkState.handshakeAt;
       noDataTimer = setInterval(() => {
         if (ws.readyState !== WebSocket.OPEN || !seedLinkState.handshakeReady) return;
-        const latestSampleAt = seedLinkState.lastDataAt;
-        const referenceAt = latestSampleAt == null ? handshakeCompletedAt : latestSampleAt;
+        const latestRawPacketAt = seedLinkState.lastRawPacketAt;
+        const referenceAt = latestRawPacketAt == null ? handshakeCompletedAt : latestRawPacketAt;
         if (Date.now() - referenceAt > 30000) {
-          seedLinkState.lastError = `${endpoint.name}: el sıkışma tamamlandı ancak 30 saniyedir gerçek dalga örneği gelmedi.`;
+          seedLinkState.lastError = `${endpoint.name}: el sıkışma tamamlandı ancak 30 saniyedir hedef istasyonlardan ham MiniSEED paketi gelmedi.`;
           try { ws.close(4004, 'No fresh waveform after handshake'); } catch {}
         }
       }, 5000);
@@ -1302,8 +1310,8 @@ function startSeedLinkBackground() {
           const failed = inFlight;
           awaitingCommandReply = false;
           if (commandTimer) { clearTimeout(commandTimer); commandTimer = null; }
-          if (failed && failed.group && /^STATION\b/.test(failed.command)) {
-            // Bu tekil istasyonu atla; Marmara'daki diğer istasyonlara devam et.
+          if (failed && isStationScopedHandshakeCommand(failed.command, failed.group)) {
+            // STATION, SELECT veya DATA reddedilirse yalnızca bu istasyonu atla; kalan listeye devam et.
             skippedGroups.add(failed.group);
             seedLinkSkipStations.add(failed.group);
             seedLinkState.rejectedNetworks.push({ at: Date.now(), station: failed.group, command: failed.command, reply: line.slice(0, 160) });
@@ -1369,7 +1377,21 @@ function startSeedLinkBackground() {
       if (!network || !station) return;
       const stationKey = `${network}.${station}`;
       if (!REGIONAL_STATION_IDS.has(stationKey)) return; // Region whitelist is enforced again on every incoming packet.
-        if (packet.format !== '2' && packet.format !== '3') return;
+      if (packet.format !== '2' && packet.format !== '3') return;
+      const rawReceivedAt = Date.now();
+      seedLinkState.lastRawPacketAt = rawReceivedAt;
+      seedLinkState.rawPackets += 1;
+      const previousRawMetric = seedLinkRawStationMetrics.get(stationKey);
+      seedLinkRawStationMetrics.delete(stationKey);
+      seedLinkRawStationMetrics.set(stationKey, {
+        lastRawPacketAt: rawReceivedAt,
+        rawPacketCount: (previousRawMetric?.rawPacketCount || 0) + 1,
+        lastSequence: packet.sequence,
+        format: packet.format
+      });
+      while (seedLinkRawStationMetrics.size > REGIONAL_STATIONS.length) {
+        seedLinkRawStationMetrics.delete(seedLinkRawStationMetrics.keys().next().value);
+      }
       (async () => {
         try {
           const sp = await import('seisplotjs/nodeonly');
