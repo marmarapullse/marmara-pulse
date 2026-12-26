@@ -9,7 +9,6 @@ jobs:
   official-client-probe:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,13 +22,13 @@ jobs:
         run: python -m unittest official_seedlink_probe_test.py
       - name: Cross-check live streams with the official client
         run: python official-seedlink-probe.py
-        continue-on-error: true
         env:
           OUTPUT_FILE: official-seedlink-client-report.json
           CAPTURE_DIR: seedlink-captures
           OFFICIAL_PROBE_WINDOW_SECONDS: "45"
           OFFICIAL_PROBE_IO_TIMEOUT_SECONDS: "12"
       - name: Process captured real MiniSEED records with full-stage Evalresp
+        if: always()
         run: node mdub-live-calibration-probe.js
         continue-on-error: true
         env:
