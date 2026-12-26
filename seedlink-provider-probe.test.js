@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeStationId, selectRegionalStationIds, connectionUrls, providerProbeExitCode } = require('./seedlink-provider-probe');
+const { normalizeStationId, selectRegionalStationIds, connectionUrls, providerProbeExitCode, miniSeed2ChannelCode } = require('./seedlink-provider-probe');
 const { REGIONAL_STATION_IDS } = require('./regional-network');
 
 test('probe normalizes FDSN station ids and filters to the eight regional stations', () => {
@@ -63,4 +63,23 @@ test('legacy SeedLink v3 TCP frame parser extracts the station from a 520-byte M
 test('live provider probe requires a recognized regional SeedLink data frame, not only a handshake', () => {
   assert.equal(providerProbeExitCode({summary:{providersTransportConnected:1,providersWithHandshake:1,totalRawTargetPackets:0}}),1);
   assert.equal(providerProbeExitCode({summary:{providersTransportConnected:1,providersWithHandshake:1,totalRawTargetPackets:3}}),0);
+});
+
+
+test('provider probe reads HHZ, HHN and HHE codes from real MiniSEED2 fixed headers', () => {
+  for (const channel of ['HHZ', 'HHN', 'HHE']) {
+    const record = Buffer.alloc(512);
+    record.write('MDUB', 8, 'ascii');
+    record.write('00', 13, 'ascii');
+    record.write(channel, 15, 'ascii');
+    record.write('KO', 18, 'ascii');
+    assert.equal(miniSeed2ChannelCode(record), channel);
+  }
+});
+
+test('provider probe rejects truncated or malformed MiniSEED channel headers', () => {
+  assert.equal(miniSeed2ChannelCode(Buffer.alloc(19)), null);
+  const record = Buffer.alloc(512);
+  record.write('123', 15, 'ascii');
+  assert.equal(miniSeed2ChannelCode(record), null);
 });
