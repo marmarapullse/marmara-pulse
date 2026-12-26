@@ -36,10 +36,13 @@ function connectionUrls(provider) {
   return [...new Set(urls)];
 }
 
-function isTextCommandReply(message) {
-  return !message.isBinary && /^(OK|ERROR)\b/i.test(message.text.trim());
+function messageLine(message) {
+  return (message.isBinary ? message.buffer.toString('ascii') : message.text).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').trim();
 }
 
+function isTextCommandReply(message) {
+  return /^(OK|ERROR)\b/i.test(messageLine(message));
+}
 function parseInfoMessage(message) {
   if (!message.isBinary) return null;
   const packet = parseSeedLinkPacket(message.buffer);
@@ -55,10 +58,13 @@ class MessageQueue {
   constructor(ws) {
     this.messages = [];
     this.waiters = [];
+    this.transcript = [];
     this.failure = null;
     ws.on('message', (data, isBinary) => {
       const buffer = Buffer.from(data);
       const message = { buffer, isBinary: Boolean(isBinary), text: isBinary ? '' : buffer.toString('utf8') };
+      this.transcript.push({ kind: message.isBinary ? 'binary' : 'text', length: buffer.length, preview: message.isBinary ? buffer.subarray(0, 40).toString('hex') : message.text.slice(0, 180).replace(/\r/g, '<CR>').replace(/\n/g, '<LF>') });
+      if (this.transcript.length > 50) this.transcript.shift();
       this.messages.push(message);
       this.flush();
     });
@@ -134,7 +140,7 @@ async function openSocket(url) {
 async function command(queue, ws, command) {
   ws.send(command + '\r\n');
   const reply = await queue.waitFor(isTextCommandReply, COMMAND_TIMEOUT_MS, command);
-  const line = reply.text.trim();
+  const line = messageLine(reply);
   if (/^ERROR\b/i.test(line)) throw new Error(command + ' reddedildi: ' + line);
   return line;
 }
@@ -155,10 +161,11 @@ async function probeConnection(provider, url) {
     errors: []
   };
   let ws;
+  let queue = null;
   try {
     ws = await openSocket(url);
     result.transportConnected = true;
-    const queue = new MessageQueue(ws);
+    queue = new MessageQueue(ws);
     ws.send('HELLO\r\n');
     const hello = await queue.waitFor(
       message => isSeedLinkHelloFrame(message.buffer) || /SeedLink\s+v/i.test(message.text),
@@ -243,6 +250,7 @@ async function probeConnection(provider, url) {
     try { ws?.close(1000, 'provider probe complete'); } catch {}
     setTimeout(() => { try { ws?.terminate(); } catch {} }, 150).unref?.();
   }
+  result.protocolMessages = queue?.transcript || [];
   result.rawStationsSeen = Object.keys(result.rawPacketsByStation).sort();
   result.subscribedStations = result.stationSubscriptions.filter(item => item.dataAccepted).map(item => item.station);
   result.completedAt = new Date().toISOString();
@@ -277,7 +285,7 @@ async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
   return report;
 }
 
-module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, runProbe };
+module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe };
 
 if (require.main === module) {
   runProbe().then(report => {
