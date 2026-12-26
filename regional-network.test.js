@@ -50,3 +50,17 @@ test('browser observatory accepts only calibrated live SeedLink waveforms from t
   assert.match(js, /message\.responseCorrected !== true/);
   assert.match(js, /state\.stations\.some\(station => station\.id === stationId\)/);
 });
+
+
+test('raw SeedLink packets are visible separately while calibrated metrics are still missing', () => {
+  const station = REGIONAL_STATIONS[0];
+  const now = 1_800_000_000_000;
+  const snapshot = regionalStationSnapshot(station, null, now, {
+    lastRawPacketAt: now - 500, rawPacketCount: 19, lastSequence: '123456'
+  });
+  assert.equal(snapshot.status, 'awaiting-data');
+  assert.equal(snapshot.calibrationState, 'raw-awaiting-calibration');
+  assert.equal(snapshot.rawDataAgeMs, 500);
+  assert.equal(snapshot.rawPacketCount, 19);
+  assert.equal(snapshot.lastRawSequence, '123456');
+});
