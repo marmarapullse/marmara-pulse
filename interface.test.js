@@ -20,7 +20,7 @@ test('station workspace exposes the Sakarya-Duzce-Bolu regional observatory with
   assert.match(js, /message\.responseCorrected !== true/);
   const regionalCss = fs.readFileSync(new URL('./regional-observatory.css', `file://${__filename}`), 'utf8');
   assert.match(regionalCss, /regional-station-list/);
-  assert.match(regionalCss, /@media\\(max-width:760px\\)/);
+  assert.ok(regionalCss.includes('@media(max-width:760px)'));
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {
