@@ -27,7 +27,7 @@ const report = {
 
 function stationStats(id) {
   if (!history.has(id)) {
-    history.set(id, { observations: 0, advancedSamples: 0, lastSampleAt: null, lastAdvanceObservedAt: null, longestAdvanceGapMs: 0, livePolls: 0, delayedPolls: 0, gapEvents: 0, maxReportedGapMs: 0, sampleRates: new Set() });
+    history.set(id, { observations: 0, advancedSamples: 0, lastSampleAt: null, lastAdvanceObservedAt: null, longestAdvanceGapMs: 0, longestSampleGapMs: 0, duplicateSamplePolls: 0, livePolls: 0, delayedPolls: 0, gapEvents: 0, maxReportedGapMs: 0, sampleRates: new Set() });
   }
   return history.get(id);
 }
@@ -55,10 +55,18 @@ async function poll() {
       else if (station.status === 'delayed') stat.delayedPolls++;
       const sampleAt = Number(station.lastSampleAt);
       if (Number.isFinite(sampleAt) && sampleAt > 0) {
-        if (stat.lastSampleAt !== sampleAt) {
+        if (stat.lastSampleAt === sampleAt) {
+          stat.duplicateSamplePolls++;
+        } else {
           if (stat.lastAdvanceObservedAt != null) {
             const advanceGap = observedAt - stat.lastAdvanceObservedAt;
             stat.longestAdvanceGapMs = Math.max(stat.longestAdvanceGapMs, advanceGap);
+          }
+          if (stat.lastSampleAt != null) {
+            const sampleGap = sampleAt - stat.lastSampleAt;
+            if (Number.isFinite(sampleGap) && sampleGap > 0) {
+              stat.longestSampleGapMs = Math.max(stat.longestSampleGapMs, sampleGap);
+            }
           }
           stat.advancedSamples++;
           stat.lastAdvanceObservedAt = observedAt;
@@ -71,10 +79,6 @@ async function poll() {
       }
       const rate = Number(station.sampleRate);
       if (Number.isFinite(rate) && rate > 0) stat.sampleRates.add(rate);
-      if (sampleAt !== stat.lastSampleAt && station.gapDetected === true) {
-        stat.gapEvents += 1;
-        stat.maxReportedGapMs = Math.max(stat.maxReportedGapMs, Number(station.gapMs) || 0);
-      }
     }
     report.polls.push({
       at: new Date(observedAt).toISOString(),
