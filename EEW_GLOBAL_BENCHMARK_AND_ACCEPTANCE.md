@@ -38,6 +38,12 @@ Taiwan's real-time seismic network uses three-component observations transmitted
 
 **Marmara Pulse implication:** preserve all available components, centralise quality-controlled processing, and measure the complete route from sensor packet to notification—not just algorithm runtime.
 
+### Phase picking — classical triggers versus modern machine-learning pickers
+
+A classic STA/LTA trigger is useful as a fast, low-cost candidate generator, but it is not by itself a verified P-wave picker. Current open research implementations include **PhaseNet** and **EQTransformer**, available through the SeisBench ecosystem. PhaseNet produces probability traces for P, S and noise; EQTransformer combines earthquake detection and P/S phase picking and can provide model uncertainty. A multi-dataset benchmark compared six deep-learning pickers with a classical Baer–Kradolfer picker and found strong performance from PhaseNet, EQTransformer and GPD, while also showing that dataset/domain match matters.
+
+**Marmara Pulse implication:** keep recursive STA/LTA as a low-latency fallback/candidate generator; benchmark PhaseNet and EQTransformer offline against labelled Turkish/Kandilli/AFAD waveforms before choosing a production picker. Their documented 3-component input means the model path needs synchronised vertical plus both horizontal channels. The current low-latency SeedLink analysis subscription is vertical-only, so a 3-component ML picker is **not yet enabled**. Where an authorised source supports it, acquire all three components into a separate aligned waveform buffer; do not feed N/E/Z traces into one station-keyed STA/LTA state. Do not add a heavy PyTorch inference dependency to the main Render web process before measuring CPU/RAM and latency; use a separately measured worker if inference proves suitable.
+
 ## 3. Architecture to build
 
 1. **Acquisition:** connect only to identified and authorised streams. Record provider, station, channel, protocol, packet sequence, sample times and receive time.
@@ -100,7 +106,7 @@ The branch contains an experimental STA/LTA and station-quorum candidate engine,
 - Re-run the official client cross-check over TLS 18500 and the WSS stream; preserve the raw reports and confirm packet age, sample progression and decode quality.
 - Demonstrate full-stage response correction on fresh real MiniSEED for every channel that will enter analysis.
 - Run a deployment-backed 60-minute / 5-second soak test; report downtime, stale intervals, sample advancement, gaps, packet loss and recovery.
-- Validate P-phase picking, multi-station coincidence, source estimates, uncertainty and expected shaking against labelled historical waveforms and independent test events.
+- Validate P-phase picking (classical plus PhaseNet/EQTransformer comparison), synchronised 3-component data, multi-station coincidence, source estimates, uncertainty and expected shaking against labelled historical waveforms and independent test events.
 - Test public notification latency end to end, including real device receipt; document false alarms and missed detections.
 - Conduct public-warning review and institutional coordination as a separate approval process. No public-warning threshold is changed by this engineering branch.
 
@@ -117,6 +123,9 @@ The branch contains an experimental STA/LTA and station-quorum candidate engine,
 
 ## 8. References
 
+- SeisBench PhaseNet and EQTransformer waveform-model catalogue: https://seisbench.readthedocs.io/en/stable/pages/documentation/models/waveform_models.html
+- Quantitative benchmark of deep-learning phase pickers (including cross-domain transfer): https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2021JB023499
+- PhaseNet original method and P/S probability outputs: https://arxiv.org/abs/1803.03211
 - USGS ShakeAlert algorithms and processing chain: https://www.shakealert.org/system-information/shakealert-system-algorithms/
 - USGS, ShakeAlert overview and alert partners: https://www.usgs.gov/programs/earthquake-hazards/science/earthquake-early-warning-overview
 - USGS, Alaska ShakeAlert implementation plan (system architecture, aggregators, decision module and health messages): https://pubs.usgs.gov/publication/ofr20251003/full
