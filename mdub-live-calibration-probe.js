@@ -34,7 +34,7 @@ function isoForEvalresp(value) {
   return new Date(value).toISOString().replace(/\.\d{3}Z$/, '').replace(/-/g, '.');
 }
 
-async function fetchResponse(q, seis) {
+async function fetchResponse(sp, q, seis) {
   const startMillis = timeMillis(seis.startTime);
   if (!Number.isFinite(startMillis)) throw new Error('Gerçek MiniSEED başlangıç zamanı okunamadı.');
   const dayStart = Math.floor(startMillis / 86400e3) * 86400e3;
@@ -97,7 +97,7 @@ async function processChannel(sp, filePath, channelCode) {
     }
 
     const q = { network:'KO',station:'MDUB',location:seis.locationCode||'',channel:channelCode };
-    const response = await fetchResponse(q,seis);
+    const response = await fetchResponse(sp,q,seis);
     const ch = response.channel;
     result.stationXmlProvider = response.provider;
     result.sampleRateHz = Number(seis.sampleRate);
