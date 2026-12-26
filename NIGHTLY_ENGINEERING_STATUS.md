@@ -40,7 +40,7 @@ The allowlist contains eight KO stations:
 - The records contained HHZ, HHN and HHE at 100 Hz.
 - All three records were matched with ten-stage StationXML and calibrated using full-stage EarthScope Evalresp into m/s²; the captured channels passed with zero calibration failures.
 - This sample window is approximately 46 seconds, not a long-duration continuity test.
-- Sample age at receive was 3.88–12.74 seconds, median 7.73 seconds. The five-second freshness objective was not consistently met.
+- Latest independently verified sample age at receive was 3.91–12.00 seconds, median 7.40 seconds. The five-second freshness objective was not consistently met; this is sample age, not end-to-end alert delivery latency.
 
 **Node TLS adapter**
 - A native TLS transport and unit tests were added.
@@ -69,17 +69,18 @@ The allowlist contains eight KO stations:
 - Fixed accepted-station count double-counting when the same station appears in both live and archive feeds.
 - Health output now reports the configured SeedLink transport accurately.
 - Provider workflows no longer suppress failed probe steps with `continue-on-error`.
-- The 60-minute / five-second soak harness records sample advancement, duplicate sample polls, continuity gaps and failures.
+- The 60-minute / five-second soak harness records sample advancement, duplicate sample polls, continuity gaps and failures, and writes an explicit passed/failed acceptance summary.
+- Added a manual GitHub Actions workflow requiring a deployed HTTPS candidate URL. Its default regional soak quorum is four distinct fresh, advancing stations; the quorum can be varied explicitly for narrower transport diagnostics.
 
 **Latest observed CI**
-- Main application suite: 158 passed, 0 failed.
+- Main application suite: 162 passed, 0 failed (latest completed run on the then-current candidate; later soak-quorum edits are undergoing another CI pass).
 - Research catalogue suite: 9 passed, 0 failed.
 - KO.MDUB StationXML/Evalresp metadata validation: 3 channels passed.
 - Latest public WSS provider verification: 4 raw KO.MDUB SeedLink frames.
 - Independent official-client real-MiniSEED calibration succeeded in the earlier verified run; a fresh run is still checked separately when triggered.
 
 **Testing still required**
-- Run the 60-minute / five-second soak test against the deployed candidate build.
+- Run the manually triggered 60-minute / five-second soak test against a deployed candidate build. The workflow is ready; it has not yet been run because this PR is not deployed.
 - Repeat fresh real MiniSEED capture/calibration at multiple times and measure whether the data age can consistently meet five seconds.
 - Acquire live evidence for additional regional stations.
 - Benchmark the experimental three-component picker against labelled local P-phase picks and compare classical pickers with PhaseNet/EQTransformer.
