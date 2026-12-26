@@ -60,6 +60,7 @@
       const sampleRateText = station.sampleRate ? Number(station.sampleRate) + ' Hz ölçüldü' : Number(station.expectedSampleRate) + ' Hz envanter değeri';
       const latency = station.upstreamLatencyMs == null ? 'Upstream —' : 'Upstream ' + fmtMs(station.upstreamLatencyMs);
       const age = station.dataAgeMs == null ? 'Örnek zamanı bekleniyor' : 'Veri yaşı ' + fmtMs(station.dataAgeMs);
+      const rawAge = station.rawDataAgeMs == null ? 'Ham paket yok' : 'Ham paket ' + fmtMs(station.rawDataAgeMs);
       return '<button type="button" class="regional-station-card ' + (selected ? 'is-selected' : '') + '" data-station-id="' + escapeHtml(station.id) + '">' +
         '<span class="regional-station-top"><b>' + escapeHtml(station.code) + '</b>' + statusMarkup(station) + '</span>' +
         '<strong>' + escapeHtml(station.name) + '</strong><small>' + escapeHtml(station.province) + ' · ' + escapeHtml(station.tier === 'anchor' ? 'Ana istasyon' : 'Bölgesel istasyon') + '</small>' +
