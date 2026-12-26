@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v25';
+const CACHE='marmara-pulse-shell-v26';
 const SHELL=['/','/interface.css','/pulse-redesign.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js',
-    '/research.html','/research.css','/research.js','/research-core.js','/ui-performance.css','/assets/marmara-pulse-alarm.mp3','/research.html','/research.css','/research.js','/research-core.js'];
+    '/research.html','/research.css','/research.js','/research-core.js','/ui-performance.css','/assets/marmara-pulse-alarm.mp3','/regional-observatory.css','/regional-observatory.js','/research.html','/research.css','/research.js','/research-core.js'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
@@ -23,11 +23,11 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==self.location.origin)return;
   // Never cache live catalogs, station metadata, waveforms, health or SSE/API responses.
   if(url.pathname.startsWith('/kandilli/')||url.pathname==='/stream'||url.pathname==='/health'||
-     url.pathname==='/station-health'||url.pathname==='/early-warning-health'||
+     url.pathname==='/station-health'||url.pathname==='/regional-stations'||url.pathname==='/early-warning-health'||
      url.pathname==='/sources'||url.pathname==='/history'||url.pathname==='/config')return;
 
   const shellPaths=new Set([
-    '/','/index.html','/interface.css','/pulse-redesign.css','/ui-performance.css',
+    '/','/index.html','/interface.css','/pulse-redesign.css','/ui-performance.css','/regional-observatory.css','/regional-observatory.js',
     '/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js'
   ]);
   if(!shellPaths.has(url.pathname))return;
