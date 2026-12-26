@@ -17,7 +17,7 @@ const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEM
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
 const { MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmaraNearbyArea, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
-const { REGIONAL_STATIONS, REGIONAL_STATION_IDS, regionalStationSnapshot } = require('./regional-network');
+const { REGIONAL_STATIONS, REGIONAL_STATION_IDS, REGIONAL_PROVINCES, regionalStationSnapshot } = require('./regional-network');
 const zlib = require('zlib');
 
 // SeisplotJS 3.2.7 nodeonly entry imports util.mjs, which declares a web component
@@ -485,7 +485,7 @@ async function fetchSeedLinkStationMetadata(availableIds) {
     });
     try {
       const result = await fetchFdsnFromProviders('station', params, METADATA_PROVIDERS, { timeoutMs: 12000, accept: 'text/plain' });
-      return parseMarmaraStationInventory(result.data, [network], Date.now(), 30);
+      return parseMarmaraStationInventory(result.data, [network], Date.now(), Math.max(30, stations.size));
     } catch (error) {
       console.warn('[SeedLink station metadata]', network, error.message);
       return [];
@@ -823,7 +823,7 @@ const server = http.createServer((req, res) => {
     return json(res, 200, {
       ok: true,
       updatedAt: now,
-      region: ['Sakarya', 'Düzce', 'Bolu'],
+      region: REGIONAL_PROVINCES,
       source: {
         provider: 'SeedLink v4',
         transport: 'MiniSEED over WebSocket',
@@ -873,7 +873,7 @@ const server = http.createServer((req, res) => {
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
       note: seedRecent ? '5 saniye veya daha hızlı kalibre edilmiş Marmara SeedLink verisi alınıyor. 5–10 saniye yalnızca Marmara içi ikincil görüntülemedir; 10 saniye ve üzeri reddedilir.'
         : recent.length ? '5–10 saniyelik Marmara içi ikincil veri var; erken uyarı değerlendirmesine katılmaz.'
-          : 'Kabul koşullarını sağlayan dalga paketi yok. Marmara dışı istasyonlar yalnızca 5 saniye veya daha hızlıysa kabul edilir.'
+          : 'Kabul koşullarını sağlayan güncel Sakarya–Düzce–Bolu SeedLink örneği yok.'
     });
   }
   if (req.method === 'POST' && req.url === '/station-ingest') {
@@ -889,6 +889,8 @@ const server = http.createServer((req, res) => {
         if (oversized) return json(res, 413, { error: 'Payload too large' });
         const frame = JSON.parse(body || '{}');
         if (!frame || frame.type !== 'waveform') return json(res, 422, { error: 'Yalnızca normalize waveform paketi kabul edilir; katalog/trigger paketi değildir.' });
+        const externalStationId = String(frame.station?.network || '').toUpperCase() + '.' + String(frame.station?.code || '').toUpperCase();
+        if (!REGIONAL_STATION_IDS.has(externalStationId)) return json(res, 422, { error: 'Yalnızca Sakarya, Düzce ve Bolu allowlist istasyonları kabul edilir.' });
         const externalEndAt = Number(frame.timestamp) + (Array.isArray(frame.samples) ? frame.samples.length - 1 : 0) / Number(frame.sampleRate) * 1000;
         const externalNow = Date.now();
         const externalAgeMs = externalNow - externalEndAt;
@@ -1180,7 +1182,11 @@ function startSeedLinkBackground() {
         stationPlanBuilt = true;
         seedLinkState.infoStationCount = availableStationIds.size;
         console.info(`[SeedLink Marmara inventory] SeedLink available=${availableStationIds.size} sample=${[...availableStationIds].slice(0,20).join(',')} networks=${infoNetworks.join(',')}; FDSN station coordinates are being resolved.`);
-        fetchSeedLinkStationMetadata([...availableStationIds]).then(resolvedStations => {
+        const offeredRegionIds = [...availableStationIds].filter(rawId =>
+          REGIONAL_STATION_IDS.has(normalizeSeedLinkStationId(rawId).replace('_', '.'))
+        );
+        console.info(`[SeedLink regional inventory] offered=${offeredRegionIds.join(',') || 'none'} fromTotal=${availableStationIds.size}`);
+        fetchSeedLinkStationMetadata(offeredRegionIds).then(resolvedStations => {
           const availableSubscriptions = resolvedStations.filter(station => REGIONAL_STATION_IDS.has(station.id) && !seedLinkSkipStations.has(station.id));
           console.info(`[SeedLink Marmara metadata] coordinatesFound=${availableSubscriptions.length} stations=${availableSubscriptions.map(station => station.id).join(',')}`);
           if (!availableSubscriptions.length) {
