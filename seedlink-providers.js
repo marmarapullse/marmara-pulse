@@ -2,7 +2,9 @@
 
 const DEFAULT_SEEDLINK_ENDPOINTS = Object.freeze([
   // Directly verified: EarthScope v4 WSS advertises KO.MDUB and delivers live MiniSEED.
-  Object.freeze({ name: 'EarthScope SeedLink', url: 'wss://rtserve.earthscope.org/seedlink' })
+  Object.freeze({ name: 'EarthScope SeedLink WSS', url: 'wss://rtserve.earthscope.org/seedlink' }),
+  // Independently verified SeedLink v4 over TLS/TCP. Used only after WSS reconnect/failure.
+  Object.freeze({ name: 'EarthScope SeedLink TLS', url: 'seedlink+tls://rtserve.earthscope.org:18500' })
 ]);
 
 function labelForSeedLinkUrl(url) {
