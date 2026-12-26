@@ -21,6 +21,10 @@ class SeedLinkThreeComponentResearch {
     this.lastError = null;
   }
 
+  resetStation(stationId) {
+    return this.stations.delete(String(stationId || '').trim().toUpperCase());
+  }
+
   append(record, now = Date.now()) {
     const normalized = this._validate(record, now);
     if (!normalized) return { accepted: false, reason: 'invalid-or-stale-component' };
