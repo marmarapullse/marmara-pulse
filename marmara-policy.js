@@ -6,6 +6,38 @@ const MARMARA_STATION_SEARCH_BOUNDS = Object.freeze({ minLat: 39.0, maxLat: 42.2
 const FAST_DATA_MAX_AGE_MS = 5000;
 const MAX_ACCEPTED_DATA_AGE_MS = 9999; // 10.000 ms and older are never accepted.
 
+ // Archive feeds are explicitly separated from near-real-time SeedLink admission.
+const ARCHIVE_MAX_AGE_MS = 5 * 60 * 1000;
+const ARCHIVE_FOCUS_STATIONS = Object.freeze(['KO.GOYN', 'KO.UVEZ']);
+const ARCHIVE_FOCUS_STATION_SET = new Set(ARCHIVE_FOCUS_STATIONS);
+
+function assessArchiveStationData(station, ageMs) {
+  const network = String(station?.network || '').trim().toUpperCase();
+  const code = String(station?.code || station?.station || '').trim().toUpperCase();
+  const id = network + '.' + code;
+  const age = Number(ageMs);
+  const lat = Number(station?.lat), lon = Number(station?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(age) || age < 0) {
+    return { accepted: false, tier: 'rejected', reason: 'invalid-time-or-location', inMarmara: false, stationId: id };
+  }
+  if (!ARCHIVE_FOCUS_STATION_SET.has(id)) {
+    return { accepted: false, tier: 'rejected', reason: 'archive-station-not-allowlisted', inMarmara: isWithinMarmara(lat, lon), stationId: id };
+  }
+  if (!isWithinMarmaraNearbyArea(lat, lon)) {
+    return { accepted: false, tier: 'rejected', reason: 'archive-outside-focus-area', inMarmara: false, stationId: id };
+  }
+  if (age > ARCHIVE_MAX_AGE_MS) {
+    return { accepted: false, tier: 'rejected', reason: 'archive-data-too-old', inMarmara: isWithinMarmara(lat, lon), stationId: id };
+  }
+  return {
+    accepted: true,
+    tier: 'archive-delayed',
+    reason: null,
+    inMarmara: isWithinMarmara(lat, lon),
+    stationId: id
+  };
+}
+
 function isWithinMarmara(lat, lon) {
   const y = Number(lat), x = Number(lon);
   return Number.isFinite(y) && Number.isFinite(x)
@@ -81,5 +113,6 @@ function turkeyDayStartUtc(now = Date.now()) {
 
 module.exports = {
   MARMARA_BOUNDS, MARMARA_STATION_SEARCH_BOUNDS, FAST_DATA_MAX_AGE_MS, MAX_ACCEPTED_DATA_AGE_MS,
-  isWithinMarmara, isWithinMarmaraNearbyArea, assessStationData, parseMarmaraStationInventory, turkeyDayStartUtc
+  ARCHIVE_MAX_AGE_MS, ARCHIVE_FOCUS_STATIONS,
+  isWithinMarmara, isWithinMarmaraNearbyArea, assessStationData, assessArchiveStationData, parseMarmaraStationInventory, turkeyDayStartUtc
 };

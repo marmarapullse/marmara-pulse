@@ -30,6 +30,24 @@ test('invalid and future timestamps are rejected', () => {
   assert.equal(assessStationData({ lat: NaN, lon: 29.0 }, 1000).accepted, false);
 });
 
+
+test('delayed archive admission accepts only the two approved KOERI stations up to five minutes', () => {
+  const { assessArchiveStationData, ARCHIVE_MAX_AGE_MS } = require('./marmara-policy');
+  const goyn = { network: 'KO', code: 'GOYN', lat: 40.3922, lon: 30.7786 };
+  const uvez = { network: 'KO', code: 'UVEZ', lat: 40.9040, lon: 30.9032 };
+  assert.equal(assessArchiveStationData(goyn, 20000).accepted, true);
+  assert.equal(assessArchiveStationData(goyn, ARCHIVE_MAX_AGE_MS).tier, 'archive-delayed');
+  assert.equal(assessArchiveStationData(uvez, 60000).accepted, true);
+  assert.equal(assessArchiveStationData(goyn, ARCHIVE_MAX_AGE_MS + 1).reason, 'archive-data-too-old');
+});
+
+test('delayed archive admission rejects unapproved stations and coordinates outside the focus area', () => {
+  const { assessArchiveStationData } = require('./marmara-policy');
+  assert.equal(assessArchiveStationData({ network: 'KO', code: 'SPNC', lat: 40.7, lon: 30.2 }, 20000).reason, 'archive-station-not-allowlisted');
+  assert.equal(assessArchiveStationData({ network: 'KO', code: 'GOYN', lat: 38.4, lon: 27.1 }, 20000).reason, 'archive-outside-focus-area');
+  assert.equal(assessArchiveStationData({ network: 'KO', code: 'GOYN', lat: NaN, lon: 30.7 }, 20000).accepted, false);
+});
+
 test('Turkey-local calendar midnight is converted to UTC for AFAD daily catalogue backfill', () => {
   const now = Date.parse('2026-12-12T20:00:00.000Z'); // 23:00 in Turkey
   assert.equal(turkeyDayStartUtc(now), '2026-12-11T21:00:00');

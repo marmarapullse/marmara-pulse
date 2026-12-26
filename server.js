@@ -16,7 +16,7 @@ const { SeedLinkMetrics } = require('./seedlink-metrics');
 const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEMSCRealtime, normalizeMany } = require('./catalog-store');
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
-const { MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmaraNearbyArea, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
+const { MARMARA_STATION_SEARCH_BOUNDS, assessStationData, assessArchiveStationData, ARCHIVE_MAX_AGE_MS, ARCHIVE_FOCUS_STATIONS, isWithinMarmaraNearbyArea, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
 const zlib = require('zlib');
 
 // SeisplotJS 3.2.7 nodeonly entry imports util.mjs, which declares a web component
@@ -36,7 +36,8 @@ const SEEDLINK_URL = process.env.SEEDLINK_URL || 'wss://rtserve.earthscope.org/s
 const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(25, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 50));
 const STATION_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
 const stationEngine = new StationEngine(); // SeedLink-only state used by early-warning readiness
-const archiveStationEngine = new StationEngine(); // delayed archive data is isolated from live state
+const archiveStationEngine = new StationEngine(); // manual archive queue, isolated from live state
+const backgroundArchiveStationEngine = new StationEngine(); // persistent background archive polling, isolated from both
 const externalStationEngine = new StationEngine(); // authenticated external ingest is isolated from SeedLink
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''; // Google Cloud Console OAuth Web Client ID
 const AFAD_POLL_MS = 10000;  // AFAD servisi 10 sn'den sık sorguda yeni kayıt sağlamaz.
@@ -44,6 +45,13 @@ const KANDILLI_POLL_MS = 30000; // Kandilli topluluk adaptörünün 30 sn önbel
 const EMSC_POLL_MS = 30000;  // EMSC REST yedeği; asıl düşük gecikmeli kaynak EMSC WebSocket'tir
 const EMSC_WS_URL = process.env.EMSC_WS_URL || 'wss://www.seismicportal.eu/standing_order/websocket';
 const SEEDLINK_NETWORKS = ['KO', 'IJ', 'TL', 'TU', '6G_2013'];
+// Stable, explicitly delayed FDSN archive feeds. These stations are display/QA only.
+const ARCHIVE_FOCUS_FEEDS = [
+  { network: 'KO', station: 'GOYN', preferredChannel: 'HNZ' },
+  { network: 'KO', station: 'UVEZ', preferredChannel: 'HHZ' }
+];
+const ARCHIVE_POLL_MS = 15000;
+const ARCHIVE_QUERY_DELAY_MS = 20000;
 const AFAD = 'https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter';
 // Kandilli catalog adapter (third-party/community service; not an official Kandilli API).
 const KANDILLI = 'https://api.orhanaydogdu.com.tr/deprem/kandilli/live';
@@ -809,11 +817,15 @@ const server = http.createServer((req, res) => {
     const now = Date.now();
     const feeds = [...kandilliPolls.values()];
     const recent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt >= 0 && now - x.lastDataAt < 10000);
+    const archiveRecent = feeds.filter(x => x.lastDataAt && now - x.lastDataAt >= 0 && now - x.lastDataAt <= ARCHIVE_MAX_AGE_MS);
     const seedDataAgeMs = seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt;
     const seedRecent = seedDataAgeMs !== null && seedDataAgeMs >= 0 && seedDataAgeMs <= 5000;
     const liveMeasurements = seedLinkMetrics.snapshot(now);
-    const lastDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
-    const activeStations = [...new Set([...liveMeasurements.stations.map(x => x.station), ...recent.map(x => x.station)])];
+    const lastLiveDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
+    const lastArchiveDataAt = Math.max(...archiveRecent.map(x => Number(x.lastDataAt) || 0), 0) || null;
+    const archiveStationIds = [...new Set(archiveRecent.map(x => x.station).filter(Boolean))];
+    const lastDataAt = Math.max(lastLiveDataAt || 0, lastArchiveDataAt || 0) || null;
+    const activeStations = [...new Set([...liveMeasurements.stations.map(x => x.station), ...archiveStationIds])];
     const seedLink = {
       ...seedLinkState,
       dataAgeMs: seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt,
@@ -826,20 +838,28 @@ const server = http.createServer((req, res) => {
       ok: true, service: 'marmara-pulse-integrated-station-bridge',
       providerConnected: seedRecent, hasAcceptedData: activeStations.length > 0, connectedClients: stationWss.clients.size,
       activeArchiveFeeds: feeds.length, freshDataFeeds: recent.length,
+      archiveDataFeeds: archiveStationIds.length, archiveMaxAgeMs: ARCHIVE_MAX_AGE_MS,
+      archiveStatus: feeds.filter(x => x.background).map(x => ({
+        station: x.station, channel: x.channel, packets: x.packets || 0,
+        lastDataAt: x.lastDataAt, dataAgeMs: x.lastDataAt ? Math.max(0, now - x.lastDataAt) : null,
+        lastLatencyMs: x.lastLatencyMs, waveformProvider: x.waveformProvider,
+        stationXMLProvider: x.stationXMLProvider, lastError: x.lastError
+      })),
       activeStations, lastDataAt,
-      waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : recent.length ? 'fdsn-archive-secondary' : 'offline',
+      waveformMode: seedRecent ? 'seedlink-v4-near-real-time' : archiveRecent.length ? 'fdsn-archive-secondary' : 'offline',
       liveStream: seedRecent, liveMeasurementCount: liveMeasurements.totalMeasurements,
-      acceptedStationCount: liveMeasurements.stationCount + recent.length,
+      acceptedStationCount: liveMeasurements.stationCount + archiveStationIds.length,
+      archiveStationCount: archiveStationIds.length,
       liveStationCount: liveMeasurements.underFiveSecondsStationCount,
       secondaryStationCount: Math.max(0, liveMeasurements.stationCount - liveMeasurements.underFiveSecondsStationCount),
       liveUnderFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
       admissionPolicy: { ...stationAdmission, decisions: stationAdmission.decisions.slice(-20) },
       seedLink,
-      providers: [...new Set([...recent.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? ['EarthScope SeedLink WSS'] : [])])],
+      providers: [...new Set([...archiveRecent.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? ['EarthScope SeedLink WSS'] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
-      note: seedRecent ? '5 saniye veya daha hızlı kalibre edilmiş Marmara SeedLink verisi alınıyor. 5–10 saniye yalnızca Marmara içi ikincil görüntülemedir; 10 saniye ve üzeri reddedilir.'
-        : recent.length ? '5–10 saniyelik Marmara içi ikincil veri var; erken uyarı değerlendirmesine katılmaz.'
-          : 'Kabul koşullarını sağlayan dalga paketi yok. Marmara dışı istasyonlar yalnızca 5 saniye veya daha hızlıysa kabul edilir.'
+      note: seedRecent ? 'Gerçek SeedLink verisi 5 saniye veya daha yeni. Bu canlı kaynak durumu arşiv verisinden bağımsızdır.'
+        : archiveRecent.length ? 'KO.GOYN / KO.UVEZ FDSN arşivinden kalibre edilmiş gecikmeli veri alınıyor. Yalnızca görüntüleme ve kalite kontrol; canlı akış veya erken uyarı girdisi değildir.'
+          : 'Henüz kabul edilmiş güncel SeedLink veya izinli arşiv dalgası yok. Arşiv verisi 5 dakika ve üzerindeyse gösterilmez.'
     });
   }
   if (req.method === 'POST' && req.url === '/station-ingest') {
@@ -1032,7 +1052,7 @@ kandilliWss.on('connection',(ws,req)=>{
   const feedId=crypto.randomUUID();
   const feedState={id:feedId,station:`${q.network}.${q.station}`,channel:q.channel,location:q.location,connectedAt:Date.now(),lastDataAt:null,lastError:null,waveformProvider:null,stationXMLProvider:null};
   kandilliPolls.set(feedId,feedState);
-  ws.send(JSON.stringify({type:'status',ok:true,mode:'fdsn-archive-tail-polling',message:'Kandilli EIDA gecikmeli arşiv kuyruğu başlatıldı. SeedLink değildir; 10 saniyede bir yalnızca yeni arşiv örnekleri sorgulanır.'}));
+  ws.send(JSON.stringify({type:'status',ok:true,mode:'fdsn-archive-tail-polling',message:'FDSN gecikmeli arşiv kuyruğu başlatıldı. SeedLink değildir; yalnızca izinli KO.GOYN / KO.UVEZ istasyonları görüntüleme ve kalite kontrol için alınır.'}));
   const ARCHIVE_POLL_MS=10000;
   const poll=async()=>{
     if(busy||ws.readyState!==WebSocket.OPEN)return;busy=true;
@@ -1057,13 +1077,13 @@ kandilliWss.on('connection',(ws,req)=>{
         const timestamp=out.timestamp+at*dt;
         const frame={type:'waveform',station:out.station,timestamp,sampleRate:out.sampleRate,unit:'m/s2',calibrated:true,responseCorrected:true,samples};
         const sampleEndAt=timestamp+(samples.length-1)*dt, admissionNow=Date.now(), ageMs=admissionNow-sampleEndAt;
-        const admission=assessStationData(out.station,ageMs);
+        const admission=assessArchiveStationData(out.station,ageMs);
         recordStationAdmission(out.station,ageMs,admission,'fdsn-archive');
-        if(!admission.accepted){lastError=admission.reason==='age-10-seconds-or-more'?'Arşiv örneği 10 saniye veya daha eski; uygulama kabul etmedi.':'Marmara dışı istasyon 5 saniye sınırını karşılamıyor.';continue;}
-        const result=archiveStationEngine.ingest(frame,admissionNow,{maxAgeMs:9999,source:'fdsn-archive'});
+        if(!admission.accepted){lastError=`Arşiv paketi reddedildi: ${admission.reason}.`;continue;}
+        const result=archiveStationEngine.ingest(frame,admissionNow,{maxAgeMs:ARCHIVE_MAX_AGE_MS,source:'fdsn-archive'});
         if(result.error){lastError=result.error;break;}
         lastEnd=timestamp+samples.length*dt;lastTimestamp=timestamp;sent++;
-        const payload=JSON.stringify({...frame,unit:'g',source:'fdsn-archive',samples:result.packet.samplesG});
+        const payload=JSON.stringify({...frame,unit:'g',source:'fdsn-archive',delayed:true,realtime:false,dataAgeMs:ageMs,samples:result.packet.samplesG});
         for(const client of stationWss.clients)if(client.readyState===WebSocket.OPEN)client.send(payload);
         feedState.lastDataAt=sampleEndAt;feedState.lastError=null;feedState.waveformProvider=waveform.provider;feedState.stationXMLProvider=out.calibration.stationXMLProvider;
       }
@@ -1075,6 +1095,136 @@ kandilliWss.on('connection',(ws,req)=>{
   };
   poll();const timer=setInterval(poll,ARCHIVE_POLL_MS);ws.on('close',()=>{clearInterval(timer);kandilliPolls.delete(feedId);});ws.on('error',()=>{clearInterval(timer);kandilliPolls.delete(feedId);});
 });
+
+
+// Background FDSN polling runs inside the service process, independently of browser tabs.
+// Only two explicit KOERI stations are accepted. The archive engine is isolated from SeedLink.
+const backgroundArchiveTimers = new Map();
+function chooseArchiveVerticalChannel(channels, preferredChannel) {
+  const vertical = channels.filter(item => String(item.channel || '').endsWith('Z'));
+  if (!vertical.length) throw new Error('İstasyon için etkin dikey Z kanalı bulunamadı.');
+  const preferred = vertical.find(item => item.channel === preferredChannel);
+  if (preferred) return preferred;
+  const order = ['HNZ', 'HHZ', 'BHZ', 'EHZ', 'SHZ', 'LHZ', 'ENZ'];
+  return vertical.sort((a, b) => {
+    const ai = order.indexOf(a.channel), bi = order.indexOf(b.channel);
+    return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi)
+      || Number(b.sampleRate || 0) - Number(a.sampleRate || 0);
+  })[0];
+}
+function startBackgroundArchiveFeeds() {
+  for (const config of ARCHIVE_FOCUS_FEEDS) {
+    const stationId = config.network + '.' + config.station;
+    const feedId = 'background-archive:' + stationId;
+    if (backgroundArchiveTimers.has(feedId)) continue;
+    const feedState = {
+      id: feedId, station: stationId, channel: null, background: true,
+      connectedAt: Date.now(), lastDataAt: null, lastError: null,
+      waveformProvider: null, stationXMLProvider: null, packets: 0
+    };
+    kandilliPolls.set(feedId, feedState);
+    let selectedChannel = null, lastEnd = 0, busy = false;
+    const poll = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        if (!selectedChannel) {
+          const metadata = await fetchStationChannels(config.network, config.station);
+          selectedChannel = chooseArchiveVerticalChannel(metadata.channels, config.preferredChannel);
+          feedState.channel = selectedChannel.channel;
+          feedState.sampleRate = selectedChannel.sampleRate;
+          feedState.metadataProvider = metadata.provider;
+        }
+        // FDSN archives publish behind real time. This lag is intentional and labelled.
+        const endMs = Date.now() - ARCHIVE_QUERY_DELAY_MS;
+        const startMs = lastEnd
+          ? Math.max(lastEnd - 2000, endMs - 2 * 60 * 1000)
+          : endMs - 60000;
+        if (endMs <= startMs) throw new Error('FDSN arşiv sorgu penceresi geçersiz.');
+        const query = {
+          network: config.network, station: config.station,
+          location: selectedChannel.location || '--', channel: selectedChannel.channel,
+          start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString()
+        };
+        const waveform = await fetchKandilliMseed(query);
+        const decoded = await decodeAndCorrectKandilli(query, waveform.data);
+        const decodedId = String(decoded.station?.network || '') + '.' + String(decoded.station?.code || '');
+        if (decodedId !== stationId) throw new Error('FDSN yanıtındaki istasyon kimliği istenen istasyonla eşleşmiyor.');
+        const dt = 1000 / decoded.sampleRate;
+        const freshFrom = Date.now() - ARCHIVE_MAX_AGE_MS;
+        let first = Math.max(
+          0,
+          Math.ceil((lastEnd - decoded.timestamp) / dt),
+          Math.ceil((freshFrom - decoded.timestamp) / dt)
+        );
+        // Limit catch-up to recent samples; old archive backfill is not a live feed.
+        first = Math.max(first, decoded.samples.length - Math.min(30000, Math.max(20, Math.floor(decoded.sampleRate * 60))));
+        const chunkN = Math.min(5000, Math.max(20, Math.floor(decoded.sampleRate * 10)));
+        let delivered = 0;
+        for (let at = first; at < decoded.samples.length; at += chunkN) {
+          const samples = decoded.samples.slice(at, at + chunkN);
+          if (samples.length < 20) continue;
+          const timestamp = decoded.timestamp + at * dt;
+          const sampleEndAt = timestamp + (samples.length - 1) * dt;
+          const admissionNow = Date.now();
+          const ageMs = admissionNow - sampleEndAt;
+          const admission = assessArchiveStationData(decoded.station, ageMs);
+          recordStationAdmission(decoded.station, ageMs, admission, 'fdsn-archive-background');
+          if (!admission.accepted) {
+            feedState.lastError = 'Arşiv paketi reddedildi: ' + admission.reason;
+            continue;
+          }
+          const frame = {
+            type: 'waveform', station: decoded.station, timestamp,
+            sampleRate: decoded.sampleRate, unit: 'm/s2',
+            calibrated: true, responseCorrected: true, samples
+          };
+          const result = backgroundArchiveStationEngine.ingest(frame, admissionNow, {
+            maxAgeMs: ARCHIVE_MAX_AGE_MS, source: 'fdsn-archive'
+          });
+          if (result.error) {
+            feedState.lastError = result.error;
+            continue;
+          }
+          const packet = {
+            ...frame, unit: 'g', source: 'fdsn-archive', delayed: true,
+            realtime: false, dataAgeMs: ageMs, samples: result.packet.samplesG
+          };
+          broadcast('station_waveform', packet);
+          const payload = JSON.stringify(packet);
+          for (const client of stationWss.clients) {
+            if (client.readyState === WebSocket.OPEN) {
+              if (client.bufferedAmount > 2 * 1024 * 1024) {
+                client.close(1013, 'client too slow');
+                continue;
+              }
+              client.send(payload);
+            }
+          }
+          lastEnd = timestamp + samples.length * dt;
+          feedState.lastDataAt = sampleEndAt;
+          feedState.lastError = null;
+          feedState.waveformProvider = waveform.provider;
+          feedState.stationXMLProvider = decoded.calibration.stationXMLProvider;
+          feedState.lastLatencyMs = Math.max(0, Date.now() - sampleEndAt);
+          feedState.packets++;
+          delivered++;
+        }
+        if (!delivered && !feedState.lastError) {
+          feedState.lastError = 'FDSN arşivi yeni örnek döndürmedi; sonraki sorgu denenecek.';
+        }
+      } catch (error) {
+        feedState.lastError = error?.message || String(error);
+      } finally {
+        busy = false;
+      }
+    };
+    void poll();
+    const timer = setInterval(() => { void poll(); }, ARCHIVE_POLL_MS);
+    timer.unref?.();
+    backgroundArchiveTimers.set(feedId, timer);
+  }
+}
 
 // Persistent upstream SeedLink v4 connection. This runs in the Node service process,
 // independently of whether a browser tab is open. Only response-corrected data enter StationEngine.
@@ -1508,6 +1658,7 @@ try { getStatic('index.html'); getStatic('sw.js'); } catch (error) { console.war
 if (process.env.MARMARA_TEST_MODE !== '1') {
   pollAFAD(); pollKandilli(); pollEMSC();
   startEmscRealtime();
+  startBackgroundArchiveFeeds();
   // Keep the Marmara SeedLink intake alive independently of browser tabs.
   startSeedLinkBackground();
   setInterval(pollAFAD, AFAD_POLL_MS);
