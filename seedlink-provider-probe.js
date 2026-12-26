@@ -6,7 +6,7 @@ const WebSocket = require('ws');
 const net = require('node:net');
 const { parseSeedLinkPacket, isSeedLinkHelloFrame } = require('./seedlink-client');
 const { SeedLinkTlsTransport } = require('./seedlink-tls-transport');
-const { DEFAULT_SEEDLINK_ENDPOINTS } = require('./seedlink-providers');
+const { DEFAULT_SEEDLINK_ENDPOINTS, EXPERIMENTAL_TLS_ENDPOINT } = require('./seedlink-providers');
 const { REGIONAL_STATION_IDS } = require('./regional-network');
 
 const CONNECT_TIMEOUT_MS = Number(process.env.SEEDLINK_PROBE_CONNECT_TIMEOUT_MS) || 10000;
@@ -660,7 +660,10 @@ async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',u
   return result;
 }
 
-async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
+async function runProbe(providers = [
+  ...DEFAULT_SEEDLINK_ENDPOINTS,
+  { ...EXPERIMENTAL_TLS_ENDPOINT }
+]) {
   const report = {
     name: 'Marmara Pulse public SeedLink provider verification',
     region: ['Sakarya', 'Düzce', 'Bolu'],
