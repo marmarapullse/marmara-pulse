@@ -198,6 +198,46 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def probe_with_retries(
+    provider: dict[str, Any],
+    max_attempts: int = 2,
+    probe_fn=None,
+    sleep_fn=time.sleep,
+) -> dict[str, Any]:
+    """Retry transient disconnects and quiet target feeds once; preserve each attempt."""
+    runner = probe if probe_fn is None else probe_fn
+    attempt_history: list[dict[str, Any]] = []
+    final_result: dict[str, Any] = {}
+    attempts = max(1, min(3, int(max_attempts)))
+    for attempt_number in range(1, attempts + 1):
+        result = runner(provider)
+        final_result = result
+        attempt_history.append({
+            "attempt": attempt_number,
+            "connected": bool(result.get("connected")),
+            "targetStationsOffered": list(result.get("targetStationsOffered") or []),
+            "rawPacketCount": int(result.get("rawPacketCount", 0) or 0),
+            "errors": list(result.get("errors") or []),
+            "startedAt": result.get("startedAt"),
+            "completedAt": result.get("completedAt"),
+        })
+        if int(result.get("rawPacketCount", 0) or 0) > 0:
+            break
+        # No target in a successfully received station catalogue is not a transient
+        # transport fault; repeating it would add load without improving evidence.
+        if result.get("connected") and not result.get("targetStationsOffered"):
+            break
+        if attempt_number < attempts:
+            sleep_fn(min(3, attempt_number))
+    final_result["attemptCount"] = len(attempt_history)
+    final_result["attemptHistory"] = attempt_history
+    final_result["rawPacketCount"] = max(
+        (item["rawPacketCount"] for item in attempt_history),
+        default=0
+    )
+    return final_result
+
+
 def has_decoded_target_packets(report: dict[str, Any]) -> bool:
     return any(int(item.get('rawPacketCount', 0) or 0) > 0 for item in report.get('providers', []))
 
@@ -212,7 +252,7 @@ def main() -> int:
         "providers": [],
     }
     for provider in PROVIDERS:
-        report["providers"].append(probe(provider))
+        report["providers"].append(probe_with_retries(provider, max_attempts=2))
     report["summary"] = {
         "providersConnected": sum(1 for item in report["providers"] if item["connected"]),
         "providersWithTargetStations": sum(1 for item in report["providers"] if item["targetStationsOffered"]),
