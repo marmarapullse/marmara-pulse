@@ -42,6 +42,18 @@ test('binary WebSocket frame containing SeedLink HELLO banner is recognized as p
 });
 
 
+test('regional three-component subscription selects Z, N and E after the exact station command', () => {
+  const { seedLinkHandshakePlan } = require('./seedlink-client');
+  const plan = seedLinkHandshakePlan([], [{ network: 'KO', station: 'MDUB' }], ['Z', 'N', 'E']);
+  assert.deepEqual(plan.groups[0].commands, [
+    'STATION KO_MDUB',
+    'SELECT *_*_*_Z:native',
+    'SELECT *_*_*_N:native',
+    'SELECT *_*_*_E:native',
+    'DATA'
+  ]);
+});
+
 test('Marmara subscription handshake requests exact stations and never a nationwide network wildcard', () => {
   const { seedLinkHandshakePlan } = require('./seedlink-client');
   const plan = seedLinkHandshakePlan([], [
