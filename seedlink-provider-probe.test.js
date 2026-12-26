@@ -25,3 +25,11 @@ test('EarthScope provider probe preserves its secure SeedLink websocket endpoint
     'wss://rtserve.earthscope.org/seedlink'
   ]);
 });
+
+
+test('SeedLink command acknowledgements are recognized in both text and binary WebSocket frames', () => {
+  const { messageLine } = require('./seedlink-provider-probe');
+  assert.equal(messageLine({ isBinary:false, text:'OK\\r\\n', buffer:Buffer.from('OK\\r\\n') }), 'OK');
+  assert.equal(messageLine({ isBinary:true, text:'', buffer:Buffer.from('OK\\r\\n','ascii') }), 'OK');
+  assert.equal(messageLine({ isBinary:true, text:'', buffer:Buffer.from('ERROR STATION unavailable\\r\\n','ascii') }), 'ERROR STATION unavailable');
+});
