@@ -43,6 +43,7 @@ class SeedLinkThreeComponentResearch {
         timestamp: normalized.timestamp,
         sampleRate: normalized.sampleRate,
         samples: [],
+        nextExpectedTimestamp: timestamp,
         lastSampleAt: null,
         lastReceivedAt: now
       };
@@ -50,7 +51,7 @@ class SeedLinkThreeComponentResearch {
     }
 
     const dt = 1000 / normalized.sampleRate;
-    const expectedNext = component.timestamp + component.samples.length * dt;
+    const expectedNext = Number.isFinite(component.nextExpectedTimestamp) ? component.nextExpectedTimestamp : component.timestamp + component.samples.length * dt;
     const deltaSamples = (normalized.timestamp - expectedNext) / dt;
     let samplesToAppend = normalized.samples;
 
@@ -63,6 +64,7 @@ class SeedLinkThreeComponentResearch {
             timestamp: normalized.timestamp,
             sampleRate: normalized.sampleRate,
             samples: [],
+            nextExpectedTimestamp: normalized.timestamp,
             lastSampleAt: null,
             lastReceivedAt: now
           };
@@ -89,6 +91,7 @@ class SeedLinkThreeComponentResearch {
     if (!component.samples.length) component.timestamp = normalized.timestamp;
     if (samplesToAppend.length) component.samples.push(...samplesToAppend);
     const maxSamples = Math.max(1, Math.floor(normalized.sampleRate * this.windowSeconds));
+    component.nextExpectedTimestamp = normalized.timestamp + normalized.samples.length * dt;
     if (component.samples.length > maxSamples) {
       const trim = component.samples.length - maxSamples;
       component.samples.splice(0, trim);
@@ -106,6 +109,8 @@ class SeedLinkThreeComponentResearch {
     });
     if (!ready) return { accepted: true, aligned: false, stationId: normalized.stationId };
 
+    if (now - state.lastAnalyzedAt < 500) return { accepted: true, aligned: true, throttled: true, stationId: normalized.stationId };
+    state.lastAnalyzedAt = now;
     const records = ['E', 'N', 'Z'].map(code => {
       const item = state.components.get(code);
       return {
