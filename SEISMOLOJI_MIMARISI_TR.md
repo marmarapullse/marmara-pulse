@@ -14,6 +14,16 @@
 - **ShakeAlert / Earthworm / ActiveMQ**: çoklu coğrafi veri merkezleri, yedek işleme zincirleri ve kurumsal veri bağlantıları. Kamuya açık, anonim ve sınırsız bir dalga API'si gibi düşünülmemeli.
 - **NIED Hi-net / Japonya**: sürekli veri, GPS zaman damgası ve güvenilir kurumsal ağ üzerinden 7/24 merkeze aktarım. Gerçek kaliteyi protokol ismi değil, istasyon erişim hakkı, ağ sürekliliği, saat senkronizasyonu ve ölçülen veri boşlukları belirler.
 
+## Canlı sağlayıcı sırası ve otomatik geçiş
+
+Varsayılan SeedLink sırası:
+1. ORFEUS Data Center public SeedLink WebSocket: `ws://eida.orfeus-eu.org:18000`
+2. EarthScope SeedLink WebSocket: `wss://rtserve.earthscope.org/seedlink`
+
+ORFEUS'un kendi canlı dalga sayfası, bu sunucunun yalnızca sunduğu istasyonları gösterdiğini ve gerçek zamanlı akış için WebSocket bağlantısı kullandığını açıklıyor. Marmara Pulse, her sağlayıcının `INFO STATIONS KO_*` cevabını alır, sonra sadece bölgesel allowlist'teki istasyonları ve tam StationXML yanıtı bulunan kanalları seçer. Hedef istasyon yoksa/abonelik başarısızsa diğer sağlayıcıya geçer. El sıkışma tamamlandığı halde 30 saniye gerçek, kalibre edilmiş dalga örneği gelmezse de o oturum kapatılarak sıradaki sağlayıcı denenir. Aktif kaynak ve geçiş sayısı sağlık API'sinde görünür.
+
+Mevcut `SEEDLINK_URL` ayarı ilk sırada korunur ve diğer varsayılan sağlayıcılar yedek olarak eklenir. `SEEDLINK_URLS` virgülle ayrılmış özel sıralama verildiğinde varsayılanlar devre dışı kalır. Gerçek paket akışı görülmeden hiçbir sağlayıcıya “kesintisiz” etiketi verilmez.
+
 ## Marmara Pulse uygulama ilkeleri
 1. SeedLink taşıma bağlantısı, protokol el sıkışması, gerçek MiniSEED paket, kalibrasyon ve son örnek zamanı ayrı sağlık sinyalleridir.
 2. Yalnızca allowlist'teki sekiz KO istasyonu kabul edilir. İstasyon metaverisi aktif, canlı dalga akışı ise henüz doğrulanmamış olabilir.
