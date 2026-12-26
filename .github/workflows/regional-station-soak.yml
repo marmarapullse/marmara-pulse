@@ -1,0 +1,51 @@
+name: Regional station 60-minute soak test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Deployed Marmara Pulse candidate base URL (must include HTTPS)
+        required: true
+        type: string
+      duration_minutes:
+        description: Observation duration in minutes
+        required: true
+        default: "60"
+        type: string
+      poll_seconds:
+        description: Poll interval in seconds
+        required: true
+        default: "5"
+        type: string
+      min_live_poll_ratio:
+        description: Minimum per-station live (<=5 s) sample ratio
+        required: true
+        default: "0.95"
+        type: string
+permissions:
+  contents: read
+jobs:
+  regional-station-soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run regional station continuity and freshness soak
+        run: node station-soak-test.js
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          DURATION_MINUTES: ${{ inputs.duration_minutes }}
+          POLL_SECONDS: ${{ inputs.poll_seconds }}
+          MIN_LIVE_POLL_RATIO: ${{ inputs.min_live_poll_ratio }}
+          OUTPUT_FILE: station-soak-report.json
+      - name: Upload soak report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marmara-pulse-regional-station-soak-report
+          path: station-soak-report.json
+          if-no-files-found: warn
+          retention-days: 30
