@@ -1656,9 +1656,9 @@ async function refreshStationBridgeHealth(){
     const h=await r.json(),sl=h.seedLink||{},age=sl.lastDataAt?Date.now()-Number(sl.lastDataAt):Infinity;
     const liveCount=Number(h.liveUnderFiveSecondsStationCount)||0;
     const liveNode=$('commandLiveCount');if(liveNode)liveNode.textContent=String(liveCount);
-    if(age>=0&&age<10000){stationConnectionState(`MARMARA DALGA VERİSİ · ${sl.calibratedPackets||0} kalibre paket · 5 sn altı: ${h.liveUnderFiveSecondsStationCount||0}/${h.acceptedStationCount||0} · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
+    if(age>=0&&age<10000){stationConnectionState(`MARMARA SEEDLINK · ${sl.calibratedPackets||0} kalibre paket · 5 sn altı: ${h.liveUnderFiveSecondsStationCount||0} · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
+    else if(h.waveformMode==='fdsn-archive-secondary'&&Number(h.archiveDataFeeds)>0){const archiveAge=h.lastDataAt?Math.max(0,Date.now()-Number(h.lastDataAt)):null;stationConnectionState(`FDSN arşiv verisi · ${h.archiveDataFeeds} istasyon · ${archiveAge===null?'gecikme bilinmiyor':(archiveAge/1000).toFixed(0)+' sn'} · yalnız görüntüleme; SeedLink canlı akışı değildir.`,'warn');}
     else if(sl.connected){stationConnectionState(`SeedLink bağlantısı var; Marmara kabul ölçütlerini karşılayan dalga paketi bekleniyor. Alınan çerçeve: ${sl.packets||0}.`,'warn');}
-    else if(h.waveformMode==='fdsn-archive-secondary'&&Number(h.archiveDataFeeds)>0){const age=h.lastDataAt?Math.max(0,Date.now()-Number(h.lastDataAt)):null;stationConnectionState(`FDSN arşiv verisi · ${h.archiveDataFeeds} istasyon · ${age===null?'gecikme bilinmiyor':(age/1000).toFixed(0)+' sn'} · yalnız görüntüleme; SeedLink canlı akışı değildir.`,'warn');}
     else if(h.lastDataAt&&Date.now()-Number(h.lastDataAt)>=0&&Date.now()-Number(h.lastDataAt)<30000){stationConnectionState('Gecikmeli istasyon verisi alınıyor. SeedLink sürekli akışı doğrulanmadı.','warn');}
     else stationConnectionState(`Gerçek istasyon verisi henüz alınmadı. ${sl.lastError||'Sunucu bağlantı kurmayı deniyor.'}`,'warn');
   }catch(e){stationConnectionState('Sunucu istasyon sağlık bilgisi alınamadı: '+e.message,'warn');}
