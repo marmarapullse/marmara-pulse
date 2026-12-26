@@ -66,3 +66,14 @@ test('SeedLink INFO JSON packet supports empty station ID and exposes server sta
   assert.equal(packet.stationId, '');
   assert.deepEqual(JSON.parse(packet.payload.toString('utf8')).station.map(x => x.id), ['KO_IST1', 'KO_SAK1']);
 });
+
+
+test('failed STATION, SELECT or DATA commands are isolated to the current station', () => {
+  const { isStationScopedHandshakeCommand } = require('./seedlink-client');
+  assert.equal(isStationScopedHandshakeCommand('STATION KO_SAUV', 'KO.SAUV'), true);
+  assert.equal(isStationScopedHandshakeCommand('SELECT *_*_*_Z:native', 'KO.SAUV'), true);
+  assert.equal(isStationScopedHandshakeCommand('DATA', 'KO.SAUV'), true);
+  assert.equal(isStationScopedHandshakeCommand('INFO STATIONS KO_*', null), false);
+  assert.equal(isStationScopedHandshakeCommand('SLPROTO 4.0', null), false);
+  assert.equal(isStationScopedHandshakeCommand('DATA', null), false);
+});
