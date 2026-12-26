@@ -40,7 +40,7 @@ The allowlist contains eight KO stations:
 - The records contained HHZ, HHN and HHE at 100 Hz.
 - All three records were matched with ten-stage StationXML and calibrated using full-stage EarthScope Evalresp into m/s²; the captured channels passed with zero calibration failures.
 - This sample window is approximately 46 seconds, not a long-duration continuity test.
-- Latest independently verified sample age at receive was 3.85–12.19 seconds, median 7.64 seconds. The five-second freshness objective was not consistently met; this is sample age, not end-to-end alert delivery latency.
+- Latest independently verified sample age at receive was 4.23–12.29 seconds, median 7.71 seconds; a prior successful capture measured 3.85–12.19 seconds, median 7.64 seconds. The five-second freshness goal is not consistently met. The five-second freshness objective was not consistently met; this is sample age, not end-to-end alert delivery latency.
 
 **Node TLS adapter**
 - A native TLS transport and unit tests were added.
@@ -48,6 +48,7 @@ The allowlist contains eight KO stations:
 - The TLS adapter is therefore opt-in only (`SEEDLINK_ENABLE_EXPERIMENTAL_TLS=1`) and must not be used as a production fallback until it independently receives HELLO and waveform packets.
 - The normal service default remains WSS.
 - SeedLink reconnection now uses bounded equal-jitter exponential backoff (5 seconds initial ceiling, 120 seconds maximum); it resets only after a fresh, calibrated, non-delayed waveform sample is accepted, not merely when the transport opens.
+- The independent official SeedLink client probe retries transient disconnects or silent subscribed streams once, does not retry providers whose station catalogue has no regional target, and preserves per-attempt packet/error history.
 
 ## 4. Signal processing and event solution
 
