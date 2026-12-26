@@ -17,6 +17,7 @@ const { QuakeStore, normalizeAFAD, normalizeKandilli, normalizeEMSC, normalizeEM
 const { AsyncTtlCache } = require('./async-cache');
 const { fetchFdsnFromProviders } = require('./fdsn-fetch');
 const { MARMARA_STATION_SEARCH_BOUNDS, assessStationData, isWithinMarmaraNearbyArea, parseMarmaraStationInventory, turkeyDayStartUtc } = require('./marmara-policy');
+const { REGIONAL_STATIONS, REGIONAL_STATION_IDS, regionalStationSnapshot } = require('./regional-network');
 const zlib = require('zlib');
 
 // SeisplotJS 3.2.7 nodeonly entry imports util.mjs, which declares a web component
@@ -43,7 +44,7 @@ const AFAD_POLL_MS = 10000;  // AFAD servisi 10 sn'den sık sorguda yeni kayıt 
 const KANDILLI_POLL_MS = 30000; // Kandilli topluluk adaptörünün 30 sn önbellek aralığı.
 const EMSC_POLL_MS = 30000;  // EMSC REST yedeği; asıl düşük gecikmeli kaynak EMSC WebSocket'tir
 const EMSC_WS_URL = process.env.EMSC_WS_URL || 'wss://www.seismicportal.eu/standing_order/websocket';
-const SEEDLINK_NETWORKS = ['KO', 'IJ', 'TL', 'TU', '6G_2013'];
+const SEEDLINK_NETWORKS = ['KO']; // Marmara Pulse istasyon alımı: yalnızca Sakarya, Düzce ve Bolu KO istasyonları.
 const AFAD = 'https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter';
 // Kandilli catalog adapter (third-party/community service; not an official Kandilli API).
 const KANDILLI = 'https://api.orhanaydogdu.com.tr/deprem/kandilli/live';
@@ -805,6 +806,39 @@ const server = http.createServer((req, res) => {
     });
     return json(res, 200, { ok: true, ...readiness });
   }
+  if (req.method === 'GET' && req.url === '/regional-stations') {
+    const now = Date.now();
+    const stations = REGIONAL_STATIONS.map(station => regionalStationSnapshot(
+      station, seedLinkMetrics.stations.get(station.id) || null, now
+    ));
+    const summary = {
+      stationCount: stations.length,
+      measuredStationCount: stations.filter(station => station.measured).length,
+      liveStationCount: stations.filter(station => station.status === 'live').length,
+      delayedStationCount: stations.filter(station => station.status === 'delayed').length,
+      staleStationCount: stations.filter(station => station.status === 'stale' || station.status === 'offline').length
+    };
+    let endpointHost = null;
+    try { endpointHost = new URL(SEEDLINK_URL).host; } catch {}
+    return json(res, 200, {
+      ok: true,
+      updatedAt: now,
+      region: ['Sakarya', 'Düzce', 'Bolu'],
+      source: {
+        provider: 'SeedLink v4',
+        transport: 'MiniSEED over WebSocket',
+        endpointHost,
+        transportConnected: seedLinkState.transportConnected === true,
+        handshakeReady: seedLinkState.handshakeReady === true,
+        lastDataAt: seedLinkState.lastDataAt,
+        reconnects: seedLinkState.reconnects,
+        lastError: seedLinkState.lastError
+      },
+      summary,
+      stations,
+      note: 'Envanter ve canlı veri ayrı durumdur. Canlı durumu yalnızca gerçek, kalibre edilmiş MiniSEED örneğinin son zaman damgası belirler. İstasyon metaverisi veri akışını kanıtlamaz.'
+    });
+  }
   if (req.method === 'GET' && req.url === '/station-health') {
     const now = Date.now();
     const feeds = [...kandilliPolls.values()];
@@ -934,6 +968,8 @@ const server = http.createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(404); return res.end(); }
   if (req.url === '/assets/marmara-pulse-alarm.mp3' || req.url.startsWith('/assets/marmara-pulse-alarm.mp3?')) return sendStatic(req, res, 'assets/marmara-pulse-alarm.mp3', 'audio/mpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   if (req.url === '/sw.js') return sendStatic(req, res, 'sw.js', 'application/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/' });
+  if (req.url === '/regional-observatory.css' || req.url.startsWith('/regional-observatory.css?')) return sendStatic(req, res, 'regional-observatory.css', 'text/css; charset=utf-8');
+  if (req.url === '/regional-observatory.js' || req.url.startsWith('/regional-observatory.js?')) return sendStatic(req, res, 'regional-observatory.js', 'application/javascript; charset=utf-8');
   if (req.url === '/interface.css' || req.url.startsWith('/interface.css?')) return sendStatic(req, res, 'interface.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-redesign.css' || req.url.startsWith('/pulse-redesign.css?')) return sendStatic(req, res, 'pulse-redesign.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-alert-ux.css' || req.url.startsWith('/pulse-alert-ux.css?')) return sendStatic(req, res, 'pulse-alert-ux.css', 'text/css; charset=utf-8');
@@ -1085,7 +1121,7 @@ function startSeedLinkBackground() {
   if (!seedLinkStationSubscriptions || Date.now() - seedLinkStationInventoryAt >= 6 * 3600e3) {
     getMarmaraSeedLinkStations().then(() => { seedLinkState.connecting = false; startSeedLinkBackground(); }).catch(error => {
       seedLinkState.connecting = false;
-      seedLinkState.lastError = 'Marmara SeedLink istasyon envanteri alınamadı: ' + error.message;
+      seedLinkState.lastError = 'Bölgesel SeedLink istasyon envanteri alınamadı: ' + error.message;
       if (Date.now() - seedLinkLastErrorLogAt > 60000) { seedLinkLastErrorLogAt = Date.now(); console.error('[SeedLink Marmara envanteri]', error.message); }
       scheduleSeedLinkReconnect();
     });
@@ -1094,7 +1130,7 @@ function startSeedLinkBackground() {
   const activeSubscriptions = seedLinkStationSubscriptions.filter(station => !seedLinkSkipStations.has(station.id));
   if (!activeSubscriptions.length) {
     seedLinkState.connecting = false;
-    seedLinkState.lastError = 'Marmara bölgesindeki SeedLink istasyonlarının hiçbiri abonelik kabul etmedi; yeniden denenecek.';
+    seedLinkState.lastError = 'Sakarya–Düzce–Bolu izinli istasyonlarının hiçbiri abonelik kabul etmedi; yeniden denenecek.';
     seedLinkSkipStations.clear(); scheduleSeedLinkReconnect(); return;
   }
   seedLinkState.subscribedStations = activeSubscriptions.map(station => station.id);
@@ -1109,7 +1145,7 @@ function startSeedLinkBackground() {
     };
     seedLinkSocket = ws;
     // Yalnızca Marmara ve yakın çevresinde envanterden seçilmiş tekil istasyonlara abone ol.
-    // Marmara dışındaki sınırlı çevre istasyonları 5 saniyeyi aşarsa veri girişinde reddedilir.
+    // Sakarya, Düzce ve Bolu dışındaki bütün istasyonlar abonelik ve paket aşamasında reddedilir.
     const plan = seedLinkHandshakePlan([], []);
     const infoNetworks = [...SEEDLINK_NETWORKS];
     let pending = [
@@ -1145,7 +1181,7 @@ function startSeedLinkBackground() {
         seedLinkState.infoStationCount = availableStationIds.size;
         console.info(`[SeedLink Marmara inventory] SeedLink available=${availableStationIds.size} sample=${[...availableStationIds].slice(0,20).join(',')} networks=${infoNetworks.join(',')}; FDSN station coordinates are being resolved.`);
         fetchSeedLinkStationMetadata([...availableStationIds]).then(resolvedStations => {
-          const availableSubscriptions = resolvedStations.filter(station => !seedLinkSkipStations.has(station.id));
+          const availableSubscriptions = resolvedStations.filter(station => REGIONAL_STATION_IDS.has(station.id) && !seedLinkSkipStations.has(station.id));
           console.info(`[SeedLink Marmara metadata] coordinatesFound=${availableSubscriptions.length} stations=${availableSubscriptions.map(station => station.id).join(',')}`);
           if (!availableSubscriptions.length) {
             seedLinkState.lastError = 'SeedLink canlı istasyonları için FDSN koordinat metaverisi bulunamadı; koordinatsız istasyonlar kabul edilmedi.';
@@ -1165,7 +1201,7 @@ function startSeedLinkBackground() {
         return;
       }
       if (!acceptedGroups.size) {
-        seedLinkState.lastError = 'SeedLink: Marmara çevresindeki hiçbir istasyon aboneliği kabul edilmedi.';
+        seedLinkState.lastError = 'SeedLink: Sakarya–Düzce–Bolu bölgesindeki hiçbir izinli KO istasyon aboneliği kabul edilmedi.';
         try { ws.close(4002, 'no Marmara station accepted'); } catch {}
         return;
       }
@@ -1293,6 +1329,7 @@ function startSeedLinkBackground() {
       const station = network ? packet.stationId.slice(network.length + 1) : '';
       if (!network || !station) return;
       const stationKey = `${network}.${station}`;
+      if (!REGIONAL_STATION_IDS.has(stationKey)) return; // Region whitelist is enforced again on every incoming packet.
         if (packet.format !== '2' && packet.format !== '3') return;
       (async () => {
         try {
