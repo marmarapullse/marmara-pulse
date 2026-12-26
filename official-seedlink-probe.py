@@ -46,7 +46,7 @@ def collect_station_ids(value: Any, found: set[str] | None = None) -> set[str]:
             if station_id:
                 found.add(station_id)
         network = value.get("network") or value.get("network_code") or value.get("net")
-        station = value.get("station_code") or value.get("station") or value.get("code")
+        station = value.get("station_code") or value.get("station") or value.get("code") or value.get("name")
         if isinstance(station, str) and isinstance(network, str):
             station_id = normalise(f"{network}_{station}")
             if station_id:
@@ -114,6 +114,8 @@ def probe(provider: dict[str, Any]) -> dict[str, Any]:
                 if station in found or station_key in compact or station in compact:
                     target_ids.append(station)
             result["catalogueStationCount"] = len(found)
+            nested_stations = catalogue.get("seedlink", {}).get("station", []) if isinstance(catalogue, dict) else []
+            result["catalogueRawStationCount"] = len(nested_stations) if isinstance(nested_stations, list) else 0
         except Exception as exc:
             result["errors"].append("INFO STATIONS: " + repr(exc))
             # The official client still lets us make direct, allowlist-only
