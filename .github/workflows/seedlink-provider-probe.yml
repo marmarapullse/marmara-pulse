@@ -1,0 +1,34 @@
+name: Public SeedLink provider verification
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  provider-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Probe ORFEUS and EarthScope public SeedLink feeds
+        run: npm run test:seedlink-provider-probe
+        continue-on-error: true
+        env:
+          OUTPUT_FILE: seedlink-provider-report.json
+          SEEDLINK_PROBE_CONNECT_TIMEOUT_MS: "10000"
+          SEEDLINK_PROBE_COMMAND_TIMEOUT_MS: "5000"
+          SEEDLINK_PROBE_PACKET_WINDOW_MS: "15000"
+      - name: Upload provider verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-seedlink-provider-report
+          path: seedlink-provider-report.json
+          if-no-files-found: warn
+          retention-days: 7
