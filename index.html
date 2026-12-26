@@ -1585,7 +1585,7 @@ function renderStationList() {
   const sel=$('stationNetwork');
   if(sel){const old=sel.value;const opts=['<option value="">Tüm ağlar</option>',...networks.map(n=>`<option value="${esc(n)}">${esc(n)} ağı</option>`)];sel.innerHTML=opts.join('');if(networks.includes(old))sel.value=old;}
   $('stationSummary').textContent=acceptedRecords.length
-    ?`${filtered.length}/${acceptedRecords.length} kabul edilmiş istasyon · ${fastCount} hızlı (≤5 sn) · ${acceptedRecords.length-fastCount} gecikmeli/arşiv · ${networks.length} ağ`
+    ?`${filtered.length}/${acceptedRecords.length} kabul edilmiş istasyon · ${fastCount} hızlı (≤5 sn) · ${acceptedRecords.length-fastCount} ikincil (5–10 sn) / arşiv (≤5 dk) · ${networks.length} ağ`
     :'Henüz kabul koşullarını karşılayan gerçek istasyon verisi yok.';
   if(!acceptedRecords.length){host.innerHTML='<div class="empty">Henüz kabul ölçütlerini karşılayan kalibre edilmiş dalga paketi alınmadı. Marmara içindeki istasyonlar 10 saniyeden genç; Marmara dışındakiler 5 saniye veya daha hızlı veri gönderdiğinde görünür. 10 saniye ve üzeri veri gösterilmez.</div>';paintStationMap();return;}
   if(!filtered.length){host.innerHTML='<div class="empty">Arama veya ağ filtresine uygun kabul edilmiş istasyon bulunamadı.</div>';paintStationMap();return;}
@@ -1782,7 +1782,7 @@ function processStationWaveform(msg) {
   if(!meta){meta={id,network:st.network||'',code:st.code||st.station||'',lat,lon,elevation:0,name:st.name||'Kabul edilmiş canlı istasyon',start:'akış metaverisi',end:''};stationRecords.push(meta);stationById.set(id,meta);}
   const state=stationStates.get(id)||{buffer:[],lastAt:0,triggerAt:0};
   const packetKey=`${now}:${samples.length}:${fs}`;if(state.lastPacketKey===packetKey)return;state.lastPacketKey=packetKey;
-  const delayed=archiveOnly||seedAgeMs>5000||msg.delayed===true;
+  const delayed=seedAgeMs>5000||msg.delayed===true;
   state.lat=lat;state.lon=lon;state.sampleTimestamp=sampleEndAt;state.lastAt=Date.now();state.delayed=delayed;state.source=msg.source||'unknown';state.network=st.network||meta?.network||'';state.code=st.code||st.station||meta?.code||'';state.name=st.name||meta?.name||'';state.simulated=false;
   const nSta=Math.max(3,Math.round(fs*.5)),nLta=Math.max(nSta*3,Math.round(fs*5));
   let tail=vals.slice(-nSta),long=[];
