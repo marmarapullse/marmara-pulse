@@ -42,7 +42,8 @@ function regionalStationSnapshot(station, metric, now = Date.now()) {
     dataAgeMs: age,
     upstreamLatencyMs: metric && Number.isFinite(Number(metric.upstreamLatencyMs)) ? Number(metric.upstreamLatencyMs) : null,
     processingMs: metric && Number.isFinite(Number(metric.processingMs)) ? Number(metric.processingMs) : null,
-    gapMs: metric && Number.isFinite(Number(metric.gapMs)) ? Number(metric.gapMs) : null,
+    gapMs: metric && metric.gapMs != null && Number.isFinite(Number(metric.gapMs)) ? Number(metric.gapMs) : null,
+    gapDetected: metric?.gapDetected === true,
     continuityGapCount: metric && Number.isFinite(Number(metric.continuityGapCount)) ? Number(metric.continuityGapCount) : 0
   };
 }
