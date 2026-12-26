@@ -219,15 +219,21 @@ async function probeConnection(provider, url) {
 
     for (const stationId of stationCandidates) {
       const seedId = stationId.replace('.', '_');
-      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, selectedComponents: [], dataAccepted: false, error: null };
+      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, selectedComponents: [], componentErrors: [], dataAccepted: false, error: null };
       try {
         await command(queue, ws, 'STATION ' + seedId);
         sub.stationAccepted = true;
         for (const component of ['Z', 'N', 'E']) {
-          await command(queue, ws, `SELECT *_*_*_${component}:native`);
-          sub.selectedComponents.push(component);
+          try {
+            await command(queue, ws, `SELECT *_*_*_${component}:native`);
+            sub.selectedComponents.push(component);
+          } catch (error) {
+            if (component === 'Z') throw error;
+            sub.componentErrors.push({ component, error: error.message });
+          }
         }
-        sub.selectAccepted = sub.selectedComponents.length === 3;
+        sub.selectAccepted = sub.selectedComponents.includes('Z');
+        if (!sub.selectAccepted) throw new Error('Required vertical Z selector was rejected.');
         await command(queue, ws, 'DATA');
         sub.dataAccepted = true;
         if (!parsedInfo?.json) result.targetStationsOffered.push(stationId);
@@ -400,15 +406,21 @@ async function probeTlsConnection(provider, url) {
     }
 
     for (const stationId of candidates) {
-      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, selectedComponents: [], dataAccepted: false, error: null };
+      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, selectedComponents: [], componentErrors: [], dataAccepted: false, error: null };
       try {
         await command(queue, transport, 'STATION ' + stationId.replace('.', '_'));
         sub.stationAccepted = true;
         for (const component of ['Z', 'N', 'E']) {
-          await command(queue, transport, `SELECT *_*_*_${component}:native`);
-          sub.selectedComponents.push(component);
+          try {
+            await command(queue, transport, `SELECT *_*_*_${component}:native`);
+            sub.selectedComponents.push(component);
+          } catch (error) {
+            if (component === 'Z') throw error;
+            sub.componentErrors.push({ component, error: error.message });
+          }
         }
-        sub.selectAccepted = sub.selectedComponents.length === 3;
+        sub.selectAccepted = sub.selectedComponents.includes('Z');
+        if (!sub.selectAccepted) throw new Error('Required vertical Z selector was rejected.');
         await command(queue, transport, 'DATA');
         sub.dataAccepted = true;
         if (!parsedInfo?.json) result.targetStationsOffered.push(stationId);
