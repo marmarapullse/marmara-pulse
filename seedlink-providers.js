@@ -12,7 +12,8 @@ function labelForSeedLinkUrl(url) {
   try { hostname = new URL(url).hostname.toLowerCase(); }
   catch { throw new Error('SeedLink endpoint URL geçersiz: ' + url); }
   if (hostname.includes('orfeus')) return 'ORFEUS public SeedLink';
-  if (hostname.includes('earthscope') || hostname.includes('iris')) return 'EarthScope SeedLink';
+  if (url.startsWith('seedlink+tls://') && (hostname.includes('earthscope') || hostname.includes('iris'))) return 'EarthScope SeedLink TLS';
+  if (hostname.includes('earthscope') || hostname.includes('iris')) return 'EarthScope SeedLink WSS';
   return 'SeedLink · ' + hostname;
 }
 
