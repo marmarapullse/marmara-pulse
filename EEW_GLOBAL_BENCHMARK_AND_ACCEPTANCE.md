@@ -53,6 +53,13 @@ A classic STA/LTA trigger is useful as a fast, low-cost candidate generator, but
 5. **Event solution:** update origin time, location, magnitude proxy and uncertainty as observations arrive. Use ground-motion relations only within a documented validity range; distinguish measured motion from modelled shaking.
 6. **Decision and delivery:** apply a separately governed decision policy, then measure notification publication and receipt latency on real devices. Until independent validation and required institutional authorisation exist, event candidates remain experimental and public-warning behaviour remains disabled.
 
+### New experimental research modules added in this branch
+
+- `experimental-three-component-picker.js` validates fresh, calibrated, response-corrected E/N/Z waveforms from the same station, checks their timing alignment, forms a vector-magnitude trace and applies a research-only AIC variance-change onset estimator. It returns `experimental_onset_candidate`; it **does not label a confirmed P phase** and is not wired to the production STA/LTA or warning path.
+- `experimental-event-locator.js` accepts only externally supplied, independently validated, fresh SeedLink P picks from at least four distinct stations with adequate spatial baseline. It requires the caller to provide the P-wave velocity and geographic/depth grid explicitly; there is no default Sakarya–Düzce–Bolu velocity model. It returns an experimental location candidate with residuals and keeps `locationConfirmed=false` and `warningEligible=false`.
+- Their current tests use synthetic signals and synthetic travel times only. They prove input validation and algorithm mechanics, **not** picker accuracy on Turkish earthquake records, the suitability of a local velocity model, event-location accuracy, or early-warning performance.
+- The current production live subscription remains vertical-channel-only for the lightweight STA/LTA candidate path. Three-component research processing is separate until E/N/Z stream capture, channel response correction, cross-channel time alignment and labelled-event benchmarking pass.
+
 ## 4. Acceptance ladder — never collapse these states
 
 | Level | Evidence required | What may be claimed |
@@ -108,7 +115,7 @@ The branch contains an experimental STA/LTA and station-quorum candidate engine,
 - Re-run the official client cross-check over TLS 18500 and the WSS stream; preserve the raw reports and confirm packet age, sample progression and decode quality.
 - Demonstrate full-stage response correction on fresh real MiniSEED for every channel that will enter analysis.
 - Run a deployment-backed 60-minute / 5-second soak test; report downtime, stale intervals, sample advancement, gaps, packet loss and recovery.
-- Validate P-phase picking (classical plus PhaseNet/EQTransformer comparison), synchronised 3-component data, multi-station coincidence, source estimates, uncertainty and expected shaking against labelled historical waveforms and independent test events.
+- Validate the new AIC 3-component onset candidates against labelled local P picks; compare classical FilterPicker/Baer–Kradolfer, PhaseNet and EQTransformer on the same held-out waveform set; validate synchronised E/N/Z response correction, multi-station coincidence, the local velocity model, source-location uncertainty and expected shaking against labelled historical waveforms and independent test events.
 - Test public notification latency end to end, including real device receipt; document false alarms and missed detections.
 - Conduct public-warning review and institutional coordination as a separate approval process. No public-warning threshold is changed by this engineering branch.
 
