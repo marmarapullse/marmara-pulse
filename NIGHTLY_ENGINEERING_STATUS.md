@@ -53,7 +53,7 @@ The allowlist contains eight KO stations:
 ## 4. Signal processing and event solution
 
 **Production path**
-- Response-corrected, calibrated and sufficiently fresh vertical SeedLink samples enter the conservative STA/LTA candidate engine.
+- Response-corrected, calibrated and sufficiently fresh vertical SeedLink samples enter the conservative STA/LTA candidate engine. The default candidate quorum is four distinct stations, aligned with the separate readiness gate.
 - Samples older than the five-second live-analysis threshold are not used to create live trigger candidates.
 - A station trigger candidate is explicitly not a confirmed P-phase pick.
 - The readiness evaluator keeps public warning disabled and blocks operational readiness without a validated phase picker and event-location model.
