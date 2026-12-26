@@ -37,7 +37,7 @@ test('rejects mixed stations, unsynchronised timestamps and raw counts', () => {
     records[0], records[1], { ...records[2], station: 'SAUV' }
   ], { now: 2000000000000 }), /same station/);
   assert.throws(() => synchronizeThreeComponents([
-    records[0], records[1], { ...records[2], timestamp: records[2].timestamp + 20 }
+    records[0], records[1], { ...records[2], timestamp: records[2].timestamp + 6 }
   ], { now: 2000000000000 }), /time-aligned/);
   assert.throws(() => synchronizeThreeComponents([
     records[0], records[1], { ...records[2], unit: 'counts', calibrated: false }
