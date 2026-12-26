@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseSeedLinkPacket, seedLinkHandshake, isSeedLinkHelloFrame } = require('./seedlink-client');
+const { parseSeedLinkPacket, seedLinkHandshake, isSeedLinkHelloFrame, isOptionalHorizontalSelectorCommand } = require('./seedlink-client');
 
 test('SeedLink v4 packet envelope decodes station, sequence and payload', () => {
   const station = Buffer.from('KO_ABCD');
@@ -88,4 +88,12 @@ test('failed STATION, SELECT or DATA commands are isolated to the current statio
   assert.equal(isStationScopedHandshakeCommand('INFO STATIONS KO_*', null), false);
   assert.equal(isStationScopedHandshakeCommand('SLPROTO 4.0', null), false);
   assert.equal(isStationScopedHandshakeCommand('DATA', null), false);
+});
+
+
+test('only N/E channel selectors are optional; Z remains required', () => {
+  assert.equal(isOptionalHorizontalSelectorCommand('SELECT *_*_*_N:native'), true);
+  assert.equal(isOptionalHorizontalSelectorCommand('SELECT *_*_*_E:native'), true);
+  assert.equal(isOptionalHorizontalSelectorCommand('SELECT *_*_*_Z:native'), false);
+  assert.equal(isOptionalHorizontalSelectorCommand('STATION KO_MDUB'), false);
 });
