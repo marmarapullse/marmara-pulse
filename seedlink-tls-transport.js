@@ -59,6 +59,19 @@ class SeedLinkTlsTransport extends EventEmitter {
     this.socket.on('close', () => this._finish(1000, Buffer.from('upstream closed')));
   }
 
+  diagnostics() {
+    return {
+      readyState: this.readyState,
+      bytesRead: Number(this.socket?.bytesRead) || 0,
+      bytesWritten: Number(this.socket?.bytesWritten) || 0,
+      authorized: this.socket?.authorized === true,
+      authorizationError: this.socket?.authorizationError || null,
+      remoteAddress: this.socket?.remoteAddress || null,
+      remotePort: this.socket?.remotePort || null,
+      bufferedBytes: this.buffer.length
+    };
+  }
+
   send(data) {
     if (this.readyState !== OPEN || !this.socket || this.socket.destroyed) {
       throw new Error('SeedLink TLS transport is not open');
