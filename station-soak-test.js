@@ -4,6 +4,7 @@ const baseUrl = String(process.env.BASE_URL || '').replace(/\/+$/, '');
 const durationMs = Math.max(60_000, Number(process.env.DURATION_MINUTES || 60) * 60_000);
 const intervalMs = Math.max(1000, Number(process.env.POLL_SECONDS || 5) * 1000);
 const outputPath = process.env.OUTPUT_FILE || 'station-soak-report.json';
+const { evaluateStationSoak } = require('./station-soak-evaluator');
 
 if (!baseUrl) {
   console.error('BASE_URL gerekli. Örnek: BASE_URL=https://marmara-pulse-1.onrender.com npm run test:station-soak');
@@ -27,7 +28,7 @@ const report = {
 
 function stationStats(id) {
   if (!history.has(id)) {
-    history.set(id, { observations: 0, advancedSamples: 0, lastSampleAt: null, lastAdvanceObservedAt: null, longestAdvanceGapMs: 0, longestSampleGapMs: 0, duplicateSamplePolls: 0, livePolls: 0, delayedPolls: 0, gapEvents: 0, maxReportedGapMs: 0, sampleRates: new Set() });
+    history.set(id, { observations: 0, advancedSamples: 0, lastSampleAt: null, lastAdvanceObservedAt: null, longestAdvanceObservationGapMs: 0, duplicateSamplePolls: 0, livePolls: 0, delayedPolls: 0, gapEvents: 0, maxReportedGapMs: 0, sampleRates: new Set() });
   }
   return history.get(id);
 }
@@ -60,13 +61,7 @@ async function poll() {
         } else {
           if (stat.lastAdvanceObservedAt != null) {
             const advanceGap = observedAt - stat.lastAdvanceObservedAt;
-            stat.longestAdvanceGapMs = Math.max(stat.longestAdvanceGapMs, advanceGap);
-          }
-          if (stat.lastSampleAt != null) {
-            const sampleGap = sampleAt - stat.lastSampleAt;
-            if (Number.isFinite(sampleGap) && sampleGap > 0) {
-              stat.longestSampleGapMs = Math.max(stat.longestSampleGapMs, sampleGap);
-            }
+            stat.longestAdvanceObservationGapMs = Math.max(stat.longestAdvanceObservationGapMs, advanceGap);
           }
           stat.advancedSamples++;
           stat.lastAdvanceObservedAt = observedAt;
@@ -115,10 +110,20 @@ async function poll() {
     delete report.stations[id].lastAdvanceObservedAt;
     delete report.stations[id].lastSampleAt;
   }
+  report.summary = evaluateStationSoak(report, {
+    minPollSuccessRatio: Number(process.env.MIN_POLL_SUCCESS_RATIO || 0.99),
+    minLivePollRatio: Number(process.env.MIN_LIVE_POLL_RATIO || 0.95),
+    minFreshStations: Number(process.env.MIN_FRESH_STATIONS || 1),
+    minAdvancingSamples: Number(process.env.MIN_ADVANCING_SAMPLES || 10),
+    maxAllowedGapMs: Number(process.env.MAX_ALLOWED_SAMPLE_GAP_MS || 2000),
+    minimumDurationRatio: Number(process.env.MIN_DURATION_RATIO || 0.99)
+  });
   const fs = require('node:fs');
   fs.writeFileSync(outputPath, JSON.stringify(report, null, 2));
-  console.log('60 dakika testi tamamlandı. Rapor: ' + outputPath);
-  console.log('Başarısız sorgu: ' + report.failedPolls + '/' + report.pollCount);
+  console.log('60 dakika testi ' + (report.summary.passed ? 'GEÇTİ' : 'KALDI') + '. Rapor: ' + outputPath);
+  console.log('Başarılı sorgu oranı: ' + (report.summary.pollSuccessRatio * 100).toFixed(2) + '%');
+  console.log('Taze ve ilerleyen istasyon: ' + report.summary.passingFreshStations.length + '/' + report.summary.stationsObserved);
+  if (!report.summary.passed) process.exitCode = 1;
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
