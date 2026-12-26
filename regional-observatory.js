@@ -63,7 +63,7 @@
       return '<button type="button" class="regional-station-card ' + (selected ? 'is-selected' : '') + '" data-station-id="' + escapeHtml(station.id) + '">' +
         '<span class="regional-station-top"><b>' + escapeHtml(station.code) + '</b>' + statusMarkup(station) + '</span>' +
         '<strong>' + escapeHtml(station.name) + '</strong><small>' + escapeHtml(station.province) + ' · ' + escapeHtml(station.tier === 'anchor' ? 'Ana istasyon' : 'Bölgesel istasyon') + '</small>' +
-        '<span class="regional-station-meta"><i>' + escapeHtml(sampleRateText) + '</i><i>' + escapeHtml(latency) + '</i><i>' + escapeHtml(age) + '</i></span></button>';
+        '<span class="regional-station-meta"><i>' + escapeHtml(sampleRateText) + '</i><i>' + escapeHtml(latency) + '</i><i>' + escapeHtml(age) + '</i><i>' + escapeHtml(rawAge) + '</i></span></button>';
     }).join('');
     list.querySelectorAll('[data-station-id]').forEach(button => button.addEventListener('click', () => selectStation(button.dataset.stationId)));
     renderSelected();
@@ -152,7 +152,7 @@
     $('#regionalUpstreamLatency').textContent = fmtMs(station.upstreamLatencyMs);
     $('#regionalProcessingTime').textContent = fmtMs(station.processingMs);
     $('#regionalGapCount').textContent = station.continuityGapCount ? String(station.continuityGapCount) : '0';
-    $('#regionalCalibration').textContent = buffers.has(station.id) ? 'Kalibre edilmiş SeedLink dalgası alındı' : 'Gerçek dalga paketi bekleniyor';
+    $('#regionalCalibration').textContent = buffers.has(station.id) ? 'Kalibre edilmiş SeedLink dalgası alındı' : station.rawPacketCount > 0 ? 'Ham SeedLink paketi geliyor; alet yanıtı / kalibrasyon işlemi bekleniyor.' : 'Gerçek dalga paketi bekleniyor';
     drawWaveform();
   }
 
