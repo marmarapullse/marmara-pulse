@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const WebSocket = require('ws');
 const net = require('node:net');
 const { parseSeedLinkPacket, isSeedLinkHelloFrame } = require('./seedlink-client');
+const { SeedLinkTlsTransport } = require('./seedlink-tls-transport');
 const { DEFAULT_SEEDLINK_ENDPOINTS } = require('./seedlink-providers');
 const { REGIONAL_STATION_IDS } = require('./regional-network');
 
@@ -261,6 +262,139 @@ async function probeConnection(provider, url) {
   return result;
 }
 
+async function openTlsTransport(url) {
+  return new Promise((resolve, reject) => {
+    let transport;
+    try {
+      transport = new SeedLinkTlsTransport(url, { connectTimeoutMs: CONNECT_TIMEOUT_MS });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const timer = setTimeout(() => {
+      try { transport.terminate(); } catch {}
+      reject(new Error('SeedLink TLS açılış zaman aşımı: ' + url));
+    }, CONNECT_TIMEOUT_MS);
+    transport.once('open', () => { clearTimeout(timer); resolve(transport); });
+    transport.once('error', error => { clearTimeout(timer); reject(error); });
+  });
+}
+
+async function probeTlsConnection(provider, url) {
+  const result = {
+    provider: provider.name,
+    url,
+    transportConnected: false,
+    helloReceived: false,
+    protocolVersion: null,
+    infoStationsReceived: false,
+    providerStationCount: null,
+    targetStationsOffered: [],
+    stationSubscriptions: [],
+    rawPacketsByStation: {},
+    rawPacketCount: 0,
+    errors: []
+  };
+  let transport, queue;
+  try {
+    transport = await openTlsTransport(url);
+    result.transportConnected = true;
+    queue = new MessageQueue(transport);
+    transport.send('HELLO\\r\\n');
+    const hello = await queue.waitFor(
+      message => isSeedLinkHelloFrame(message.buffer) || /SeedLink\\s+v/i.test(message.text),
+      COMMAND_TIMEOUT_MS,
+      'SeedLink TLS HELLO'
+    );
+    result.helloReceived = true;
+    const banner = hello.buffer.toString('utf8');
+    const version = banner.match(/SeedLink\\s+v([0-9.]+)/i);
+    result.protocolVersion = version ? version[1] : 'banner-received';
+    await command(queue, transport, 'SLPROTO 4.0');
+    await command(queue, transport, 'USERAGENT marmara-pulse-tls-probe/1.0');
+
+    transport.send('INFO STATIONS KO_*\\r\\n');
+    let parsedInfo = null;
+    try {
+      const infoMessage = await queue.waitFor(
+        message => Boolean(parseInfoMessage(message)) || messageLine(message).startsWith('ERROR'),
+        COMMAND_TIMEOUT_MS * 2,
+        'TLS INFO STATIONS KO_*'
+      );
+      if (messageLine(infoMessage).startsWith('ERROR')) throw new Error(messageLine(infoMessage));
+      parsedInfo = parseInfoMessage(infoMessage);
+      if (!parsedInfo?.json) throw new Error(parsedInfo?.error || 'INFO STATIONS JSON yanıtı geçersiz.');
+    } catch (error) {
+      result.errors.push('INFO STATIONS: ' + error.message);
+    }
+
+    const candidates = parsedInfo?.json
+      ? selectRegionalStationIds(parsedInfo.json)
+      : [...REGIONAL_STATION_IDS].sort();
+    if (parsedInfo?.json) {
+      result.infoStationsReceived = true;
+      result.providerStationCount = Array.isArray(parsedInfo.json.station) ? parsedInfo.json.station.length : 0;
+      result.targetStationsOffered = candidates;
+      result.stationDiscoveryMethod = 'SeedLink v4 INFO STATIONS KO_* over TLS';
+    } else {
+      result.stationDiscoveryMethod = 'direct regional allowlist over TLS; INFO STATIONS unavailable';
+    }
+
+    for (const stationId of candidates) {
+      const sub = { station: stationId, stationAccepted: false, selectAccepted: false, dataAccepted: false, error: null };
+      try {
+        await command(queue, transport, 'STATION ' + stationId.replace('.', '_'));
+        sub.stationAccepted = true;
+        await command(queue, transport, 'SELECT *_*_*_Z:native');
+        sub.selectAccepted = true;
+        await command(queue, transport, 'DATA');
+        sub.dataAccepted = true;
+        if (!parsedInfo?.json) result.targetStationsOffered.push(stationId);
+      } catch (error) {
+        sub.error = error.message;
+      }
+      result.stationSubscriptions.push(sub);
+    }
+    result.targetStationsOffered = [...new Set(result.targetStationsOffered)].sort();
+    result.subscribedStations = result.stationSubscriptions.filter(item => item.dataAccepted).map(item => item.station);
+    if (result.subscribedStations.length) {
+      transport.send('END\\r\\n');
+      const deadline = Date.now() + PACKET_WINDOW_MS;
+      while (Date.now() < deadline) {
+        const remaining = deadline - Date.now();
+        try {
+          const message = await queue.waitFor(
+            candidate => candidate.isBinary && Boolean(parseSeedLinkPacket(candidate.buffer)),
+            Math.min(remaining, 1000),
+            'TLS waveform packet window'
+          );
+          const packet = parseSeedLinkPacket(message.buffer);
+          if (!packet || packet.format === 'J') continue;
+          const stationId = normalizeStationId(packet.stationId);
+          if (!REGIONAL_STATION_IDS.has(stationId)) continue;
+          result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
+          result.rawPacketCount++;
+        } catch (error) {
+          if (!/zaman aşımı/.test(error.message)) {
+            result.errors.push(error.message);
+            break;
+          }
+        }
+      }
+    }
+  } catch (error) {
+    result.errors.push(error.message || String(error));
+  } finally {
+    try { transport?.close(1000, 'TLS provider probe complete'); } catch {}
+    setTimeout(() => { try { transport?.terminate(); } catch {} }, 150).unref?.();
+  }
+  result.transportTranscript = queue?.transcript || [];
+  result.rawStationsSeen = Object.keys(result.rawPacketsByStation).sort();
+  result.subscribedStations = result.stationSubscriptions.filter(item => item.dataAccepted).map(item => item.station);
+  result.completedAt = new Date().toISOString();
+  return result;
+}
+
 class TcpFrameQueue {
   constructor(socket) {
     this.buffer = Buffer.alloc(0);
@@ -495,7 +629,9 @@ async function runProbe(providers = DEFAULT_SEEDLINK_ENDPOINTS) {
   for (const provider of providers) {
     let selected = null;
     for (const url of connectionUrls(provider)) {
-      selected = await probeConnection(provider, url);
+      selected = url.startsWith('seedlink+tls://')
+        ? await probeTlsConnection(provider, url)
+        : await probeConnection(provider, url);
       report.providers.push(selected);
       if (selected.helloReceived) break;
     }
@@ -519,7 +655,7 @@ function providerProbeExitCode(report) {
   return Number(report?.summary?.totalRawTargetPackets) > 0 ? 0 : 1;
 }
 
-module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue, providerProbeExitCode };
+module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue, probeTlsConnection, providerProbeExitCode };
 
 if (require.main === module) {
   runProbe().then(report => {
