@@ -1,0 +1,49 @@
+name: Node live three-component integration observation
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      duration_seconds:
+        description: Live observation duration (seconds)
+        required: true
+        default: "75"
+        type: string
+      require_three_components:
+        description: Fail unless the Node service observes a fresh aligned E/N/Z station
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  node-live-three-component:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Marmara Pulse dependencies
+        run: npm install
+      - name: Start the actual Node service and observe its live E/N/Z pipeline
+        timeout-minutes: 3
+        run: node node-three-component-integration-test.js
+        env:
+          PORT: "38991"
+          DURATION_SECONDS: ${{ inputs.duration_seconds || '75' }}
+          POLL_SECONDS: "3"
+          REQUIRE_THREE_COMPONENTS: ${{ inputs.require_three_components && '1' || '0' }}
+          OUTPUT_FILE: node-three-component-integration-report.json
+      - name: Upload Node three-component integration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marmara-pulse-node-three-component-integration
+          path: node-three-component-integration-report.json
+          if-no-files-found: warn
+          retention-days: 30
