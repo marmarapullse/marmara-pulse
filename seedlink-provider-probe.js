@@ -160,6 +160,7 @@ async function probeConnection(provider, url) {
     targetStationsOffered: [],
     stationSubscriptions: [],
     rawPacketsByStation: {},
+    rawChannelsByStation: {},
     rawPacketCount: 0,
     errors: []
   };
@@ -306,6 +307,7 @@ async function probeTlsConnection(provider, url) {
     targetStationsOffered: [],
     stationSubscriptions: [],
     rawPacketsByStation: {},
+    rawChannelsByStation: {},
     rawPacketCount: 0,
     addressAttempts: [],
     errors: []
