@@ -33,9 +33,12 @@ const SEEDLINK_USER_AGENT = 'marmara-pulse/2.2.3';
 
 // Ağ başına komut grupları: bir ağ sunucu tarafından reddedilirse yalnızca o grup atlanır,
 // bağlantının geri kalanı (diğer ağlar) kullanılabilir kalır.
-function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL'], stationSubscriptions = null) {
+function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL'], stationSubscriptions = null, components = ['Z']) {
   const header = ['SLPROTO 4.0', `USERAGENT ${SEEDLINK_USER_AGENT}`];
   const groups = [];
+  const selectedComponents = [...new Set((Array.isArray(components) ? components : ['Z']).map(value => String(value).toUpperCase()).filter(value => ['Z', 'N', 'E'].includes(value)))];
+  const selectCommands = selectedComponents.map(component => `SELECT *_*_*_${component}:native`);
+  if (!selectCommands.length) throw new Error('At least one supported SeedLink component selector is required.');
   if (Array.isArray(stationSubscriptions)) {
     for (const item of stationSubscriptions) {
       const network = String(item?.network || '').toUpperCase();
@@ -45,13 +48,13 @@ function seedLinkHandshakePlan(networks = ['KO', 'IJ', 'TL'], stationSubscriptio
       const groupKey = `${network}.${station}`;
       groups.push({
         network: groupKey, networkCode: network, station, stationId,
-        commands: [`STATION ${stationId}`, 'SELECT *_*_*_Z:native', 'DATA']
+        commands: [`STATION ${stationId}`, ...selectCommands, 'DATA']
       });
     }
   } else {
     for (const network of networks) {
       if (!/^[A-Z0-9_]{1,12}$/.test(network)) continue;
-      groups.push({ network, networkCode: network, stationId: `${network}_*`, commands: [`STATION ${network}_*`, 'SELECT *_*_*_Z:native', 'DATA'] });
+      groups.push({ network, networkCode: network, stationId: `${network}_*`, commands: [`STATION ${network}_*`, ...selectCommands, 'DATA'] });
     }
   }
   return { header, groups };
