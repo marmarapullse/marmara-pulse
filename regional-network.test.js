@@ -40,3 +40,12 @@ test('regional status carries measured sample rate, upstream latency and continu
   assert.equal(snapshot.continuityGapCount, 2);
   assert.equal(regionalStationSnapshot(station, null, now).status, 'awaiting-data');
 });
+
+test('browser observatory accepts only calibrated live SeedLink waveforms from the allowlist', () => {
+  const js = fs.readFileSync(new URL('./regional-observatory.js', `file://${__filename}`), 'utf8');
+  assert.match(js, /message\.source !== 'seedlink'/);
+  assert.match(js, /message\.delayed === true/);
+  assert.match(js, /message\.calibrated !== true/);
+  assert.match(js, /message\.responseCorrected !== true/);
+  assert.match(js, /state\.stations\.some\(station => station\.id === stationId\)/);
+});
