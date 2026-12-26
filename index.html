@@ -1658,6 +1658,7 @@ async function refreshStationBridgeHealth(){
     const liveNode=$('commandLiveCount');if(liveNode)liveNode.textContent=String(liveCount);
     if(age>=0&&age<10000){stationConnectionState(`MARMARA SEEDLINK · ${sl.calibratedPackets||0} kalibre paket · 5 sn altı: ${h.liveUnderFiveSecondsStationCount||0} · veri yaşı ${Math.round(age/1000)} sn · ${(sl.stationMeasurements||[]).map(x=>x.station).slice(0,4).join(', ')}`,'ok');}
     else if(h.waveformMode==='fdsn-archive-secondary'&&Number(h.archiveDataFeeds)>0){const archiveAge=h.lastDataAt?Math.max(0,Date.now()-Number(h.lastDataAt)):null;stationConnectionState(`FDSN arşiv verisi · ${h.archiveDataFeeds} istasyon · ${archiveAge===null?'gecikme bilinmiyor':(archiveAge/1000).toFixed(0)+' sn'} · yalnız görüntüleme; SeedLink canlı akışı değildir.`,'warn');}
+    else if(Array.isArray(h.archiveStatus)&&h.archiveStatus.length){const detail=h.archiveStatus.map(x=>`${x.station}: ${x.lastError||'ilk doğrulanmış arşiv örneği bekleniyor'}`).slice(0,2).join(' · ');stationConnectionState(`FDSN arşiv denetimi · ${detail} · gecikmeli veri, yalnız görüntüleme.`,'warn');}
     else if(sl.connected){stationConnectionState(`SeedLink bağlantısı var; Marmara kabul ölçütlerini karşılayan dalga paketi bekleniyor. Alınan çerçeve: ${sl.packets||0}.`,'warn');}
     else if(h.lastDataAt&&Date.now()-Number(h.lastDataAt)>=0&&Date.now()-Number(h.lastDataAt)<30000){stationConnectionState('Gecikmeli istasyon verisi alınıyor. SeedLink sürekli akışı doğrulanmadı.','warn');}
     else stationConnectionState(`Gerçek istasyon verisi henüz alınmadı. ${sl.lastError||'Sunucu bağlantı kurmayı deniyor.'}`,'warn');
@@ -2018,7 +2019,7 @@ async function autoStartStationFeeds(){
     const health=await response.json();
     const count=Number(health.archiveDataFeeds)||0;
     if(count>0)koeriSetStatus(`${count} izinli FDSN arşiv istasyonu sunucu arka planında veri sağlıyor. Gecikmeli · yalnızca görüntüleme/kalite kontrol.`,'ok');
-    else koeriSetStatus('KO.GOYN ve KO.UVEZ için sunucu arka planında arşiv sorguları sürüyor; ilk doğrulanmış örnek henüz gelmedi.','warn');
+    else{const detail=(health.archiveStatus||[]).map(x=>`${x.station}: ${x.lastError||'ilk örnek bekleniyor'}`).join(' · ');koeriSetStatus(`KO.GOYN ve KO.UVEZ için arka plan FDSN sorguları sürüyor. ${detail}`,'warn');}
   }catch(error){koeriSetStatus('Arşiv akışı sağlık bilgisi alınamadı: '+error.message,'warn');}
   return;
   const select=$('koeriStation');
