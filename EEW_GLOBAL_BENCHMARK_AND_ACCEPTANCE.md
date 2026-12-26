@@ -55,14 +55,14 @@ Taiwan's real-time seismic network uses three-component observations transmitted
 | A1 Transport | TCP/TLS/WebSocket connection established | Provider endpoint is reachable |
 | A2 Protocol | SeedLink greeting and commands accepted | Protocol session works |
 | A3 Station | Provider catalogue or direct subscription confirms target station | Provider offers this station |
-| A4 Raw waveform | Real MiniSEED packet decoded with source ID and sample time | Raw data arrived; freshness must still be measured |
+| A4 Raw waveform | SeedLink data frame parsed, followed by MiniSEED record decode with source ID and sample time | Raw data arrived; freshness must still be measured |
 | A5 Live stream | Repeated advancing samples, acceptable sample age, no unacceptable continuity gaps | Stream met the defined live criteria during the measured interval |
 | A6 Calibrated motion | Correct time-matched StationXML response, full-stage correction, physical units and plausibility checks | This channel's waveform was response-corrected |
 | A7 Regional event candidate | Independent station evidence, phase/quality checks, timing and spatial consistency | Experimental event candidate; not a public warning |
 | A8 Validated decision | Independently evaluated source solution, uncertainty, exposed-area estimate, false/missed alert assessment and approved decision policy | Decision is eligible for the separately authorised delivery process |
 | A9 Delivery | Alert server, partner/device receipt and end-to-end latency measured | Notification delivery was confirmed for the measured recipients |
 
-A successful handshake is not data. A station catalogue entry is not a live stream. A 100 Hz sample rate is not a latency measurement. A mathematically valid response curve is not proof that a real waveform was calibrated. A locally generated test packet is not field evidence.
+A successful handshake is not data. A station catalogue entry is not a live stream. A SeedLink frame envelope is not yet a decoded MiniSEED sample series. A 100 Hz sample rate is not a latency measurement. A mathematically valid response curve is not proof that a real waveform was calibrated. A locally generated test packet is not field evidence.
 
 ## 5. Current evidence in this branch
 
@@ -79,7 +79,7 @@ Inventory coordinates and instrument labels are descriptive metadata; they do no
 ### Live provider evidence
 
 - EarthScope SeedLink v4 WebSocket endpoint: `wss://rtserve.earthscope.org/seedlink`.
-- The latest WSS probe completed the handshake, discovered nine stations in the provider catalogue, found KO.MDUB among the regional targets, accepted STATION/SELECT/DATA and decoded three raw target packets in its 15-second observation window.
+- The latest WSS probe completed the handshake, discovered nine stations in the provider catalogue, found KO.MDUB among the regional targets, accepted STATION/SELECT/DATA and received four recognised raw SeedLink target data frames in its 15-second observation window.
 - The other seven target stations were not listed by this provider in that test.
 - ORFEUS ODC was confirmed as native SeedLink v3.3 TCP on port 18000; its observed catalogue contained no target station. It is not a regional live fallback.
 - The official Python client test on the latest run did not capture target packets. EarthScope TCP port 18000 was unreachable from that runner. The test has now been expanded to try the documented TLS port 18500 as well; the result must be checked in the next workflow run.
