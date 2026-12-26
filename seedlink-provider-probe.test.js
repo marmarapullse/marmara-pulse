@@ -35,3 +35,26 @@ test('SeedLink command acknowledgements are recognized in both text and binary W
   assert.equal(messageLine({ isBinary:true, text:'', buffer:Buffer.from(crlf,'ascii') }), 'OK');
   assert.equal(messageLine({ isBinary:true, text:'', buffer:Buffer.from(errorLine,'ascii') }), 'ERROR STATION unavailable');
 });
+
+
+test('legacy SeedLink v3 TCP frame parser extracts the station from a 520-byte MiniSEED packet', async () => {
+  const { TcpFrameQueue } = require('./seedlink-provider-probe');
+  const { EventEmitter } = require('node:events');
+  const socket = new EventEmitter();
+  const queue = new TcpFrameQueue(socket);
+  const frame = Buffer.alloc(520);
+  frame.write('SL',0,'ascii');
+  frame.write('00ABCD',2,'ascii');
+  const record = frame.subarray(8);
+  record.write('SAUV',8,'ascii');
+  record.write('00',13,'ascii');
+  record.write('HHZ',15,'ascii');
+  record.write('KO',18,'ascii');
+  socket.emit('data',frame.subarray(0,100));
+  socket.emit('data',frame.subarray(100));
+  const message = await queue.waitFor(item=>item.type==='legacy-packet',100,'legacy test packet');
+  assert.equal(message.packet.stationId,'KO_SAUV');
+  assert.equal(message.packet.sequence,'00ABCD');
+  assert.equal(message.packet.channel,'HHZ');
+  assert.equal(message.packet.payload.length,512);
+});
