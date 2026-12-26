@@ -257,8 +257,11 @@ test('station list and map expose only stations meeting Marmara and strict laten
   assert.match(admission, /age>=10000/);
   assert.match(admission, /return inMarmara\|\|age<=5000/);
   assert.match(html, /const acceptedRecords=getAcceptedStationRecords\(now\)/);
-  assert.match(server, /assessStationData\(out\.station, admissionAgeMs\)/);
-  assert.match(server, /maxAgeMs: 9999/);
+  assert.match(server, /assessArchiveStationData\(out\.station,ageMs\)/);
+  assert.match(server, /assessArchiveStationData\(decoded\.station, ageMs\)/);
+  assert.match(server, /maxAgeMs:ARCHIVE_MAX_AGE_MS/);
+  assert.match(server, /startBackgroundArchiveFeeds\(\)/);
+  assert.match(html, /ARCHIVE_DISPLAY_MAX_AGE_MS/);
   assert.match(html, /5–10 sn/);
   assert.match(html, /10 saniye ve üzeri veri gösterilmez/);
 });
