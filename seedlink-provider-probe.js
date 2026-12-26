@@ -31,6 +31,13 @@ function selectRegionalStationIds(info, allowed = REGIONAL_STATION_IDS) {
     .filter(id => id && allowed.has(id)))].sort();
 }
 
+function miniSeed2ChannelCode(payload) {
+  const bytes = Buffer.isBuffer(payload) ? payload : Buffer.from(payload || []);
+  if (bytes.length < 20) return null;
+  const channel = bytes.subarray(15, 18).toString('ascii').trim().toUpperCase();
+  return /^[A-Z0-9]{3}$/.test(channel) ? channel : null;
+}
+
 function connectionUrls(provider) {
   const urls = [provider.url];
   if (provider.url.startsWith('wss://eida.orfeus-eu.org:18000')) {
@@ -246,12 +253,9 @@ async function probeConnection(provider, url) {
         const stationId = normalizeStationId(packet.stationId);
         if (!REGIONAL_STATION_IDS.has(stationId)) continue;
         result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
-        if (packet.format === '2' && packet.payload.length >= 20) {
-          const channel = packet.payload.subarray(15, 18).toString('ascii').trim();
-          if (/^[A-Z0-9]{3}$/.test(channel)) {
-            result.rawChannelsByStation[stationId] ||= {};
-            result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
-          }
+        const channel = packet.format === '2' ? miniSeed2ChannelCode(packet.payload) : null;
+        if (channel) {
+          result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
         }
         result.rawPacketCount++;
       } catch (error) {
@@ -430,12 +434,9 @@ async function probeTlsConnection(provider, url) {
           const stationId = normalizeStationId(packet.stationId);
           if (!REGIONAL_STATION_IDS.has(stationId)) continue;
           result.rawPacketsByStation[stationId] = (result.rawPacketsByStation[stationId] || 0) + 1;
-          if (packet.format === '2' && packet.payload.length >= 20) {
-            const channel = packet.payload.subarray(15, 18).toString('ascii').trim();
-            if (/^[A-Z0-9]{3}$/.test(channel)) {
-              result.rawChannelsByStation[stationId] ||= {};
-              result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
-            }
+          const channel = packet.format === '2' ? miniSeed2ChannelCode(packet.payload) : null;
+          if (channel) {
+            result.rawChannelsByStation[stationId][channel] = (result.rawChannelsByStation[stationId][channel] || 0) + 1;
           }
           result.rawPacketCount++;
         } catch (error) {
@@ -723,7 +724,7 @@ function providerProbeExitCode(report) {
   return Number(report?.summary?.totalRawTargetPackets) > 0 ? 0 : 1;
 }
 
-module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue, probeTlsConnection, providerProbeExitCode };
+module.exports = { normalizeStationId, selectRegionalStationIds, connectionUrls, messageLine, runProbe, probeOrfeusTcp, TcpFrameQueue, probeTlsConnection, providerProbeExitCode, miniSeed2ChannelCode };
 
 if (require.main === module) {
   runProbe().then(report => {
