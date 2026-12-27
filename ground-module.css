@@ -189,3 +189,24 @@
  #view-ground .soil-sticky{margin-bottom:13px}
 }
 @media(prefers-reduced-motion:reduce){#view-ground *{scroll-behavior:auto!important;transition:none!important}}
+
+/* 2026-12: konuma bağlı analiz ve mimari model sunumu */
+#view-ground .soil-live-analysis{margin:18px 0 22px;padding:18px;border:1px solid #cbd9e3;border-radius:18px;background:linear-gradient(145deg,#f8fbfd,#edf4f7);color:#203746}
+.soil-analysis-placeholder{padding:18px;color:#536b78}
+.soil-analysis-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.55fr);gap:14px;align-items:stretch;margin-bottom:14px}
+.soil-analysis-top>div:first-child{padding:8px 4px}
+.soil-analysis-top small,.soil-analysis-card>small,.soil-analysis-risk small{display:block;font-size:10px;letter-spacing:.12em;font-weight:800;color:#637b89}
+.soil-analysis-top h3{font-size:clamp(18px,2vw,25px);margin:7px 0;color:#173548}
+.soil-analysis-top p{font-size:12px;color:#607785;margin:0}
+.soil-analysis-risk{border-radius:14px;padding:15px;background:#18394b;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.soil-analysis-risk small{color:#b9d0dc}.soil-analysis-risk b{font-size:23px;margin:5px 0}.soil-analysis-risk span{font-size:11px;line-height:1.5;color:#d2e0e7}
+.soil-analysis-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.soil-analysis-card{padding:15px;border:1px solid #d5e0e5;border-radius:13px;background:#fff;min-width:0}
+.soil-analysis-card>b{display:block;font-size:16px;color:#23485b;margin:7px 0}.soil-analysis-card>b.warn{color:#a15c1b}.soil-analysis-card>b.neutral{color:#4c6471}
+.soil-analysis-card p{font-size:12px;line-height:1.55;color:#526b78;margin:0}
+.soil-analysis-chart{margin-top:12px;padding:16px;background:#fff;border:1px solid #d5e0e5;border-radius:14px}
+.soil-chart-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}.soil-chart-head b,.soil-chart-head span{display:block}.soil-chart-head span{font-size:11px;color:#6a7f89;margin-top:3px}.soil-chart-head strong{font-size:22px;color:#23485b}
+.soil-meter{margin:12px 0}.soil-meter>div{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.soil-meter b{font-size:12px;color:#294757}.soil-meter span{font-size:10px;color:#738792;flex:1}.soil-meter strong{font-size:12px;color:#294757}.soil-meter>i{display:block;height:8px;border-radius:20px;background:#e6edf0;overflow:hidden;margin-top:6px}.soil-meter>i em{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#59a6b9,#2f718e)}
+.soil-analysis-chart>small{display:block;color:#71838b;font-size:10px;margin-top:10px}
+.soil-analysis-comment{margin-top:12px;padding:15px;border-left:3px solid #4e91a8;background:#e5eff3;border-radius:10px}.soil-analysis-comment b{color:#214658}.soil-analysis-comment p{font-size:12px;line-height:1.6;color:#435e6b}.soil-analysis-comment a{font-size:12px;color:#17688c;font-weight:700}
+@media(max-width:760px){.soil-analysis-top{grid-template-columns:1fr}.soil-analysis-grid{grid-template-columns:1fr}.soil-analysis-card{padding:13px}}
