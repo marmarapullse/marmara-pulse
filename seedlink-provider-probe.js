@@ -702,6 +702,8 @@ async function runProbe(providers = [
   { name: 'ORFEUS public SeedLink', url: 'wss://eida.orfeus-eu.org:18000' },
   { name: 'GEOFON public SeedLink', url: 'tcp://geofon.gfz.de:18000' },
   { name: 'EIDA BGR public SeedLink', url: 'tcp://eida.bgr.de:18000' },
+  { name: 'EIDA GEIN public SeedLink', url: 'tcp://eida.gein.noa.gr:18000' },
+  { name: 'EIDA GEIN2 public SeedLink', url: 'tcp://eida2.gein.noa.gr:18000' },
   { ...EXPERIMENTAL_TLS_ENDPOINT }
 ]) {
   const report = {
@@ -721,7 +723,7 @@ async function runProbe(providers = [
       report.providers.push(selected);
       if (selected.helloReceived) break;
     }
-    if (/orfeus|geofon|bgr/i.test(provider.name) && !selected?.helloReceived) {
+    if (/orfeus|geofon|bgr|gein/i.test(provider.name) && !selected?.helloReceived) {
       const tcp = await probeOrfeusTcp(provider);
       report.providers.push(tcp);
     }
