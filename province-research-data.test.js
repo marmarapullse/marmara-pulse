@@ -22,7 +22,7 @@ test('event identifiers are unique and coordinates and dates are valid', () => {
     assert.ok(Number.isFinite(e.latitude) && e.latitude >= -90 && e.latitude <= 90);
     assert.ok(Number.isFinite(e.longitude) && e.longitude >= -180 && e.longitude <= 180);
     assert.ok(Number.isFinite(e.magnitude));
-    assert.ok(/^\\d{4}-\\d{2}-\\d{2}T/.test(e.time));
+    assert.ok(/^\d{4}-\d{2}-\d{2}T/.test(e.time));
     assert.ok(expected[e.province] > 0);
     assert.equal(e.faultBranch, null, 'branch assignment must remain pending until geometry is validated');
   }
