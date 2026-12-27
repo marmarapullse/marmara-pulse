@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const { SeedLinkTlsTransport } = require('./seedlink-tls-transport');
+const { SeedLinkTcpTransport } = require('./seedlink-tcp-transport');
 const { summarizeStationFeeds, seedLinkTransportLabel } = require('./station-health-summary');
 const { StationEngine } = require('./station-core');
 const { assessEarlyWarningReadiness } = require('./early-warning-readiness');
@@ -1207,7 +1208,9 @@ function startSeedLinkBackground() {
   try {
     const ws = endpoint.url.startsWith('seedlink+tls://')
       ? new SeedLinkTlsTransport(endpoint.url, { connectTimeoutMs: 15000 })
-      : new WebSocket(endpoint.url, { handshakeTimeout: 15000, perMessageDeflate: false });
+      : endpoint.url.startsWith('seedlink+tcp://')
+        ? new SeedLinkTcpTransport(endpoint.url, { connectTimeoutMs: 15000 })
+        : new WebSocket(endpoint.url, { handshakeTimeout: 15000, perMessageDeflate: false });
     const sendSeedLinkCommand = (command) => {
       seedLinkState.protocolMessages.push({ at: Date.now(), line: `> ${command}` });
       if (seedLinkState.protocolMessages.length > 30) seedLinkState.protocolMessages.shift();
