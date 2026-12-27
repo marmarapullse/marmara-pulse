@@ -68,3 +68,7 @@
 .soil-history-facts article a{color:#80d6eb;font-size:11px;text-decoration:none}
 .soil-sim-toolbar button.active{border-color:#56b8d7;background:#1c4b61;color:#e8fbff}
 @media(max-width:760px){.soil-history-facts{grid-template-columns:1fr}}
+
+.soil-building-check{margin-top:12px;padding:12px 14px;border:1px solid #3d6579;border-radius:11px;background:#132f42;color:var(--soil-ink)}
+.soil-building-check b{font-size:12px;color:#9bdff0}.soil-building-check p{font-size:12px;color:var(--soil-muted);margin:6px 0}.soil-building-check small{font-size:10px;color:var(--soil-muted)}
+.soil-table td a{color:#84d7ed;text-decoration:none}.soil-table td a:hover{text-decoration:underline}
