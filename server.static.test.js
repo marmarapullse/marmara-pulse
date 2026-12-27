@@ -68,15 +68,15 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
 
   const groundCss = await get(`${base}/ground-module.css?v=1`);
   assert.equal(groundCss.status, 200);
-  assert.match(groundCss.headers['content-type'], /text\\/css/);
+  assert.match(groundCss.headers['content-type'], /text\/css/);
   assert.match(groundCss.body.toString(), /gm-warning/);
   const groundEngine = await get(`${base}/ground-engine.js?v=1`);
   assert.equal(groundEngine.status, 200);
-  assert.match(groundEngine.headers['content-type'], /application\\/javascript/);
+  assert.match(groundEngine.headers['content-type'], /application\/javascript/);
   assert.match(groundEngine.body.toString(), /const PROFILES/);
   const groundUi = await get(`${base}/ground-module.js?v=1`);
   assert.equal(groundUi.status, 200);
-  assert.match(groundUi.headers['content-type'], /application\\/javascript/);
+  assert.match(groundUi.headers['content-type'], /application\/javascript/);
   assert.match(groundUi.body.toString(), /function renderShell/);
 
   const uxCss = await get(`${base}/pulse-alert-ux.css?v=1`);
