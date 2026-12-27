@@ -75,6 +75,15 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   assert.match(uxJs.headers['content-type'], /application\/javascript/);
   assert.match(uxJs.body.toString(), /MarmaraPulseVerifiedAlert/);
 
+  const stationPage = await get(`${base}/station.html?embed=1`);
+  assert.equal(stationPage.status, 200);
+  assert.match(stationPage.headers['content-type'], /text\/html/);
+  assert.match(stationPage.body.toString(), /İstasyon Ağı/);
+  const stationJs = await get(`${base}/station-dashboard.js?v=1`);
+  assert.equal(stationJs.status, 200);
+  assert.match(stationJs.headers['content-type'], /application\/javascript/);
+  assert.match(stationJs.body.toString(), /station-health/);
+
   const cfg = JSON.parse((await get(`${base}/config`)).body.toString());
   assert.equal(cfg.googleClientId, 'test-client-id.apps.googleusercontent.com');
 
