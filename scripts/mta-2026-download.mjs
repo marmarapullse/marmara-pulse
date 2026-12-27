@@ -6,9 +6,35 @@ const outDir = path.resolve('artifacts');
 await fs.mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1440, height: 1000 } });
+const networkMetadata = [];
+const pendingCaptures = [];
+let captureIndex = 0;
+page.on('response', response => {
+  pendingCaptures.push((async () => {
+    const url = response.url();
+    const headers = response.headers();
+    const contentType = headers['content-type'] || '';
+    if (response.status() !== 200 || !(/json|geojson|javascript|text\\/javascript/i.test(contentType) || /geojson|wfs|feature|arcgis|api\\//i.test(url))) return;
+    try {
+      const body = await response.body();
+      if (body.length > 80 * 1024 * 1024) return;
+      const index = String(++captureIndex).padStart(3, '0');
+      const isScript = /javascript/i.test(contentType) || /\\.js(?:\\?|$)/i.test(url);
+      const name = `mta-resource-${index}${isScript ? '.js' : '.json'}`;
+      await fs.writeFile(path.join(outDir, name), body);
+      networkMetadata.push({ url, status: response.status(), contentType, bytes: body.length, file: name, preview: body.toString('utf8', 0, Math.min(body.length, 240)).replace(/\\s+/g, ' ') });
+    } catch {}
+  })());
+});
 try {
   await page.goto('https://tdfh.mta.gov.tr/', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(9000);
+  const resourceUrls = await page.evaluate(() => performance.getEntriesByType('resource').map(x => x.name));
+  await fs.writeFile(path.join(outDir, 'mta-resource-urls.json'), JSON.stringify(resourceUrls, null, 2));
+  const scriptUrls = await page.locator('script[src]').evaluateAll(nodes => nodes.map(x => x.src));
+  await fs.writeFile(path.join(outDir, 'mta-script-urls.json'), JSON.stringify(scriptUrls, null, 2));
+  await Promise.allSettled(pendingCaptures);
+  await fs.writeFile(path.join(outDir, 'mta-network-responses.json'), JSON.stringify(networkMetadata, null, 2));
 
   async function clickText(pattern, timeout = 10000) {
     const locator = page.getByText(pattern).first();
