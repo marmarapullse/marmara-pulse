@@ -53,7 +53,7 @@ test('settlement and assessment return finite scenario values and the requested 
 
 test('the first-eight-metre compaction splits a crossing layer and leaves clay unchanged',()=>{
   const layers=[[4,5,70,1],[12,10,20,0],[20,18,10,0]];
-  assert.deepEqual(E.improveLayers(layers,8),[[4,5,70,1],[8,30,20,0],[12,10,20,0],[20,30,10,0]]);
+  assert.deepEqual(E.improveLayers(layers,8),[[4,5,70,1],[8,30,20,0],[12,10,20,0],[20,18,10,0]]);
 });
 
 test('interventions apply drainage, compaction, raft and pile parameters',()=>{
