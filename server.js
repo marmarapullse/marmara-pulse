@@ -1044,7 +1044,7 @@ function appendSeedLinkRecordBuffer({ network, station, location, channel, forma
   entry.lastAt = receivedAt;
   entry.lastReceivedAt = receivedAt;
 }
-const seedLinkThreeComponentResearch = new SeedLinkThreeComponentResearch({ allowedStations: REGIONAL_STATION_IDS });
+const seedLinkThreeComponentResearch = new SeedLinkThreeComponentResearch({ allowedStations: REGIONAL_STATION_IDS, windowSeconds: 10 });
 let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
 let seedLinkLastStatusLogAt = 0;
