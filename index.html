@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#07111f"><meta name="description" content="Marmara Pulse — Marmara deprem izleme ve bilimsel araştırma merkezi">
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://unpkg.com"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="/pulse-v2.css?v=5">
+<link rel="stylesheet" href="/pulse-v2.css?v=6">
 <title>Marmara Pulse · Deprem İzleme Merkezi</title>
 </head>
 <body>
@@ -51,7 +51,8 @@
 <div class="page-intro"><div class="eyebrow">VERİ KAYNAĞI VE ARAŞTIRMA YÖNTEMİ</div><h1>Araştırma Merkezi</h1><p>Uygulamaya eklenmiş AFAD tarihsel kataloğunun kapsamını, kaynağını ve bilimsel sınırlarını inceleyin.</p></div>
 <div class="stats-grid three"><article class="stat-card"><div class="stat-top"><span>Arşivdeki kayıt</span><span class="stat-icon blue">▤</span></div><strong id="research-records">—</strong><small>Sakarya · Düzce · Bolu · M≥2.0</small></article><article class="stat-card"><div class="stat-top"><span>Arşiv dönemi</span><span class="stat-icon green">✓</span></div><strong>2011–2026</strong><small>AFAD dışa aktarımı</small></article><article class="stat-card"><div class="stat-top"><span>Analiz durumu</span><span class="stat-icon amber">◷</span></div><strong id="research-state">Kontrol</strong><small>İl bazlı karşılaştırma</small></article></div>
 <article class="panel"><div class="panel-head"><div><h3>Arşiv kaynağı</h3><p>Kaynak dosya ve kayıt sayısı uygulamadaki veri paketiyle kontrol edilir.</p></div><span class="state-pill pending" id="archive-badge">Kontrol ediliyor</span></div><div class="archive-summary" id="archive-summary">AFAD arşivi yükleniyor…</div><div class="table-wrap"><table><thead><tr><th>Veri alanı</th><th>Durum</th><th>Açıklama</th></tr></thead><tbody id="archive-table"></tbody></table></div></article>
-<article class="panel research-method"><div class="panel-head"><div><h3>Karşılaştırmanın kapsamı</h3><p>Bu ekran neyi gösterir, neyi göstermez?</p></div></div><div class="two-cards"><div><b>Şu an üretilebilen analiz</b><p>2011–2026 AFAD kayıtlarının Sakarya, Düzce ve Bolu bazında yıllık sayım, büyüklük ve derinlik dağılımı.</p></div><div><b>Henüz üretilemeyen analiz</b><p>KAF kuzey ve güney kolu ayrımı. Bunun için kaynaklı, sayısal fay geometrisi ve uzman doğrulaması gerekir. İl sınırları fay kolu sınırı değildir.</p></div></div><button class="primary-button" data-view="history">2011–2026 karşılaştırmasını aç →</button></article>
+<article class="panel research-method"><div class="panel-head"><div><h3>Karşılaştırmanın kapsamı</h3><p>Bu ekran neyi gösterir, neyi göstermez?</p></div></div><div class="two-cards"><div><b>Şu an üretilebilen analiz</b><p>2011–2026 AFAD kayıtlarının Sakarya, Düzce ve Bolu bazında yıllık sayım, büyüklük ve derinlik dağılımı.</p></div><div><b>Henüz üretilemeyen analiz</b><p>KAF kuzey ve güney kolu ayrımı. Bunun için kaynaklı, sayısal fay geometrisi ve uzman doğrulaması gerekir. İl sınırları fay kolu sınırı değildir.</p></div></div><button class="primary-button" data-view="history">2011–2026 karşılaştırmasını aç →</button>
+<a class="primary-button" href="/research.html">Sismotektonik Araştırma Laboratuvarını aç →</a></article>
 </section>
   <section class="view" id="view-stations">
 <div class="page-intro"><div class="eyebrow">KAYNAKLI İSTASYON ENVANTERİ VE ÖLÇÜM KALİTE KONTROLÜ</div><h1>İstasyon Ağı</h1><p>FDSN envanterindeki istasyonlar ile gerçekten kabul edilmiş, zaman damgalı ölçümler birbirinden ayrı gösterilir.</p></div>
@@ -89,5 +90,6 @@
  </div>
 </main>
 </div>
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script defer src="/pulse-v2.js?v=5"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="/pulse-v2.js?v=6"></script>
 </body></html>
