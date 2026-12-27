@@ -31,9 +31,9 @@ test('sequence explorer labels temporal neighbours as candidates, not confirmed 
 
 test('MTA 2026 geometry is validated and displayed while branch assignment remains under review', () => {
   assert.match(researchHtml, /Geometri doğrulama raporu/);
-  assert.match(html, /MTA Türkiye Diri Fay Haritası 2026/);
+  assert.match(researchHtml, /MTA Türkiye Diri Fay Haritası 2026/);
   assert.match(researchJs, /tdfh_24082026/);
-  assert.match(js, /MTA 2026 resmî fay katmanıyla birlikte gösteriliyor/);
+  assert.match(researchJs, /MTA 2026 resmî fay katmanıyla birlikte gösteriliyor/);
   const report = JSON.parse(fs.readFileSync(new URL('./mta-geometry-validation.json', 'file://' + __filename), 'utf8'));
   assert.equal(report.interpretation.branchAssignment, 'not_auto_assigned');
 });
@@ -75,7 +75,7 @@ test('MTA geometry summary records integrity checks and three-province event dis
 test('research map shows unassigned regional events with the official MTA WMS layer',()=>{
   assert.match(researchHtml,/MTA 2026 fayları ve AFAD olayları/);
   assert.match(researchJs,/L\.tileLayer\.wms/);
-  assert.match(js,/!branchGeometryReady/);
+  assert.match(researchJs,/!branchGeometryReady/);
 });
 
 test('research page JavaScript parses without syntax errors',()=>{
