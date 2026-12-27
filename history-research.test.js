@@ -27,10 +27,12 @@ test('sequence explorer labels temporal neighbours as candidates, not confirmed 
   assert.match(js, /Artçı adayı/);
 });
 
-test('north/south branch comparison remains withheld until authoritative geometry is imported', () => {
+test('MTA 2026 geometry is validated and displayed while branch assignment remains under review', () => {
+  assert.match(html, /Geometri doğrulama raporu/);
   assert.match(html, /MTA Türkiye Diri Fay Haritası 2026/);
-  assert.match(html, /Bu sürümde kuzey\/güney olay sayısı üretilmez/);
-  assert.match(js, /MTA sayısal fay geometrisi projeye aktarılıp uzman incelemesinden geçmeden/);
+  assert.match(js, /tdfh_24082026/);
+  assert.match(js, /MTA 2026 resmî fay katmanıyla birlikte gösteriliyor/);
+  assert.match(js, /not_auto_assigned/);
 });
 
 test('1999 Izmit case is separated from the 2011–2026 machine-readable archive', () => {
@@ -55,4 +57,18 @@ test('sequence explorer defaults to a symmetric seven-day window and exposes exa
   assert.ok(js.includes("timeZone:'Europe/Istanbul'"));
   assert.ok(js.includes('formatSequenceDelta'));
   assert.ok(js.includes('colspan="6"'));
+});
+
+test('MTA geometry summary records integrity checks and three-province event distances',()=>{
+  const report=JSON.parse(fs.readFileSync(new URL('./mta-geometry-validation.json','file://'+__filename),'utf8'));
+  assert.equal(report.geometryQuality.featureCount,12966);
+  assert.equal(report.geometryQuality.invalidCoordinateCount,0);
+  assert.equal(report.geometryQuality.nullGeometryCount,1);
+  assert.equal(report.eventProximity.eventCount,882);
+  assert.equal(report.interpretation.branchAssignment,'not_auto_assigned');
+});
+test('research map shows unassigned regional events with the official MTA WMS layer',()=>{
+  assert.match(html,/MTA 2026 fayları ve AFAD olayları/);
+  assert.match(js,/L\.tileLayer\.wms/);
+  assert.match(js,/!branchGeometryReady/);
 });
