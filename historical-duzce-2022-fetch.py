@@ -14,7 +14,7 @@ from obspy import UTCDateTime, read, read_inventory
 from filterpicker import filterpicker as FP
 
 BASE = "https://eida.koeri.boun.edu.tr/fdsnws"
-STATIONS = ["SAUV", "BOLI", "GOYN", "MDUB", "YUVA", "RUZG", "UVEZ", "GERE"]
+STATIONS = ["SAUV", "MDUB", "YUVA", "RUZG", "UVEZ"]
 START = UTCDateTime("2022-11-23T01:07:30")
 END = UTCDateTime("2022-11-23T01:10:30")
 OUT = "historical-duzce-2022-waveforms.json"
