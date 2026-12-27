@@ -103,9 +103,9 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
 });
 
 test('station waveform bridge remains available to the background processor without being shown as a public catalog feed', () => {
-  const server = fs.readFileSync(new URL('./server.js', \`file://\${__filename}\`), 'utf8');
-  const html = fs.readFileSync(new URL('./index.html', \`file://\${__filename}\`), 'utf8');
-  const app = fs.readFileSync(new URL('./pulse-v2.js', \`file://\${__filename}\`), 'utf8');
+  const server = fs.readFileSync(path.join(__dirname,'server.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname,'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname,'pulse-v2.js'), 'utf8');
   assert.match(server, /broadcast\('station_waveform', packet\)/);
   assert.match(server, /\/station-health/);
   assert.match(html, /İstasyon Ağı/);
