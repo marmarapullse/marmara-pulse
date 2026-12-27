@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-27T20:32:45.046Z",
+  "source": {
+    "title": "Türkiye Diri Fay Haritası 2026",
+    "institution": "MTA Genel Müdürlüğü",
+    "url": "https://tdfh.mta.gov.tr/",
+    "citation": "Elmacı et al. (2026), MTA Özel Yayın Serisi-60, ISBN 978-625-8107-74-6",
+    "fileSha256": "f7465902619e88273e9b98dfa38dd29b288e35b25046191eb86e10660ea9c2dd",
+    "fileBytes": 55193742
+  },
+  "studyArea": {
+    "provinces": [
+      "Sakarya",
+      "Düzce",
+      "Bolu"
+    ],
+    "bbox": {
+      "minLon": 29,
+      "maxLon": 32.6,
+      "minLat": 39.3,
+      "maxLat": 41.7
+    },
+    "bboxNote": "Çalışma penceresi; il sınırı poligonu değildir."
+  },
+  "geometryQuality": {
+    "featureCount": 12966,
+    "lineFeatureCount": 12965,
+    "coordinateCount": 296695,
+    "invalidCoordinateCount": 0,
+    "degenerateLineCount": 0,
+    "nullGeometryCount": 1,
+    "duplicateAdjacentVertexCount": 1,
+    "regionFeatureCount": 1660,
+    "regionLineCount": 1661,
+    "regionSegmentCount": 25734,
+    "topRegionalFaultNames": [
+      {
+        "name": "KUZEY ANADOLU FAY ZONU",
+        "featureCount": 1080
+      },
+      {
+        "name": "DODURGA FAYI",
+        "featureCount": 45
+      },
+      {
+        "name": "ESKİŞEHİR FAYI",
+        "featureCount": 42
+      },
+      {
+        "name": "KÜTAHYA FAY ZONU",
+        "featureCount": 42
+      },
+      {
+        "name": "ÇİLİMLİ FAYI",
+        "featureCount": 33
+      },
+      {
+        "name": "HENDEK FAYI",
+        "featureCount": 20
+      },
+      {
+        "name": "ORHANGAZİ FAYI",
+        "featureCount": 19
+      }
+    ]
+  },
+  "eventProximity": {
+    "eventCount": 882,
+    "distanceKm": {
+      "p10": 0.4162377749864839,
+      "median": 3.3197152653546174,
+      "p90": 14.019732240101936,
+      "within5km": 545,
+      "within10km": 684,
+      "within20km": 866
+    },
+    "byProvince": {
+      "Sakarya": {
+        "eventCount": 202,
+        "within5km": 177,
+        "within10km": 195,
+        "medianNearestFaultKm": 1.394820198666481
+      },
+      "Düzce": {
+        "eventCount": 273,
+        "within5km": 231,
+        "within10km": 268,
+        "medianNearestFaultKm": 1.8400361144762067
+      },
+      "Bolu": {
+        "eventCount": 407,
+        "within5km": 137,
+        "within10km": 221,
+        "medianNearestFaultKm": 8.836039429778378
+      }
+    }
+  },
+  "interpretation": {
+    "branchAssignment": "not_auto_assigned",
+    "note": "En yakın fay uzaklığı, kuzey/güney kol üyeliği veya deprem tahmini anlamına gelmez. Kol ataması için segment adları, geometrik süreklilik ve jeolojik inceleme gerekir.",
+    "limits": [
+      "Mesafeler AFAD katalog episantrları ile MTA 2026 çizgileri arasındaki yaklaşık yatay uzaklıktır.",
+      "Çalışma penceresi il sınırlarıyla aynı değildir.",
+      "Bir null geometri kaydı ve bir tekrarlanan bitişik koordinat ayrıca gözden geçirilmelidir."
+    ]
+  }
+}

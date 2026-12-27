@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18">
 <title>Marmara Pulse · Sismotektonik Araştırma Merkezi</title>
-<link rel="stylesheet" href="/research.css?v=1">
+<link rel="stylesheet" href="/research.css?v=2">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/product-shell.css?v=1">
 </head>
@@ -26,17 +26,17 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-dot"></span> SİSMOTEKTONİK ARAŞTIRMA MERKEZİ</div>
-        <h1>Marmara’nın iki kolunu<br><em>veriyle karşılaştır.</em></h1>
-        <p>Kuzey ve güney kolunun 2011–2026 deprem kataloglarını aynı ölçütlerle incele; zaman, büyüklük ve mekânsal dağılımı deneylerle karşılaştır.</p>
+        <h1>Marmara’nın faylarını<br><em>veriyle incele.</em></h1>
+        <p>MTA’nın 2026 resmî fay çizgilerini Sakarya, Düzce ve Bolu AFAD kataloğuyla aynı haritada incele. Kuzey/güney kol ataması, segment sürekliliği bilimsel olarak gözden geçirilmeden yapılmaz.</p>
         <div class="hero-pills">
-          <span>AFAD katalog dosyası</span><span>Kandilli çapraz kontrolü</span><span>M ≥ 2.0</span><span>Derinlik filtresi kapalı</span>
+          <span>MTA 2026 resmî geometri</span><span>AFAD 2011–2026</span><span>Sakarya · Düzce · Bolu</span><span>Kol ataması: incelemede</span>
         </div>
       </div>
       <div class="hero-visual" aria-hidden="true">
         <div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-ring ring-three"></div>
         <div class="hero-core"><span>MP</span><small>SEISMIC<br>LAB</small></div>
         <div class="hero-line line-north"></div><div class="hero-line line-south"></div>
-        <span class="map-label north-label">KUZEY KOLU</span><span class="map-label south-label">GÜNEY KOLU</span>
+        <span class="map-label north-label">MTA 2026</span><span class="map-label south-label">AFAD KATALOĞU</span>
       </div>
     </section>
 
@@ -59,12 +59,12 @@
       <a href="https://doi.org/10.1016/j.tecto.2016.07.029" target="_blank" rel="noopener">Bohnhoff, Ickrath &amp; Dresen (2016) · Tectonophysics ↗</a>
     </article>
   </div>
-  <p class="historical-method-note">Önemli ayrım: yayımlanan 44 dakikalık İzmit öncü dizisi ile gözlem olarak bildirilen 1–2 haftalık M2–M3 hareketlilik aynı veri veya aynı bulgu değildir. İkinci gözlem, katalog ve kontrol dönemleriyle ayrıca sınanmalıdır. Bu iki 1999 vakasının ±7 günlük olay tabloları, doğrulanmış tarihsel katalog dosyası sağlanmadan üretilmez.</p>
+  <p class="historical-method-note">Önemli ayrım: yayımlanan 44 dakikalık İzmit öncü dizisi ile gözlem olarak bildirilen 1–2 haftalık M2–M3 hareketlilik aynı veri veya aynı bulgu değildir. İkinci gözlem, katalog ve kontrol dönemleriyle ayrıca sınanmalıdır. Bu iki 1999 vakasının ±7 günlük olay tabloları, doğrulanmış tarihsel katalog dosyası sağlanmadan üretilmez. 2011–2026 AFAD paketi 882 Sakarya–Düzce–Bolu kaydı içerir; 1999 olayları bu paketten ayrıdır.</p>
 </section>
 
-<section class="archive-banner ready" aria-label="AFAD dört il katalog paketi">
-      <span class="archive-icon">4</span>
-      <div><b>AFAD Dört İl Kataloğu · 2011–2026</b><p>Sakarya, Düzce, Bolu ve Bilecik için uygulama içinde ayrı katalog: kayıtlar, yıllık grafikler, büyüklük ve derinlik dağılımı, konumlar ve episantr haritası.</p></div>
+<section class="archive-banner ready" aria-label="AFAD üç il katalog paketi">
+      <span class="archive-icon">3</span>
+      <div><b>AFAD Üç İl Kataloğu · 2011–2026</b><p>Sakarya, Düzce ve Bolu için uygulama içinde ayrı katalog: kayıtlar, yıllık grafikler, büyüklük ve derinlik dağılımı, konumlar ve episantr haritası.</p></div>
       <a class="back-link" href="/catalog.html">Kataloğu aç →</a>
     </section>
 
@@ -97,27 +97,27 @@
           <div class="archive-select-grid">
             <label>İncelenecek alan
               <select id="regionChoice">
-                <option value="compare">Kuzey ve güney kolunu karşılaştır</option>
-                <option value="north">Yalnızca KAF Marmara kuzey kolu</option>
-                <option value="south">Yalnızca KAF Marmara güney kolu</option>
+                <option value="compare">Sakarya · Düzce · Bolu (tüm kayıtlar)</option>
+                <option value="north" disabled>Kuzey kolu · segment doğrulaması bekleniyor</option>
+                <option value="south" disabled>Güney kolu · segment doğrulaması bekleniyor</option>
               </select>
             </label>
             <label>Hazır katalog paketi
               <select id="catalogPackage" disabled>
-                <option value="marmara-2011-2026">KAF Marmara · 2011–2026 tam arşiv</option>
+                <option value="marmara-2011-2026">Sakarya–Düzce–Bolu · AFAD 2011–2026</option>
               </select>
             </label>
           </div>
           <div class="archive-package-state" id="packageState">
             <span class="package-state-dot"></span>
-            <span>Hazır katalog paketi sisteme eklendiğinde burada seçilebilir olacak. AFAD/Kandilli dosyalarını son kullanıcı eklemeyecek.</span>
+            <span>Sakarya, Düzce ve Bolu için 882 AFAD katalog kaydı yüklü. MTA 2026 fay katmanı haritada gösteriliyor.</span>
           </div>
-          <div class="coord-source-note"><b>Koordinat pencereleri</b><span>Bilimsel olarak doğrulanmış kuzey ve güney kolu çalışma alanları uygulamanın veri paketiyle birlikte gelir. Kullanıcı koordinat veya dosya hazırlamak zorunda değildir.</span></div>
+          <div class="coord-source-note"><b>Koordinat pencereleri</b><span>MTA 2026 fay çizgileri doğrulandı. Kuzey/güney kolu segment üyeliği uzman incelemesi tamamlanana kadar otomatik atanmaz.</span></div>
         </div>
       </div>
       <div class="archive-workflow-note"><b>Veri yönetimi uygulama tarafında</b><span>AFAD ve Kandilli katalog çıktıları proje ekibi tarafından hazırlanır, kaynak bilgileriyle doğrulanır ve uygulamanın sürümlü araştırma arşivine eklenir. Kullanıcı yalnızca hazır arşivi, bölgeyi ve inceleme tarihlerini seçer.</span></div>
       <div class="filter-footer">
-        <p><b>Analiz notu:</b> Bölge sınırları bilimsel fay geometrisiyle eşleştirilir. Çakışan çalışma alanındaki olaylar ayrı gösterilir ve iki kola birden yazılmaz.</p>
+        <p><b>Analiz notu:</b> MTA 2026 resmî fay çizgileri ve AFAD episantrları birlikte gösterilir. Segment düzeyinde doğrulama tamamlanmadan kuzey/güney kol karşılaştırması üretilmez.</p>
         <button class="primary-button" id="applyFilters" type="button">Analizi güncelle <span>→</span></button>
       </div>
     </section>
@@ -147,10 +147,31 @@
       </div>
     </section>
 
+    <section class="panel mta-geometry-panel" id="mta-geometry-validation">
+      <div class="section-heading compact-heading">
+        <div><span class="section-index">RESMÎ FAY GEOMETRİSİ · MTA 2026</span><h2>Geometri doğrulama raporu</h2><p>MTA Türkiye Diri Fay Haritası 2026 resmî GeoJSON verisi indirildi; koordinat ve çizgi bütünlüğü Sakarya–Düzce–Bolu çalışma penceresinde kontrol edildi.</p></div>
+        <span class="data-stamp" id="mtaGeometryStatus">Veri bütünlüğü kontrol edildi</span>
+      </div>
+      <div class="mta-metrics-grid">
+        <article><strong id="mtaFeatureCount">12.966</strong><span>GeoJSON özelliği</span></article>
+        <article><strong id="mtaCoordinateCount">296.695</strong><span>koordinat</span></article>
+        <article><strong id="mtaRegionalFeatureCount">1.660</strong><span>çalışma penceresindeki özellik</span></article>
+        <article><strong id="mtaEventCount">882</strong><span>AFAD katalog olayı</span></article>
+        <article><strong id="mtaMedianDistance">3,32 km</strong><span>en yakın faya medyan uzaklık</span></article>
+        <article><strong id="mtaWithinFiveKm">545</strong><span>olay 5 km içinde</span></article>
+      </div>
+      <div class="mta-validation-notes">
+        <p><b>Kontrol sonucu:</b> 0 geçersiz koordinat, 0 bozuk çizgi; 1 null geometri kaydı ve 1 tekrarlanan bitişik koordinat ayrıca gözden geçirilmeli.</p>
+        <p><b>İl bazında medyan en yakın fay uzaklığı:</b> Sakarya 1,39 km · Düzce 1,84 km · Bolu 8,84 km. Bu ölçüm kol üyeliği veya deprem tahmini değildir.</p>
+        <p id="mtaBranchReviewNote">Kuzey/güney kol ayrımı henüz atanmadı. Segment adları, çizgi sürekliliği ve jeolojik yorum ayrı doğrulamadan geçecek.</p>
+        <a href="https://tdfh.mta.gov.tr/" target="_blank" rel="noopener">MTA 2026 resmî haritası ↗</a>
+      </div>
+    </section>
+
     <section class="panel map-panel">
-      <div class="panel-heading"><div><span class="section-index">03 / MEKÂNSAL ANALİZ</span><h2>Deprem haritası</h2><p>Seçilen dönem ve koordinat pencerelerindeki olaylar.</p></div><div class="map-legend"><span><i class="legend-north"></i>Kuzey</span><span><i class="legend-south"></i>Güney</span><span><i class="legend-overlap"></i>Çakışan</span></div></div>
+      <div class="panel-heading"><div><span class="section-index">03 / MEKÂNSAL ANALİZ</span><h2>MTA 2026 fayları ve AFAD olayları</h2><p>Resmî fay çizgileri ile seçilen dönemdeki katalog episantrları birlikte gösterilir.</p></div><div class="map-legend"><span><i class="legend-overlap"></i>AFAD katalog episantrı</span><span><i class="mta-fault-symbol"></i>MTA 2026 fay çizgisi</span></div></div>
       <div id="researchMap" class="research-map"><div class="map-empty">Harita verisi hazırlanıyor…</div></div>
-      <div class="map-caption"><span id="mapCount">0 olay gösteriliyor</span><span>Harita işaretleri episantr konumudur; fay kırığı veya sarsıntı alanı değildir.</span></div>
+      <div class="map-caption"><span id="mapCount">0 olay gösteriliyor</span><span>Daireler AFAD episantrlarıdır; çizgiler MTA 2026 resmî fay katmanıdır. Sağ üstteki katman düğmesinden fay çizgilerini açıp kapatabilirsin; kol ataması yapılmış değildir.</span></div>
     </section>
 
     <section class="analysis-grid lower-grid">
@@ -244,6 +265,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/research-core.js?v=1"></script>
-<script src="/research.js?v=1" defer></script>
+<script src="/research.js?v=2" defer></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
   const state = {
     archive: { meta: {}, events: [] },
     filtered: [], north: [], south: [], overlap: [], outside: [],
-    northBox: null, southBox: null, map: null, markers: null, bounds: null,
+    northBox: null, southBox: null, map: null, markers: null, bounds: null, mtaFaultLayer: null, geometryReport: null, regionDefinitions: null,
     playTimer: null, playing: false
   };
   const settingsKey = 'marmara-pulse-research-selection-v1';
@@ -27,7 +27,7 @@
   function loadSettings() {
     try {
       const settings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
-      if (['compare', 'north', 'south'].includes(settings.regionChoice)) $('regionChoice').value = settings.regionChoice;
+      if (['compare', 'north', 'south'].includes(settings.regionChoice)) $('regionChoice').value = 'compare';
     } catch (_) {}
   }
 
@@ -36,7 +36,7 @@
   }
 
   function resolveStudyAreas() {
-    const configured = state.archive.meta && state.archive.meta.studyAreas || {};
+    const configured = state.archive.meta && state.archive.meta.studyAreas || state.regionDefinitions || {};
     const choice = $('regionChoice').value;
     state.northBox = choice === 'south' ? null : validBox(configured.north && configured.north.bounds);
     state.southBox = choice === 'north' ? null : validBox(configured.south && configured.south.bounds);
@@ -55,11 +55,33 @@
     $('archiveCount').textContent = count;
   }
 
+
+  async function loadGeometryReport() {
+    try {
+      const response = await fetch('/mta-geometry-validation.json?v=1', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Geometri raporu HTTP ' + response.status);
+      const report = await response.json();
+      state.geometryReport = report;
+      $('mtaFeatureCount').textContent = Number(report.geometryQuality.featureCount).toLocaleString('tr-TR');
+      $('mtaCoordinateCount').textContent = Number(report.geometryQuality.coordinateCount).toLocaleString('tr-TR');
+      $('mtaRegionalFeatureCount').textContent = Number(report.geometryQuality.regionFeatureCount).toLocaleString('tr-TR');
+      $('mtaEventCount').textContent = Number(report.eventProximity.eventCount).toLocaleString('tr-TR');
+      $('mtaMedianDistance').textContent = Number(report.eventProximity.distanceKm.median).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' km';
+      $('mtaWithinFiveKm').textContent = Number(report.eventProximity.distanceKm.within5km).toLocaleString('tr-TR');
+      $('mtaGeometryStatus').textContent = 'MTA verisi doğrulandı · 27.12.2026';
+      if (state.archive) updateImpactText();
+    } catch (error) {
+      $('mtaGeometryStatus').textContent = 'Geometri raporu yüklenemedi';
+      $('mtaBranchReviewNote').textContent = 'MTA 2026 geometri raporu okunamadı: ' + error.message;
+    }
+  }
+
   async function loadArchive() {
     try {
       const response = await fetch('/research-data.json?v=1', { cache: 'no-store' });
       if (!response.ok) throw new Error('Arşiv dosyası HTTP ' + response.status);
       const archive = await response.json();
+      try { const regionResponse = await fetch('/research-regions.json?v=2', { cache: 'no-store' }); if (regionResponse.ok) state.regionDefinitions = (await regionResponse.json()).studyAreas || {}; } catch (_) {}
       if (!archive || !Array.isArray(archive.events)) throw new Error('Arşiv biçimi beklenen yapıda değil.');
       state.archive = archive;
       if (!archive.events.length) {
@@ -115,20 +137,27 @@
     const choice = $('regionChoice').value;
     state.filtered = choice === 'north' ? state.north.slice() :
       choice === 'south' ? state.south.slice() :
-      state.north.concat(state.south, state.overlap).sort((a, b) => a.time.localeCompare(b.time));
+      (!areaState.northReady && !areaState.southReady ? candidates : state.north.concat(state.south, state.overlap)).sort((a, b) => a.time.localeCompare(b.time));
     renderAll();
     $('timelineSlider').value = '100';
     updateTimeline(false);
     const missing = [];
     if (choice !== 'south' && !areaState.northReady) missing.push('kuzey kolu');
     if (choice !== 'north' && !areaState.southReady) missing.push('güney kolu');
-    if (missing.length) {
+    if (choice === 'compare' && !areaState.northReady && !areaState.southReady) {
+      $('packageState').classList.add('ready');
+      $('packageState').querySelector('span:last-child').textContent =
+        'MTA 2026 resmî fay katmanı ve Sakarya–Düzce–Bolu AFAD kataloğu yüklendi. Kol ataması segment incelemesi tamamlanana kadar kapalıdır.';
+      setArchiveState('ready', 'MTA 2026 geometri ve AFAD kataloğu yüklendi',
+        'Tüm üç ildeki katalog olayları resmî fay çizgileriyle birlikte gösteriliyor. Kuzey/güney kol karşılaştırması henüz üretilmiyor.',
+        state.filtered.length.toLocaleString('tr-TR') + ' olay');
+    } else if (missing.length) {
       $('packageState').classList.remove('ready');
       $('packageState').querySelector('span:last-child').textContent =
-        'Seçilen çalışma alanının bilimsel koordinat seti henüz arşiv paketine eklenmedi. Bu nedenle karşılaştırma sonucu üretilmiyor.';
+        'Seçilen çalışma alanının segment düzeyinde bilimsel tanımı henüz hazır değil. Bu nedenle kol karşılaştırması sonucu üretilmiyor.';
       if (state.archive.events.length) {
-        setArchiveState('', 'Araştırma alanı tanımı bekleniyor',
-          missing.join(' ve ') + ' için doğrulanmış koordinat pencereleri veri paketine eklendiğinde bu seçim çalışacak.',
+        setArchiveState('', 'Kol sınırları bilimsel inceleme bekliyor',
+          missing.join(' ve ') + ' için doğrulanmış segment üyeliği veri paketine eklendiğinde karşılaştırma açılacak.',
           state.archive.events.length.toLocaleString('tr-TR') + ' katalog kaydı');
       }
     } else if (state.archive.events.length) {
@@ -155,9 +184,10 @@
     $('northB').textContent = hasNorth ? formatB(core.exploratoryBValue(state.north, 2.0)) : '—';
     $('southB').textContent = hasSouth ? formatB(core.exploratoryBValue(state.south, 2.0)) : '—';
     drawYearlyChart(); drawMagnitudeChart(); drawDepthChart(); updateImpactText(); updateMap(state.filtered);
-    $('mapCount').textContent = state.filtered.length.toLocaleString('tr-TR') + ' seçili katalog olayı · ' +
-      state.north.length.toLocaleString('tr-TR') + ' kuzey · ' + state.south.length.toLocaleString('tr-TR') +
-      ' güney · ' + state.overlap.length.toLocaleString('tr-TR') + ' ortak';
+    $('mapCount').textContent = (!state.northBox && !state.southBox) ?
+      state.filtered.length.toLocaleString('tr-TR') + ' katalog episantrı · MTA 2026 fay katmanı açık · kol ataması bekliyor' :
+      state.filtered.length.toLocaleString('tr-TR') + ' seçili katalog olayı · ' + state.north.length.toLocaleString('tr-TR') +
+      ' kuzey · ' + state.south.length.toLocaleString('tr-TR') + ' güney · ' + state.overlap.length.toLocaleString('tr-TR') + ' ortak';
     if (!hasEvents) $('simulationExplanation').textContent =
       'Hazır 2011–2026 katalog paketi henüz uygulamaya eklenmedi. Paket yayımlandığında geçmiş olaylar tarih sırasıyla oynatılabilecek.';
   }
@@ -207,7 +237,18 @@
   }
 
   function drawYearlyChart() {
-    if ((!state.northBox && !state.southBox) || (!state.north.length && !state.south.length)) return emptyChart('yearlyChart', 'Yıllık katalog kayıtları');
+    if (!state.northBox && !state.southBox) {
+      if (!state.filtered.length) return emptyChart('yearlyChart', 'Yıllık katalog kayıtları');
+      const c = chartFrame('yearlyChart', 'Yıllık katalog olay sayısı'); if (!c) return;
+      const range = dates(), fromYear = Number(range.from.slice(0,4)), toYear = Number(range.to.slice(0,4));
+      const counts = core.yearlyCounts(state.filtered, fromYear, toYear), max = Math.max(1, ...counts.map(x => x.count));
+      const width = (c.right - c.left) / counts.length, bar = Math.max(2, Math.min(18, width * .55));
+      counts.forEach((entry,index) => { const x = c.left + index * width + width / 2, h = entry.count / max * (c.bottom-c.top);
+        c.ctx.fillStyle = '#e6bb71'; c.ctx.fillRect(x-bar/2,c.bottom-h,bar,h);
+        if(counts.length<=9||index%2===0||index===counts.length-1){c.ctx.fillStyle='#8194a9';c.ctx.font='8px system-ui';c.ctx.textAlign='center';c.ctx.fillText(String(entry.year),x,c.height-9);}
+      }); c.ctx.textAlign='left'; return;
+    }
+    if (!state.north.length && !state.south.length) return emptyChart('yearlyChart', 'Yıllık katalog kayıtları');
     const c = chartFrame('yearlyChart', 'Yıllık deprem sayısı');
     if (!c) return;
     const range = dates(), fromYear = Number(range.from.slice(0, 4)), toYear = Number(range.to.slice(0, 4));
@@ -231,7 +272,15 @@
   }
 
   function drawMagnitudeChart() {
-    if ((!state.northBox && !state.southBox) || (!state.north.length && !state.south.length)) return emptyChart('magnitudeChart', 'Büyüklük sınıfları');
+    if (!state.northBox && !state.southBox) {
+      if (!state.filtered.length) return emptyChart('magnitudeChart', 'Büyüklük sınıfları');
+      const c=chartFrame('magnitudeChart','Büyüklük dağılımı'); if(!c)return;
+      const bins=core.magnitudeBins(state.filtered), max=Math.max(1,...bins.map(x=>x.count)), width=(c.right-c.left)/bins.length;
+      bins.forEach((entry,i)=>{const x=c.left+width*i+width/2,bw=Math.min(20,width*.5),h=entry.count/max*(c.bottom-c.top);
+        c.ctx.fillStyle='#e6bb71';c.ctx.fillRect(x-bw/2,c.bottom-h,bw,h);c.ctx.fillStyle='#8194a9';c.ctx.font='8px system-ui';c.ctx.textAlign='center';c.ctx.fillText(entry.label,x,c.height-9);
+      });c.ctx.textAlign='left';return;
+    }
+    if (!state.north.length && !state.south.length) return emptyChart('magnitudeChart', 'Büyüklük sınıfları');
     const c = chartFrame('magnitudeChart', 'Deprem sayısı');
     if (!c) return;
     const n = core.magnitudeBins(state.north), s = core.magnitudeBins(state.south);
@@ -249,20 +298,19 @@
   }
 
   function drawDepthChart() {
-    const available = state.north.concat(state.south).map(e => e.depth).filter(Number.isFinite);
-    if ((!state.northBox && !state.southBox) || !available.length) return emptyChart('depthChart', 'Derinlik (km) · filtre uygulanmıyor');
+    const branchGeometryReady = Boolean(state.northBox || state.southBox);
+    const sourceEvents = branchGeometryReady ? state.north.concat(state.south) : state.filtered;
+    const available = sourceEvents.map(e => e.depth).filter(Number.isFinite);
+    if (!available.length) return emptyChart('depthChart', 'Derinlik (km) · katalogda veri yok');
     const c = chartFrame('depthChart', 'Derinlik dağılımı · km');
     if (!c) return;
-    const bins = [{ label: '0–5', min: 0, max: 5 }, { label: '5–10', min: 5, max: 10 },
-      { label: '10–20', min: 10, max: 20 }, { label: '20–35', min: 20, max: 35 },
-      { label: '35–50', min: 35, max: 50 }, { label: '50+', min: 50, max: Infinity }];
-    const n = bins.map(b => state.north.filter(e => Number.isFinite(e.depth) && e.depth >= b.min && e.depth < b.max).length);
-    const s = bins.map(b => state.south.filter(e => Number.isFinite(e.depth) && e.depth >= b.min && e.depth < b.max).length);
-    const max = Math.max(1, ...n, ...s), group = (c.right - c.left) / bins.length, bw = Math.min(13, group * .28);
+    const bins = [{ label: '0–5', min: 0, max: 5 }, { label: '5–10', min: 5, max: 10 }, { label: '10–20', min: 10, max: 20 }, { label: '20–35', min: 20, max: 35 }, { label: '35–50', min: 35, max: 50 }, { label: '50+', min: 50, max: Infinity }];
+    const counts = bins.map(b => sourceEvents.filter(e => Number.isFinite(e.depth) && e.depth >= b.min && e.depth < b.max).length);
+    const max = Math.max(1, ...counts), group = (c.right - c.left) / bins.length, bw = Math.min(16, group * .42);
     bins.forEach((b, i) => {
-      const x = c.left + group * i + group / 2, hn = n[i] / max * (c.bottom - c.top), hs = s[i] / max * (c.bottom - c.top);
-      c.ctx.fillStyle = '#5dd6ff'; c.ctx.fillRect(x - bw - 1, c.bottom - hn, bw, hn);
-      c.ctx.fillStyle = '#c5a2ff'; c.ctx.fillRect(x + 1, c.bottom - hs, bw, hs);
+      const x = c.left + group * i + group / 2, h = counts[i] / max * (c.bottom - c.top);
+      c.ctx.fillStyle = branchGeometryReady ? '#5dd6ff' : '#e6bb71';
+      c.ctx.fillRect(x - bw / 2, c.bottom - h, bw, h);
       c.ctx.fillStyle = '#8194a9'; c.ctx.font = '8px system-ui'; c.ctx.textAlign = 'center'; c.ctx.fillText(b.label, x, c.height - 9);
     });
     c.ctx.textAlign = 'left';
@@ -274,8 +322,13 @@
       return;
     }
     const choice = $('regionChoice').value;
+    if (!state.northBox && !state.southBox && choice === 'compare') {
+      const distance = state.geometryReport && state.geometryReport.eventProximity && state.geometryReport.eventProximity.distanceKm;
+      $('impactText').textContent = state.filtered.length.toLocaleString('tr-TR') + ' Sakarya–Düzce–Bolu AFAD katalog olayı, MTA 2026 resmî fay katmanıyla birlikte gösteriliyor. En yakın fay çizgisine medyan yatay uzaklık ' + (distance ? Number(distance.median).toLocaleString('tr-TR',{maximumFractionDigits:2}) + ' km' : 'rapor bekleniyor') + '. Bu uzaklık kol üyeliği veya deprem tahmini değildir; kuzey/güney segment ataması uzman incelemesine bırakılmıştır.';
+      return;
+    }
     if ((choice !== 'south' && !state.northBox) || (choice !== 'north' && !state.southBox)) {
-      $('impactText').textContent = 'Seçilen araştırma alanının bilimsel olarak doğrulanmış koordinat tanımı hazır arşivde henüz bulunmuyor. Fay geometrisi ve kaynak metaverisi onaylandığında analiz açılacak; doğrulanmamış koordinatlarla sonuç üretilmeyecek.';
+      $('impactText').textContent = 'Kuzey/güney kolu için segment düzeyinde doğrulanmış çalışma alanı henüz yok. MTA 2026 fayları ve üç il katalog olayları haritada gösteriliyor; kol karşılaştırması üretilmiyor.';
       return;
     }
     if (choice === 'north') {
@@ -300,10 +353,15 @@
       host.innerHTML = '<div class="map-empty">Harita kütüphanesi yüklenemedi. Grafik ve katalog analizleri haritadan bağımsız çalışmaya devam eder.</div>';
       return;
     }
-    state.map = L.map(host, { zoomControl: true, preferCanvas: true }).setView([40.45, 28.8], 7);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    state.map = L.map(host, { zoomControl: true, preferCanvas: true }).setView([40.75, 31.05], 8);
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18, attribution: '&copy; OpenStreetMap'
     }).addTo(state.map);
+    state.mtaFaultLayer = L.tileLayer.wms('https://tdfh.mta.gov.tr/api/geoserver/mtayb/wms', {
+      layers: 'mtayb:tdfh_24082026', styles: '', format: 'image/png', transparent: true,
+      version: '1.1.0', attribution: '&copy; MTA · Türkiye Diri Fay Haritası 2026', opacity: 0.95
+    }).addTo(state.map);
+    L.control.layers({ 'OpenStreetMap': osm }, { 'MTA 2026 · Diri faylar': state.mtaFaultLayer }, { collapsed: true }).addTo(state.map);
     state.markers = L.layerGroup().addTo(state.map);
     setTimeout(() => state.map && state.map.invalidateSize(), 200);
   }
@@ -311,10 +369,11 @@
   function updateMap(events) {
     if (!state.map || !state.markers) return;
     state.markers.clearLayers();
-    const eligible = events.filter(event => {
+    const branchGeometryReady = Boolean(state.northBox || state.southBox);
+    const eligible = branchGeometryReady ? events.filter(event => {
       const branch = core.classifyEvent(event, state.northBox, state.southBox);
       return branch === 'north' || branch === 'south' || branch === 'overlap';
-    });
+    }) : events.slice();
     const draw = eligible.length > 2500 ? eligible.filter((_, index) => index % Math.ceil(eligible.length / 2500) === 0) : eligible;
     if (state.northBox) {
       L.rectangle([[state.northBox.minLat, state.northBox.minLon], [state.northBox.maxLat, state.northBox.maxLon]],
@@ -326,7 +385,7 @@
     }
     for (const event of draw) {
       const branch = core.classifyEvent(event, state.northBox, state.southBox);
-      const color = branch === 'north' ? '#5dd6ff' : branch === 'south' ? '#c5a2ff' : '#e6bb71';
+      const color = !branchGeometryReady ? '#e6bb71' : branch === 'north' ? '#5dd6ff' : branch === 'south' ? '#c5a2ff' : '#e6bb71';
       const marker = L.circleMarker([event.latitude, event.longitude], {
         radius: Math.max(3, Math.min(8, 2.5 + (event.magnitude - 2) * 1.1)),
         color, fillColor: color, fillOpacity: .72, weight: 1
@@ -337,7 +396,7 @@
         '<br>Kaynak: ' + escapeHtml((event.sources || [event.source]).join(' + ')));
       marker.addTo(state.markers);
     }
-    if (state.northBox || state.southBox) {
+    if (branchGeometryReady) {
       const points = [];
       for (const box of [state.northBox, state.southBox]) if (box) points.push([box.minLat, box.minLon], [box.maxLat, box.maxLon]);
       if (points.length) state.map.fitBounds(points, { padding: [20, 20], maxZoom: 8 });
@@ -411,5 +470,6 @@
 
   loadSettings();
   initMap();
+  loadGeometryReport();
   loadArchive();
 })();

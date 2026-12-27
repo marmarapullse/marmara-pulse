@@ -953,6 +953,8 @@ const server = http.createServer((req, res) => {
   if (req.url === '/research.js' || req.url.startsWith('/research.js?')) return sendStatic(req, res, 'research.js', 'application/javascript; charset=utf-8');
   if (req.url === '/research-core.js' || req.url.startsWith('/research-core.js?')) return sendStatic(req, res, 'research-core.js', 'application/javascript; charset=utf-8');
   if (req.url === '/research-data.json' || req.url.startsWith('/research-data.json?')) return sendStatic(req, res, 'research-data.json', 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+  if (req.url === '/research-regions.json' || req.url.startsWith('/research-regions.json?')) return sendStatic(req, res, 'research-regions.json', 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+  if (req.url === '/mta-geometry-validation.json' || req.url.startsWith('/mta-geometry-validation.json?')) return sendStatic(req, res, 'mta-geometry-validation.json', 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
   if (req.url === '/station-preview' || req.url === '/station-preview.html') return sendStatic(req, res, 'station-inventory-preview.html', 'text/html; charset=utf-8');
   const pathname = req.url.split('?')[0];
   // Uzantılı bilinmeyen yollar (örn. /eksik.js) için HTML döndürme; yalnızca uygulama yollarını index.html'e düşür.
