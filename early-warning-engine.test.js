@@ -6,7 +6,7 @@ const { EarlyWarningEngine, PWavePicker, forecastAtLocation } = require('./early
 
 function frameFor(station, startAt, arrivalAt, now) {
   const sampleRate = 100;
-  const count = 500;
+  const count = 1000;
   const samples = Array.from({ length: count }, (_, i) => {
     const at = startAt + i / sampleRate * 1000;
     const noise = 0.00004 * Math.sin(i * 0.71) + 0.00003 * Math.sin(i * 1.37);
@@ -30,7 +30,7 @@ function frameFor(station, startAt, arrivalAt, now) {
 test('P-wave picker rejects stale and uncalibrated data', () => {
   const picker = new PWavePicker();
   const now = Date.now();
-  const base = frameFor({ id: 'A', lat: 40.7, lon: 30.4 }, now - 12000, now - 9000, now);
+  const base = frameFor({ id: 'A', lat: 40.7, lon: 30.4 }, now - 17000, now - 14000, now);
   assert.equal(picker.ingest({ ...base, calibrated: false }, now).reason, 'uncalibrated-or-invalid-frame');
   assert.equal(picker.ingest(base, now).reason, 'stale-waveform');
 });
@@ -38,7 +38,7 @@ test('P-wave picker rejects stale and uncalibrated data', () => {
 test('quiet waveform does not produce a P-wave trigger', () => {
   const picker = new PWavePicker();
   const now = Date.now();
-  const frame = frameFor({ id: 'A', lat: 40.7, lon: 30.4 }, now - 5000, now + 10000, now);
+  const frame = frameFor({ id: 'A', lat: 40.7, lon: 30.4 }, now - 10000, now + 10000, now);
   frame.samples = frame.samples.map((_, i) => 0.00003 * Math.sin(i * 0.71));
   const result = picker.ingest(frame, now);
   assert.equal(result.accepted, true);
@@ -48,7 +48,7 @@ test('quiet waveform does not produce a P-wave trigger', () => {
 test('four independent fresh P triggers locate a synthetic event and forecast S arrival', () => {
   const engine = new EarlyWarningEngine({ gridStepDeg: 0.025, maxLocationResidualSec: 1.5 });
   const now = Date.now();
-  const startAt = now - 5000;
+  const startAt = now - 10000;
   const originAt = startAt + 1000;
   const source = { lat: 40.70, lon: 30.40 };
   const stations = [
