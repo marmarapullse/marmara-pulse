@@ -1631,8 +1631,9 @@ async function flushSeedLinkBuffers() {
             error: null
           };
           if (!admission.accepted) {
-            // Outer-region 5–10 s samples (e.g. Bolu) stay out of live warning logic,
-            // but may be response-corrected for delayed research. 10 s+ remains rejected.
+            // Outer-region 5–10 s samples (e.g. Bolu) stay out of the 5 s operational station engine,
+            // but calibrated vertical records may feed the experimental P-wave candidate path.
+            // Candidate events still require five stations and are never public alerts. 10 s+ is rejected.
             const delayedResearchOnly = admission.reason === 'outside-marmara-not-fast-enough'
               && admissionAgeMs >= 0 && admissionAgeMs < 10000;
             if (delayedResearchOnly) {
@@ -1643,6 +1644,22 @@ async function flushSeedLinkBuffers() {
               }, admissionNow);
               seedLinkState.channelDiagnostics[entry.channel].researchAppendAccepted = researchAppend.accepted === true;
               seedLinkState.channelDiagnostics[entry.channel].researchAppendReason = researchAppend.reason || null;
+              if (entry.channel.endsWith('Z')) {
+                const delayedPWave = earlyWarningEngine.ingest({
+                  type: 'waveform', station: out.station, component: 'Z', timestamp,
+                  sampleRate: out.sampleRate, unit: 'm/s2', calibrated: true,
+                  responseCorrected: true, samples
+                }, admissionNow);
+                if (delayedPWave.event) {
+                  seedLinkState.earlyWarningCandidates += 1;
+                  seedLinkState.lastEarlyWarningCandidate = delayedPWave.event;
+                  broadcast('early_warning_candidate', delayedPWave.event);
+                  const earlyWarningPayload = JSON.stringify(delayedPWave.event);
+                  for (const client of stationWss.clients) {
+                    if (client.readyState === WebSocket.OPEN) client.send(earlyWarningPayload);
+                  }
+                }
+              }
             } else if (entry.channel.endsWith('Z')) {
               seedLinkChannelSelector.markFailure(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
             }
