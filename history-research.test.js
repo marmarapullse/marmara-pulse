@@ -39,7 +39,7 @@ test('MTA 2026 geometry is validated and displayed while branch assignment remai
 });
 
 test('1999 Izmit case is separated from the 2011–2026 machine-readable archive', () => {
-  assert.match(researchHtml, /1999 İzmit depremi/);
+  assert.match(researchHtml, /İzmit · Mw 7\.4/);
   assert.match(html, /44 dk/);
   assert.match(html, /M0,9–2,8/);
   assert.match(html, /882 Sakarya–Düzce–Bolu kaydı içerir/);
