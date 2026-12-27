@@ -95,6 +95,43 @@ test('accepts 5–10 s samples for delayed research only and never marks them op
   assert.equal(snapshot.stations[0].operationallyFresh, false);
 });
 
+test('aligns staggered 10-second research windows while preserving the 5-second operational freshness gate', () => {
+  const now = 2_000_000_000_000;
+  const rate = 100;
+  const count = 1000;
+  const random = (() => { let state = 91; return () => { state = (1664525 * state + 1013904223) >>> 0; return state / 0x100000000 - 0.5; }; })();
+  const offsets = { E: 5500, N: 6200, Z: 9200 };
+  const records = ['E', 'N', 'Z'].map(component => {
+    const values = Array.from({length:count}, (_, i) => {
+      const t = i / rate;
+      return random() * 0.0002 + (t >= 3 ? 0.02 * Math.sin(2 * Math.PI * 8 * (t - 3)) : 0);
+    });
+    return {
+      network:'KO',station:'MDUB',location:'--',channel:'HH'+component,
+      timestamp:now-offsets[component]-(count-1)/rate*1000,
+      sampleRate:rate,unit:'m/s2',calibrated:true,responseCorrected:true,samples:values
+    };
+  });
+  const picker = new SeedLinkThreeComponentResearch({
+    allowedStations:new Set(['KO.MDUB']),
+    maxAgeMs:9999,
+    operationalFreshMs:5000,
+    windowSeconds:10
+  });
+  picker.append(records[0],now);
+  picker.append(records[1],now);
+  const result = picker.append(records[2],now);
+  assert.equal(result.aligned,true);
+  assert.equal(result.result.warningEligible,false);
+  assert.equal(result.result.operationalFresh,false);
+  assert.equal(result.result.delayed,true);
+  const snapshot=picker.snapshot(now);
+  assert.equal(snapshot.researchReadyThreeComponentStations,1);
+  assert.equal(snapshot.freshThreeComponentStations,0);
+  assert.equal(snapshot.stations[0].componentsReady,true);
+  assert.equal(snapshot.stations[0].operationallyFresh,false);
+});
+
 test('rejects three-component samples at or beyond the ten-second research cutoff', () => {
   const now = 2_000_000_000_000;
   const picker = new SeedLinkThreeComponentResearch({
