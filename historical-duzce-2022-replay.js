@@ -1,14 +1,14 @@
 'use strict';
 
 const fs = require('node:fs');
-const { EarlyWarningEngine, haversineKm } = require('./early-warning-engine');
+const { EarlyWarningEngine, haversineKm, forecastAtLocation } = require('./early-warning-engine');
 
 const payload = JSON.parse(fs.readFileSync('historical-duzce-2022-waveforms.json', 'utf8'));
 const event = payload.event;
 const sampleFrames = [];
 for (const trace of payload.traces) {
   const rate = Number(trace.sampleRate);
-  const blockSize = Math.max(20, Math.floor(rate * 5));
+  const blockSize = Math.max(20, Math.floor(rate * 1));
   for (let offset = 0; offset < trace.samples.length; offset += blockSize) {
     const samples = trace.samples.slice(offset, offset + blockSize);
     if (samples.length < 20) continue;
@@ -63,6 +63,8 @@ function replay(delayMs) {
       originTimeErrorSec: (detected.originTimeMs - event.originTimeMs) / 1000
     };
   }
+  const target100km = { lat: 40.836, lon: 32.16 };
+  const targetForecast = detected ? forecastAtLocation(detected, target100km, detected.detectedAt) : null;
   return {
     delayMs,
     framesProcessed: sampleFrames.length,
@@ -71,7 +73,9 @@ function replay(delayMs) {
     largestCluster,
     triggers,
     detected,
-    errors
+    errors,
+    target100km,
+    target100kmForecast: targetForecast
   };
 }
 
