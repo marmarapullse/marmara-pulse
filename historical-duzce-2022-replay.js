@@ -40,14 +40,16 @@ function replay(delayMs) {
   });
   let detected = null;
   let largestCluster = 0;
+  const observedTriggers = [];
   for (const frame of sampleFrames) {
     const lastSampleAt = frame.timestamp + (frame.samples.length - 1) / frame.sampleRate * 1000;
     const now = lastSampleAt + delayMs;
     const result = engine.ingest(frame, now);
+    if (result.trigger) observedTriggers.push(result.trigger);
     largestCluster = Math.max(largestCluster, result.clusterSize || engine.triggers.length);
     if (result.event) detected = result.event;
   }
-  const triggers = engine.triggers.map(x => ({
+  const triggers = observedTriggers.map(x => ({
     stationId: x.stationId,
     arrivalTime: new Date(x.arrivalTime).toISOString(),
     staLta: Number(x.staLta.toFixed(2)),
