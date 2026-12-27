@@ -68,7 +68,8 @@
       $('mtaEventCount').textContent = Number(report.eventProximity.eventCount).toLocaleString('tr-TR');
       $('mtaMedianDistance').textContent = Number(report.eventProximity.distanceKm.median).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' km';
       $('mtaWithinFiveKm').textContent = Number(report.eventProximity.distanceKm.within5km).toLocaleString('tr-TR');
-      $('mtaGeometryStatus').textContent = 'MTA verisi doğrulandı · 27.12.2026';\n      if (state.archive) updateImpactText();
+      $('mtaGeometryStatus').textContent = 'MTA verisi doğrulandı · 27.12.2026';
+      if (state.archive) updateImpactText();
     } catch (error) {
       $('mtaGeometryStatus').textContent = 'Geometri raporu yüklenemedi';
       $('mtaBranchReviewNote').textContent = 'MTA 2026 geometri raporu okunamadı: ' + error.message;
