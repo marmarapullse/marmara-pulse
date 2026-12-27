@@ -9,6 +9,7 @@ const { SeedLinkTlsTransport } = require('./seedlink-tls-transport');
 const { SeedLinkTcpTransport } = require('./seedlink-tcp-transport');
 const { summarizeStationFeeds, seedLinkTransportLabel } = require('./station-health-summary');
 const { StationEngine } = require('./station-core');
+const { EarlyWarningEngine } = require('./early-warning-engine');
 const { assessEarlyWarningReadiness } = require('./early-warning-readiness');
 const { validateSupportedResponse, normalizePhysicalUnit, responseToAcceleration } = require('./station-calibration');
 const { buildEvalrespUrl, parseEvalrespComplex, deconvolvePackedSpectrum } = require('./evalresp-client');
@@ -44,7 +45,8 @@ let seedLinkEndpointIndex = 0;
 // Flush complete MiniSEED records promptly; configurable for constrained hosts.
 const SEEDLINK_FLUSH_INTERVAL_MS = Math.max(25, Math.min(1000, Number(process.env.SEEDLINK_FLUSH_INTERVAL_MS) || 50));
 const STATION_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
-const stationEngine = new StationEngine(); // SeedLink-only state used by early-warning readiness
+const stationEngine = new StationEngine(); // SeedLink-only station diagnostics.
+const earlyWarningEngine = new EarlyWarningEngine({ minStations: 5, picker: { maxAgeMs: 9999 } }); // Experimental P-wave candidate path; public alerts remain separately gated.
 const archiveStationEngine = new StationEngine(); // delayed archive data is isolated from live state
 const externalStationEngine = new StationEngine(); // authenticated external ingest is isolated from SeedLink
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''; // Google Cloud Console OAuth Web Client ID
@@ -897,6 +899,14 @@ const server = http.createServer((req, res) => {
       liveUnderFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
       admissionPolicy: { ...stationAdmission, decisions: stationAdmission.decisions.slice(-20) },
       seedLink,
+      earlyWarning: {
+        algorithmVersion: 'MARMARA-PWAVE-GRID-0.1',
+        status: 'candidate-only-not-public-alert',
+        waveformStationsTracked: earlyWarningEngine.picker.states.size,
+        currentPicks: earlyWarningEngine.triggers.length,
+        candidateCount: seedLinkState.earlyWarningCandidates,
+        lastCandidate: seedLinkState.lastEarlyWarningCandidate
+      },
       threeComponentResearch,
       providers: [...new Set([...stationSummary.freshArchiveFeeds.flatMap(x => [x.waveformProvider, x.stationXMLProvider]).filter(Boolean), ...(seedRecent ? [seedLinkState.provider] : [])])],
       lastErrors: [...feeds.filter(x => x.lastError).slice(0, 5).map(x => ({ station: x.station, error: x.lastError })), ...(seedLinkState.lastError ? [{ station: 'SeedLink upstream', error: seedLinkState.lastError }] : [])],
@@ -1021,6 +1031,8 @@ const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, 
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
 const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null, componentSelectorWarnings: [], rawChannelCounts: {}, channelDiagnostics: {} };
+seedLinkState.earlyWarningCandidates = 0;
+seedLinkState.lastEarlyWarningCandidate = null;
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
@@ -1666,6 +1678,20 @@ async function flushSeedLinkBuffers() {
           };
           const result = stationEngine.ingest(frame, admissionNow, { source: 'seedlink', maxAgeMs: 9999 });
           if (result.error) throw new Error(result.error);
+          // Calibrated vertical data feed the P-wave candidate engine; delayed 5–10 s samples
+          // are candidate-only and never bypass the public-warning safety gate.
+          const pWaveResult = admissionAgeMs >= 0 && admissionAgeMs < 10000
+            ? earlyWarningEngine.ingest({ ...frame, component: 'Z' }, admissionNow)
+            : { event: null };
+          if (pWaveResult.event) {
+            seedLinkState.earlyWarningCandidates += 1;
+            seedLinkState.lastEarlyWarningCandidate = pWaveResult.event;
+            broadcast('early_warning_candidate', pWaveResult.event);
+            const earlyWarningPayload = JSON.stringify(pWaveResult.event);
+            for (const client of stationWss.clients) {
+              if (client.readyState === WebSocket.OPEN) client.send(earlyWarningPayload);
+            }
+          }
           // A transport open or handshake is not proof of a healthy data path.
           // Reset reconnect backoff only after a fresh, calibrated live sample is accepted.
           if (result.delayed !== true) seedLinkReconnectDelay = DEFAULT_RECONNECT_DELAY_MS;
