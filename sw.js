@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v25';
+const CACHE='marmara-pulse-shell-v26';
 const SHELL=['/','/interface.css','/pulse-redesign.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js',
-    '/research.html','/research.css','/research.js','/research-core.js','/ui-performance.css','/assets/marmara-pulse-alarm.mp3','/research.html','/research.css','/research.js','/research-core.js'];
+    '/research.html','/research.css','/research.js','/research-core.js','/ui-performance.css','/product-shell.css','/province-research.html','/province-research.js','/research-data-four-provinces.json','/station.html','/station-dashboard.js','/assets/marmara-pulse-alarm.mp3','/research.html','/research.css','/research.js','/research-core.js'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
