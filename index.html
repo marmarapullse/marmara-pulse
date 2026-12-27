@@ -6,6 +6,7 @@
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://unpkg.com"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/pulse-v2.css?v=6">
+<link rel="stylesheet" href="/ground-module.css?v=1">
 <title>Marmara Pulse · Deprem İzleme Merkezi</title>
 </head>
 <body>
@@ -75,11 +76,7 @@
 <article class="panel historical-case-panel"><div class="panel-head"><div><h3>1999 İzmit depremi · tarihsel bilimsel vaka</h3><p>2011–2026 kataloğundan ayrı tutulmuş literatür özeti.</p></div><span class="subtle-tag">Bağımsız çalışma</span></div><div class="case-metrics"><div><strong>44 dk</strong><small>Raporlanan öncü dizi süresi</small></div><div><strong>26</strong><small>Belirlenen olay</small></div><div><strong>M0,9–2,8</strong><small>Yayımlanan büyüklük aralığı</small></div><div><strong>1 dk 45 sn</strong><small>En büyük öncü ile ana şok aralığı</small></div></div><p>Ellsworth ve Bulut (2018), ana şoktan önceki 44 dakikada 26 küçük olaydan oluşan ve yoğunluğu artan bir dizi tanımladı. Honkura ve arkadaşlarının (2013) aktardığı sismolojik ölçümde en büyük öncü ile ana şok arasındaki fark yaklaşık 1 dakika 45 saniyedir. Bu vaka, öncü dizilerin bazı büyük depremlerde geriye dönük tanımlanabildiğini gösterir; her deprem öncesinde böyle bir dizi oluşacağını veya dizinin önceden güvenilir biçimde tanınabileceğini göstermez.</p><p><a href="https://www.nature.com/articles/s41561-018-0145-1" target="_blank" rel="noopener">Ellsworth &amp; Bulut, 2018 · Nature Geoscience ↗</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3715849/" target="_blank" rel="noopener">Honkura ve ark., 2013 · Nature Communications ↗</a></p><small>Not: Bu tarihsel olayın ham katalog satırları mevcut 949 kayıtlık 2011–2026 AFAD paketinde bulunmaz; bu kart yalnızca yayımlanmış çalışmalara dayalı vaka notudur.</small></article>
 <article class="panel history-method"><h3>Bilimsel sınır</h3><p id="history-method-note">Bu grafikler il bazlı katalog karşılaştırmasıdır. KAF kuzey/güney kolu karşılaştırması değildir. Fay kollarına atama için doğrulanmış sayısal fay geometrisi ve uzman incelemesi gerekir; il etiketlerinden fay sınıflandırması çıkarılmaz.</p><p>Kaynak: proje arşivine eklenmiş AFAD Deprem Kataloğu dışa aktarımı. Büyüklük türleri (ML, Md vb.) kaynakta nasılsa korunur; birbirine dönüştürülmez. Katalogda eksik kayıt bulunması sismik sessizlik kanıtı değildir.</p></article>
 </section>
-  <section class="view" id="view-ground">
-   <div class="page-intro"><div class="eyebrow">YEREL RİSK FARKINDALIĞI</div><h1>Zemin ve Bina</h1><p>Konum ve yapı bilgileriyle risk farkındalığı. Bu bölüm deprem tahmini veya mühendislik raporu üretmez.</p></div>
-   <div class="two-cards"><article class="panel mini-panel"><span class="stat-icon blue">⌖</span><h3>Konum bilgisi</h3><p>İlçe ve konum seçimi, yalnızca doğrulanabilir zemin verisi bulunduğunda anlamlı bir değerlendirmeye bağlanır.</p><button class="secondary-button" id="locate-btn">Konumumu bul</button><p class="inline-result" id="location-result">Konum paylaşılmadı.</p></article><article class="panel mini-panel"><span class="stat-icon violet">▥</span><h3>Yapı bilgisi</h3><p>Bina yaşı, taşıyıcı sistem ve kat sayısı gibi bilgiler uzman incelemesinin yerine geçmez. Burada henüz doğrulanmış bina envanteri bağlı değil.</p><span class="state-pill pending">Envanter bağlantısı gerekli</span></article></div>
-   <article class="panel"><div class="panel-head"><div><h3>Veri güvenilirliği</h3><p>Kaynağı olmayan zemin sınıfı veya fay geometrisi gösterilmez.</p></div></div><div class="notice"><span>ⓘ</span><p>Bu ekran şu an doğrulanmış yerel zemin katmanı sunmuyor. Resmî mikrobölgeleme, jeoloji ve yapı envanteri verileri entegre edilmeden kişisel risk puanı hesaplanmayacak.</p></div></article>
-  </section>
+  <section class="view" id="view-ground"><div id="ground-module-root" aria-live="polite"></div></section>
   <section class="view" id="view-alerts">
    <div class="page-intro"><div class="eyebrow">KATALOG OLAYLARI</div><h1>Olaylar ve Uyarılar</h1><p>Kaynaklardan yayımlanan deprem kayıtları ve bağımsız kaynak eşleşmesiyle doğrulanan olaylar.</p></div>
    <article class="panel"><div class="panel-head"><div><h3>Deprem kayıtları</h3><p>En yeni olay ilk sırada</p></div><div class="filter-row"><select id="event-filter" aria-label="Zaman filtresi"><option value="24">Son 24 saat</option><option value="today">Bugün</option><option value="all">Tüm alınan kayıtlar</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Büyüklük</th><th>Yer</th><th>Tarih / Saat</th><th>Derinlik</th><th>Kaynak</th></tr></thead><tbody id="all-events"><tr><td colspan="5">Kayıtlar bekleniyor…</td></tr></tbody></table></div></article>
@@ -94,4 +91,6 @@
 </div>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script defer src="/pulse-v2.js?v=6"></script>
+<script defer src="/ground-engine.js?v=1"></script>
+<script defer src="/ground-module.js?v=1"></script>
 </body></html>
