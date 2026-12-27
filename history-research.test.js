@@ -32,3 +32,10 @@ test('north/south branch comparison remains withheld until authoritative geometr
   assert.match(html, /Bu sürümde kuzey\/güney olay sayısı üretilmez/);
   assert.match(js, /MTA sayısal fay geometrisi projeye aktarılıp uzman incelemesinden geçmeden/);
 });
+
+test('1999 Izmit case is separated from the 2011–2026 machine-readable archive', () => {
+  assert.match(html, /1999 İzmit depremi/);
+  assert.match(html, /44 dk/);
+  assert.match(html, /M0,9–2,8/);
+  assert.match(html, /949 kayıtlık 2011–2026 AFAD paketinde bulunmaz/);
+});
