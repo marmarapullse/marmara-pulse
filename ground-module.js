@@ -21,7 +21,7 @@
     mw: 7.2, pga: 0.40,
     building: { floors:3, floorHeight:3, bh:9, bw:10, df:50 },
     structure: { concrete:25, steel:'B420C', columnShort:30, columnLong:50, bars:8, barDia:16, stirrupDia:8, stirrupSpacing:9, beamWidth:25, beamHeight:50, columns:16, beams:24, foundation:'isolated', foundationDepth:1.5, pileDepth:15 },
-    result:null, soilTab:'average', compareTab:'all', compareSingle:0, compareLeft:0, compareRight:3, compareGw:3,
+    result:null, soilTab:'preset', compareTab:'all', compareSingle:0, compareLeft:0, compareRight:3, compareGw:3,
     simView:'3d', simProgress:0, simYaw:-0.12, simPitch:0.12, simZoom:1, autoRotate:false,
     custom:[], map:null, markerLayer:null, streetLayer:null, satelliteLayer:null, mapReady:false, mapFallback:false, mapLayer:'street',
     simFrame:0, rotateFrame:0, mapObserver:null
@@ -308,6 +308,7 @@
     drawSim(state.simProgress);
     drawRecord();
     renderMapMarkers();
+    if(state.mapFallback)drawFallbackMap();
   }
 
   function setPoint(point,index,temporary) {
@@ -315,6 +316,8 @@
     state.pointIndex = index == null ? -1 : index;
     state.temporary = !!temporary;
     setProfileFromPoint();
+    state.soilTab = state.mode;
+    populateSoilControls();
     populateCustomOptions();
     $('#gm-location-status').textContent = locationName()+' · '+(Array.isArray(point)?point[1]:(point.province||'Özel nokta'))+' · '+(state.mode==='average'?'çevre ortalaması':'örnek profil');
     renderAll();
@@ -439,7 +442,7 @@
     state.markerLayer.clearLayers();
     E.PT.forEach((point,index)=>{
       const result = profileResult(point[4],point[5]);
-      const marker = LF.circleMarker([point[2],point[3]],{radius:6,color:'#e7f2f7',weight:1,fillColor:result.lpiClass.color,fillOpacity:.9});
+      const marker = LF.circleMarker([point[2],point[3]],{radius:6,color:'#e7f2f7',weight:1,fillColor:result.lpiClass.color,fillOpacity:.9,bubblingMouseEvents:false});
       marker.bindTooltip(point[0]+' · LPI '+fmt(result.lpi,1));
       marker.on('click',()=>setPoint(point,index,false));
       marker.addTo(state.markerLayer);
@@ -447,7 +450,7 @@
     state.custom.forEach((point,index)=>{
       const profile = E.avgProfile(point.lat,point.lon);
       const result = E.calculate({layers:profile.layers,gw:profile.gw,mw:state.mw,pga:state.pga,building:state.building});
-      const marker = LF.circleMarker([point.lat,point.lon],{radius:7,color:'#ffffff',weight:2,fillColor:result.lpiClass.color,fillOpacity:1});
+      const marker = LF.circleMarker([point.lat,point.lon],{radius:7,color:'#ffffff',weight:2,fillColor:result.lpiClass.color,fillOpacity:1,bubblingMouseEvents:false});
       marker.bindTooltip(point.name+' · LPI '+fmt(result.lpi,1));
       marker.on('click',()=>setPoint(Object.assign({customIndex:index},point),null,true));
       marker.addTo(state.markerLayer);
