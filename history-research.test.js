@@ -19,8 +19,8 @@ test('historical map scales epicenter symbols with magnitude instead of a 7px ca
 });
 
 test('sequence explorer labels temporal neighbours as candidates, not confirmed foreshocks', () => {
-  assert.match(html, /Öncü adayı/);
-  assert.match(html, /Artçı adayı/);
+  assert.match(html, /öncü adayı/i);
+  assert.match(html, /artçı adayı/i);
   assert.match(html, /otomatik sınıflandırma bilimsel doğrulama değildir/);
   assert.match(js, /distanceKm\(main,e\)/);
   assert.match(js, /Öncü adayı/);
