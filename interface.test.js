@@ -1,112 +1,13 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
-const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
-
-test('station navigation opens its independent live dashboard and research stays separate', () => {
-  assert.match(html, /id="v-istasyon"/);
-  assert.match(html, /src="\/station\.html\?embed=1"/);
-  assert.match(html, /Araştırma Merkezi/);
-  assert.doesNotMatch(html, /KULLANICI HİZMETİ KAPALI/);
-});
-
-test('sound and vibration are opt-in and have manual test controls', () => {
-  assert.match(html, /soundEnabled:false,vibrationEnabled:false/);
-  assert.match(html, /id="mpCatalogSound" type="checkbox"/);
-  assert.match(html, /id="mpAlertVibration" type="checkbox"/);
-  assert.match(html, /id="alertSoundTest"/);
-  assert.match(html, /id="alertVibrateTest"/);
-  assert.match(html, /if \(!mpAlertPrefs\.soundEnabled\) return/);
-});
-
-test('research trigger candidates cannot be represented as a verified public alarm', () => {
-  const candidateStart = html.indexOf("if(msg.type==='station_candidate')");
-  const warningStart = html.indexOf("if(msg.type==='warning')", candidateStart);
-  assert.ok(candidateStart >= 0 && warningStart > candidateStart);
-  const candidateHandler = html.slice(candidateStart, warningStart);
-  assert.doesNotMatch(candidateHandler, /handleVerifiedPublicWarning|playVerifiedSiren|notify\(/);
-  assert.match(html, /P-dalgası seçici henüz devrede değil/);
-  const verifyStart = html.indexOf('function isVerifiedPublicWarning(msg)');
-  const verifyEnd = html.indexOf('const handledVerifiedWarningIds', verifyStart);
-  assert.ok(verifyStart >= 0 && verifyEnd > verifyStart);
-  const gate = html.slice(verifyStart, verifyEnd);
-  for (const field of ['validated','publicWarningAuthorized','pPhaseDetected','eventLocationVerified','algorithmVersion','eventId']) {
-    assert.ok(gate.includes(field + '===true') || gate.includes('!!msg.' + field),
-      'verified warning gate must validate ' + field);
-  }
-  assert.match(gate, /ids\.length>=4/);
-});
-
-test('delayed SeedLink frames are excluded from live trigger analysis', () => {
-  assert.match(html, /msg\.delayed===true/);
-  assert.match(html, /seedAgeMs>=10000/);
-  assert.match(html, /state\.sampleTimestamp=sampleEndAt/);
-});
-
-test('siren is separate, opt-in, and accepts only a fully verified warning packet', () => {
-  assert.match(html, /id="mpVerifiedSiren" type="checkbox"/);
-  assert.match(html, /id="alertSirenTest"/);
-  assert.match(html, /verifiedSirenEnabled:false/);
-  assert.match(html, /msg\.publicWarningAuthorized===true/);
-  assert.match(html, /msg\.pPhaseDetected===true/);
-  assert.match(html, /msg\.eventLocationVerified===true/);
-  assert.match(html, /ids\.length>=4/);
-  assert.match(html, /function handleVerifiedPublicWarning/);
-});
-
-test('soil and building workspace has responsive map-first layout and simulation surfaces', () => {
-  assert.match(css, /#v-zemin>\.zgrid\s*\{[\s\S]*?grid-template-columns/);
-  assert.match(css, /#v-zemin \.zmapcol \.mapbox/);
-  assert.match(css, /#v-zemin #sim/);
-  assert.match(html, /id="zmap"/);
-  assert.match(html, /id="simPlay"/);
-  assert.match(html, /id="simSeek"/);
-  assert.match(html, /id="bNf"/);
-});
-
-test('station map has multiple tile-provider fallbacks and preserves source-qualified station markers', () => {
-  assert.match(html, /tile\.openstreetmap\.org/);
-  assert.match(html, /basemaps\.cartocdn\.com/);
-  assert.match(html, /tile\.openstreetmap\.fr\/hot/);
-  assert.match(html, /acceptedRecords\.forEach\(st =>/);
-  assert.match(html, /Kabul edilmiş dalga verisi/);
-  assert.match(html, /Harita karoları gecikti/);
-});
-
-test('scenario catalog has responsive visual cards and simulation actions', () => {
-  assert.match(css, /#v-katalog \.cat\{display:grid/);
-  assert.match(css, /#v-katalog \.cc:hover/);
-  assert.match(html, /data-pre=/);
-  assert.match(html, /data-open=/);
-});
-
-test('station map has a third fallback, stable dimensions and resize recovery', () => {
-  assert.match(html, /server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Street_Map/);
-  assert.match(html, /stationTileTimer/);
-  assert.match(html, /ResizeObserver/);
-  assert.match(css, /#stationMap\.station-map\{[^}]*height:390px/);
-  assert.match(css, /\.station-map-wrap\{[^}]*min-height:390px/);
-});
-
-test('delayed calibrated SeedLink packets remain visible but never enter STA/LTA triggers', () => {
-  assert.match(html, /const delayed=seedAgeMs>5000\|\|msg\.delayed===true/);
-  assert.match(html, /stationWaveValues=\(delayed\?vals:state\.buffer\)/);
-  assert.match(html, /if\(!delayed&&state\.source==='seedlink'/);
-  assert.match(html, /GECİKMELİ · GÖRÜNTÜLEME/);
-  assert.match(html, /5 sn altı:/);
-});
-
-test('soil workspace presents a clear sequence and site-scale building simulation', () => {
-  assert.match(html, /zsteps/);
-  assert.match(html, /id="buildingScene"/);
-  assert.match(html, /function drawBuildingScene\(/);
-  assert.match(html, /Mahalle ölçeğinde sarsıntı/);
-  assert.match(html, /Seçili yapı/);
-  assert.match(html, /mühendislik analiz yazılımı değildir/);
-});
-test('soil map is presented before the analysis cards with responsive hierarchy', () => {
-  assert.match(css, /#v-zemin>\.zgrid\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
-  assert.ok(css.includes('#v-zemin .zleft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'));
-  assert.match(css, /@media\(max-width:760px\)/);
-});
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'pulse-v2.css'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'pulse-v2.js'),'utf8');
+const server=fs.readFileSync(path.join(__dirname,'server.js'),'utf8');
+test('the new application has distinct workspaces for all requested domains',()=>{for(const id of ['overview','research','stations','history','ground','alerts','profile'])assert.match(html,new RegExp('id="view-'+id+'"'));for(const id of ['overview','research','stations','history','ground','alerts','profile'])assert.match(html,new RegExp('data-view="'+id+'"'));});
+test('the main screen presents Marmara catalog activity and the priority provinces',()=>{assert.match(html,/Bölgesel deprem haritası/);assert.match(html,/Sakarya · Düzce · Bolu/);assert.match(html,/Son depremler/);assert.match(js,/new EventSource\('\/stream'\)/);});
+test('catalog events are explicitly separated from experimental station candidates',()=>{assert.match(html,/katalog kayıtlarıdır/);assert.match(html,/İstasyon dalga verileri ve deneysel adaylar/);assert.match(html,/İstasyon adayları kamuya açık deprem uyarısı değildir/);assert.doesNotMatch(js,/addEventListener\(['"]warn['"]/);});
+test('research archive does not fabricate a dataset or tectonic geometry',()=>{assert.match(html,/Gerçek katalog dosyası olmadan analiz sonucu üretilmez/);assert.match(html,/Kaynağı olmayan zemin sınıfı veya fay geometrisi gösterilmez/);assert.match(js,/awaiting_verified_afad_catalog_files/);assert.match(js,/geometrySource/);});
+test('station workspace uses measured health endpoints rather than handshake-only readiness',()=>{assert.match(js,/fetch\('\/station-health'/);assert.match(js,/liveUnderFiveSecondsStationCount/);assert.match(js,/calibratedPackets/);assert.match(html,/Bağlantı, ölçüm alındığını tek başına göstermez/);});
+test('legacy section URLs open the corresponding rebuilt workspace',()=>{assert.match(server,/req\.url === '\/station\.html'[\s\S]*?sendStatic\(req, res, 'index\.html'/);assert.match(server,/req\.url === '\/research\.html'[\s\S]*?sendStatic\(req, res, 'index\.html'/);assert.match(js,/pathView=location\.pathname=== '\/station\.html'/);});
+test('soil and building section avoids claiming unavailable engineering data',()=>{assert.match(html,/henüz doğrulanmış bina envanteri bağlı değil/);assert.match(html,/mühendislik raporu üretmez/);assert.match(html,/kişisel risk puanı hesaplanmayacak/);});
