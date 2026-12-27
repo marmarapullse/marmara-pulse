@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "method": "predefined-study-area-boundaries",
-  "note": "Coordinates are intentionally absent until validated against authoritative published fault geometry and reviewed by the project team. Do not insert rectangular guesses.",
+  "method": "mta-2026-official-linework-validated; branch-polygons-pending-segment-review",
+  "note": "MTA 2026 resmi çizgi geometrisi indirildi ve bütünlük kontrolünden geçti. Kuzey/güney çalışma alanı poligonları, segment sürekliliği ve jeolojik yorum incelenmeden tanımlanmayacaktır. Dikdörtgen tahmin eklemeyin.",
   "studyAreas": {
     "north": {
       "label": "KAF Marmara Kuzey Kolu",
-      "status": "awaiting_scientific_validation",
+      "status": "awaiting_segment_level_scientific_review",
       "bounds": null,
-      "geometrySource": null,
+      "geometrySource": "MTA Türkiye Diri Fay Haritası 2026 · TDFH_2026.geojson · SHA-256 f7465902619e88273e9b98dfa38dd29b288e35b25046191eb86e10660ea9c2dd",
       "reviewedAt": null
     },
     "south": {
       "label": "KAF Marmara Güney Kolu",
-      "status": "awaiting_scientific_validation",
+      "status": "awaiting_segment_level_scientific_review",
       "bounds": null,
-      "geometrySource": null,
+      "geometrySource": "MTA Türkiye Diri Fay Haritası 2026 · TDFH_2026.geojson · SHA-256 f7465902619e88273e9b98dfa38dd29b288e35b25046191eb86e10660ea9c2dd",
       "reviewedAt": null
     }
   }
