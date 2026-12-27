@@ -114,7 +114,7 @@ class PWavePicker {
 class EarlyWarningEngine {
   constructor(options = {}) {
     this.picker = new PWavePicker(options.picker);
-    this.minStations = options.minStations ?? 4;
+    this.minStations = options.minStations ?? 5;
     this.clusterWindowMs = options.clusterWindowMs ?? 5000;
     this.clusterRadiusKm = options.clusterRadiusKm ?? 160;
     this.pVelocityKmS = options.pVelocityKmS ?? 6.0;
