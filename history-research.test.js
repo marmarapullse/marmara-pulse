@@ -32,7 +32,8 @@ test('MTA 2026 geometry is validated and displayed while branch assignment remai
   assert.match(html, /MTA Türkiye Diri Fay Haritası 2026/);
   assert.match(js, /tdfh_24082026/);
   assert.match(js, /MTA 2026 resmî fay katmanıyla birlikte gösteriliyor/);
-  const report = JSON.parse(fs.readFileSync(new URL('./mta-geometry-validation.json', 'file://' + __filename), 'utf8'));\n  assert.equal(report.interpretation.branchAssignment, 'not_auto_assigned');
+  const report = JSON.parse(fs.readFileSync(new URL('./mta-geometry-validation.json', 'file://' + __filename), 'utf8'));
+  assert.equal(report.interpretation.branchAssignment, 'not_auto_assigned');
 });
 
 test('1999 Izmit case is separated from the 2011–2026 machine-readable archive', () => {
@@ -44,7 +45,9 @@ test('1999 Izmit case is separated from the 2011–2026 machine-readable archive
 
 test('the 2011–2026 archive contains the M5.9 Gölyaka event used as the default map example', () => {
   const archive = JSON.parse(fs.readFileSync(new URL('./research-data.json', 'file://' + __filename), 'utf8'));
-  assert.equal(archive.meta.recordCount, 882);\n  assert.deepEqual(archive.meta.studyProvinces, ['Sakarya', 'Düzce', 'Bolu']);\n  const largest = archive.events.reduce((a, b) => Number(b.magnitude) > Number(a.magnitude) ? b : a);
+  assert.equal(archive.meta.recordCount, 882);
+  assert.deepEqual(archive.meta.studyProvinces, ['Sakarya', 'Düzce', 'Bolu']);
+  const largest = archive.events.reduce((a, b) => Number(b.magnitude) > Number(a.magnitude) ? b : a);
   assert.equal(Number(largest.magnitude), 5.9);
   assert.match(largest.location, /Gölyaka/);
   assert.match(largest.time, /^2022-11-23/);
