@@ -940,6 +940,8 @@ const server = http.createServer((req, res) => {
   if (req.url === '/pulse-alert-ux.js' || req.url.startsWith('/pulse-alert-ux.js?')) return sendStatic(req, res, 'pulse-alert-ux.js', 'application/javascript; charset=utf-8');
   if (req.url === '/pulse-alert-detail.css' || req.url.startsWith('/pulse-alert-detail.css?')) return sendStatic(req, res, 'pulse-alert-detail.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-alert-detail.js' || req.url.startsWith('/pulse-alert-detail.js?')) return sendStatic(req, res, 'pulse-alert-detail.js', 'application/javascript; charset=utf-8');
+  if (req.url === '/station.html' || req.url.startsWith('/station.html?')) return sendStatic(req, res, 'station.html', 'text/html; charset=utf-8');
+  if (req.url === '/station-dashboard.js' || req.url.startsWith('/station-dashboard.js?')) return sendStatic(req, res, 'station-dashboard.js', 'application/javascript; charset=utf-8');
   if (req.url === '/research.html' || req.url.startsWith('/research.html?')) return sendStatic(req, res, 'research.html', 'text/html; charset=utf-8');
   if (req.url === '/research.css' || req.url.startsWith('/research.css?')) return sendStatic(req, res, 'research.css', 'text/css; charset=utf-8');
   if (req.url === '/research.js' || req.url.startsWith('/research.js?')) return sendStatic(req, res, 'research.js', 'application/javascript; charset=utf-8');

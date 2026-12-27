@@ -357,24 +357,10 @@
     </div>
   </section>
 
-<!-- ===================== İSTASYON AĞI · KULLANICI HİZMETİ KAPALI ===================== -->
-<section id="v-istasyon" class="view" hidden>
-  <article class="panel station-closed-notice" style="margin-top:18px;padding:clamp(22px,4vw,42px);border:1px solid rgba(230,187,113,.24);border-radius:22px;background:linear-gradient(135deg,rgba(230,187,113,.08),rgba(12,20,33,.96))">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <span style="display:inline-flex;padding:6px 10px;border-radius:99px;background:rgba(230,187,113,.12);border:1px solid rgba(230,187,113,.3);color:#e6bb71;font-size:10px;letter-spacing:.12em;font-weight:800">KULLANICI HİZMETİ KAPALI</span>
-      <span style="color:var(--muted);font-size:10px">MARMARA PULSE / İSTASYON AĞI</span>
-    </div>
-    <h2 style="font-size:clamp(25px,4vw,38px);line-height:1.1;margin:18px 0 12px">İstasyon verisi, doğrulama koşulları sağlanana kadar kullanıcıya sunulmuyor.</h2>
-    <p style="max-width:760px;color:var(--muted);font-size:13px;line-height:1.8">Kamuya yanlış, eksik veya doğrulanmamış ölçüm ve bildirim sunmamak için istasyon ekranı geçici olarak kapatılmıştır. Yeterli ve güvenilir veri kaynağı sağlanamadığından bu bölüm üzerinden canlı dalga, istasyon durumu veya deprem uyarısı yayımlanmaz.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:22px 0">
-      <div style="padding:15px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.14)"><b style="display:block;font-size:12px">Arka plan çalışması</b><small style="color:var(--muted);font-size:11px">Teknik veri toplama ve kaynak doğrulama çalışmaları ayrı ortamda sürdürülebilir.</small></div>
-      <div style="padding:15px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.14)"><b style="display:block;font-size:12px">Kamuya açık bildirim</b><small style="color:var(--muted);font-size:11px">Doğrulanmış istasyon verisi bulunmadan istasyon temelli uyarı üretilmez.</small></div>
-    </div>
-    <button class="btn pri" type="button" onclick="location.href='/research.html'">Sismotektonik araştırma merkezini aç <span>↗</span></button>
-  </article>
-  <style>
-    #v-istasyon > :not(.station-closed-notice){display:none!important}
-  </style>
+<!-- ===================== İSTASYON AĞI · BAĞIMSIZ CANLI PANEL ===================== -->
+<section id="v-istasyon" class="view" hidden style="padding-top:12px">
+  <iframe src="/station.html?embed=1" title="Marmara Pulse bağımsız istasyon ağı paneli"
+    loading="lazy" style="display:block;width:100%;height:1780px;border:0;border-radius:18px;background:#080d18"></iframe>
 </section>
 
 <!-- ===================== HESAP ===================== -->

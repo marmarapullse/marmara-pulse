@@ -4,12 +4,11 @@ const fs = require('node:fs');
 const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
-test('station user service is clearly closed and the research center is reachable', () => {
-  assert.match(html, /KULLANICI HİZMETİ KAPALI/);
-  assert.match(html, /İstasyon Ağı/);
-  assert.match(html, /location\.href='\/research\.html'/);
-  assert.doesNotMatch(html, /id="commandLiveCount"/);
-  assert.doesNotMatch(html, /id="stLiveCount"/);
+test('station navigation opens its independent live dashboard and research stays separate', () => {
+  assert.match(html, /id="v-istasyon"/);
+  assert.match(html, /src="\/station\.html\?embed=1"/);
+  assert.match(html, /Araştırma Merkezi/);
+  assert.doesNotMatch(html, /KULLANICI HİZMETİ KAPALI/);
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {
