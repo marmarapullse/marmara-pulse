@@ -158,6 +158,7 @@ class EarlyWarningEngine {
     this.picker = new PWavePicker(options.picker);
     this.minStations = options.minStations ?? 5;
     this.clusterWindowMs = options.clusterWindowMs ?? 5000;
+    this.maxTriggerAgeMs = options.maxTriggerAgeMs ?? 20000;
     this.clusterRadiusKm = options.clusterRadiusKm ?? 160;
     this.pVelocityKmS = options.pVelocityKmS ?? 6.0;
     this.maxLocationResidualSec = options.maxLocationResidualSec ?? 1.5;
@@ -171,7 +172,7 @@ class EarlyWarningEngine {
     const picked = this.picker.ingest(frame, now);
     if (!picked.trigger) return { ...picked, event: null };
     const trigger = picked.trigger;
-    this.triggers = this.triggers.filter(x => now - x.confirmedAt <= this.clusterWindowMs);
+    this.triggers = this.triggers.filter(x => now - x.confirmedAt <= this.maxTriggerAgeMs);
     this.triggers = this.triggers.filter(x => x.stationId !== trigger.stationId);
     this.triggers.push(trigger);
     const cluster = this._bestCluster(trigger);
