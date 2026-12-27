@@ -18,7 +18,7 @@ test('nearest point to a segment is measured in kilometres', () => {
 test('validates coordinate ranges and counts regional MTA linework', () => {
   const fc = { type: 'FeatureCollection', features: [
     { type: 'Feature', properties: { FAY_ADI: 'Test Fay', FAY_TIPI: 2, AKTIVITE: 'OK' }, geometry: { type: 'LineString', coordinates: [[30,40],[31,40]] } },
-    { type: 'Feature', properties: { FAY_ADI: 'Invalid' }, geometry: { type: 'LineString', coordinates: [[200,40],[31,40]] } }
+    { type: 'Feature', properties: { FAY_ADI: 'Invalid' }, geometry: { type: 'LineString', coordinates: [[200,40],[201,40]] } }
   ]};
   const { stats, regionSegments } = validateFeatureCollection(fc);
   assert.equal(stats.featureCount, 2);
