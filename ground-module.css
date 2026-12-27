@@ -60,3 +60,11 @@
 @media(max-width:760px){.soil-building-layout{grid-template-columns:1fr}.soil-building-preview{position:static;max-width:440px;margin:auto}.soil-metrics,.soil-data-cards,.soil-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.soil-action-groups{grid-template-columns:1fr}.soil-source-list{grid-template-columns:1fr}.soil-section{padding:14px}.soil-heading{gap:10px}.soil-sticky{top:4px}.soil-sticky nav a{font-size:11px;padding:7px 9px}}
 @media(max-width:480px){.soil-grid{grid-template-columns:1fr}.soil-home-card{align-items:flex-start;flex-direction:column}.soil-progress-meta{font-size:10px}.soil-sim-toolbar{gap:6px}.soil-sim-toolbar button{font-size:11px;padding:8px}.soil-coordinates{gap:8px;flex-direction:column}.soil-warning{font-size:12px}.soil-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.soil-sticky nav a,.soil-event,.soil-sim-stage{transition:none!important}}
+
+.soil-history-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.soil-history-facts article{padding:14px;border:1px solid var(--soil-line);border-radius:12px;background:var(--soil-panel2)}
+.soil-history-facts article>b{display:block;color:#9bdff0;font-size:13px;margin-bottom:7px}
+.soil-history-facts article p{margin:0 0 9px;color:var(--soil-muted);font-size:11px;line-height:1.6}
+.soil-history-facts article a{color:#80d6eb;font-size:11px;text-decoration:none}
+.soil-sim-toolbar button.active{border-color:#56b8d7;background:#1c4b61;color:#e8fbff}
+@media(max-width:760px){.soil-history-facts{grid-template-columns:1fr}}
