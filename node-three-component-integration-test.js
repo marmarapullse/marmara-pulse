@@ -17,7 +17,7 @@ const child = spawn(process.execPath, ['server.js'], {
     PORT: String(port),
     MARMARA_TEST_MODE: '0',
     MARMARA_DIAGNOSTICS: '1',
-    SEEDLINK_URLS: 'wss://rtserve.earthscope.org/seedlink'
+    SEEDLINK_URLS: 'seedlink+tcp://rtserve.earthscope.org:18000'
   },
   stdio: ['ignore', 'pipe', 'pipe']
 });
