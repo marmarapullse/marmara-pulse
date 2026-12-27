@@ -749,6 +749,7 @@
     canvas.addEventListener('wheel',event=>{event.preventDefault();state.simZoom=Math.max(.65,Math.min(1.8,state.simZoom+(event.deltaY<0?.08:-.08)));drawSimulation(state.simProgress);},{passive:false});
   }
 
+  renderShell();
   root.addEventListener('click',handleClick);
   root.addEventListener('change',handleChange);
   root.addEventListener('input',handleInput);
