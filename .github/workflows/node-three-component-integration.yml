@@ -11,7 +11,7 @@ on:
         default: "120"
         type: string
       require_three_components:
-        description: Fail unless the Node service observes a fresh aligned E/N/Z station
+        description: Fail unless the Node service aligns a 5–10 s research-only E/N/Z window; 5 s operational eligibility remains a separate metric
         required: true
         default: false
         type: boolean
