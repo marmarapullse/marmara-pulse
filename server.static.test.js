@@ -88,6 +88,9 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   const geometryReport = await get(`${base}/mta-geometry-validation.json`);
   assert.equal(geometryReport.status, 200);
   assert.equal(JSON.parse(geometryReport.body.toString()).geometryQuality.featureCount, 12966);
+  const regionDefinitions = await get(`${base}/research-regions.json`);
+  assert.equal(regionDefinitions.status, 200);
+  assert.match(regionDefinitions.body.toString(), /awaiting_segment_level_scientific_review/);
   const researchJs = await get(`${base}/research.js?v=2`);
   assert.equal(researchJs.status, 200);
   assert.match(researchJs.body.toString(), /tdfh_24082026/);
