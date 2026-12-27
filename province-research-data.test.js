@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const catalog = require('./research-data-four-provinces.json');
 const expected = { Sakarya: 202, Düzce: 273, Bolu: 407, Bilecik: 67 };
 
@@ -30,6 +31,7 @@ test('event identifiers are unique and coordinates and dates are valid', () => {
 test('province dashboard JavaScript parses and server exposes its data route', () => {
   const js = fs.readFileSync(path.join(__dirname, 'province-research.js'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  assert.doesNotThrow(() => new vm.Script(js));
   assert.ok(js.includes('/research-data-four-provinces.json'));
   assert.ok(server.includes("'/province-research.html'"));
   assert.ok(server.includes("'/research-data-four-provinces.json'"));
