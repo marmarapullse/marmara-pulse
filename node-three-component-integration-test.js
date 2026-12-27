@@ -159,6 +159,7 @@ function summarise(body) {
       latestFreshThreeComponentStations: Number(latestResearch.freshThreeComponentStations) || 0,
       latestResearchReadyThreeComponentStations: Number(latestResearch.researchReadyThreeComponentStations) || 0,
       latestChannelCodes: [...channelNames].sort(),
+      verticalChannelObserved: [...channelNames].some(channel => String(channel).endsWith('Z')),
       alignedResearchWindowsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.alignedWindows || 0)),
       threeComponentResearchPathObserved: report.observations.some(item =>
         (item.threeComponentResearch?.researchReadyThreeComponentStations || 0) > 0
@@ -182,6 +183,12 @@ function summarise(body) {
     console.log('Full report: ' + output);
 
     if (String(process.env.REQUIRE_THREE_COMPONENTS || '0') === '1' && !report.summary.threeComponentResearchPathObserved) {
+      process.exitCode = 1;
+    }
+    if (String(process.env.REQUIRE_PWAVE_TRACKING || '0') === '1'
+        && !(report.summary.rawPacketsObserved > 0 && report.summary.verticalChannelObserved
+          && report.summary.earlyWarningTrackedStationsObserved > 0)) {
+      console.error('Live P-wave path did not receive a calibrated vertical station stream.');
       process.exitCode = 1;
     }
   } catch (error) {
