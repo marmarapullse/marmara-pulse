@@ -63,14 +63,14 @@ try {
       if (body.length < 100 * 1024 * 1024) await fs.writeFile(path.join(outDir, file), body);
       let geojson = false, featureCount = null;
       try {
-        const parsed = JSON.parse(body.toString('utf8').replace(/^\\uFEFF/, ''));
+        const parsed = JSON.parse(body.toString('utf8').replace(/^\uFEFF/, ''));
         geojson = parsed?.type === 'FeatureCollection' && Array.isArray(parsed.features);
         if (geojson) {
           featureCount = parsed.features.length;
           await fs.writeFile(path.join(outDir, 'TDFH_2026.geojson'), body);
         }
       } catch {}
-      probeResults.push({ name: probe.name, url: probe.url, status: response.status(), contentType, bytes: body.length, geojson, featureCount, preview: body.toString('utf8', 0, Math.min(body.length, 500)).replace(/\\s+/g, ' ') });
+      probeResults.push({ name: probe.name, url: probe.url, status: response.status(), contentType, bytes: body.length, geojson, featureCount, preview: body.toString('utf8', 0, Math.min(body.length, 500)).replace(/\s+/g, ' ') });
     } catch (error) {
       probeResults.push({ name: probe.name, url: probe.url, error: String(error) });
     }
