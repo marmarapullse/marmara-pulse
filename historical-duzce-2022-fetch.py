@@ -63,6 +63,9 @@ for station in STATIONS:
             trace.remove_response(inventory=inventory, output="ACC", pre_filt=pre_filt, water_level=60)
             coords = inventory.get_coordinates(trace.id, trace.stats.starttime)
             data = np.asarray(trace.data, dtype=np.float64)
+            if not np.isfinite(data).all():
+                errors.append({"station": station, "reason": "response-corrected-trace-has-nonfinite-samples"})
+                continue
             if len(data) < int(trace.stats.sampling_rate * 10):
                 continue
             dt = float(trace.stats.delta)
