@@ -988,8 +988,6 @@ const server = http.createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(404); return res.end(); }
   if (req.url === '/assets/marmara-pulse-alarm.mp3' || req.url.startsWith('/assets/marmara-pulse-alarm.mp3?')) return sendStatic(req, res, 'assets/marmara-pulse-alarm.mp3', 'audio/mpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   if (req.url === '/sw.js') return sendStatic(req, res, 'sw.js', 'application/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/' });
-  if (req.url === '/regional-observatory.css' || req.url.startsWith('/regional-observatory.css?')) return sendStatic(req, res, 'regional-observatory.css', 'text/css; charset=utf-8');
-  if (req.url === '/regional-observatory.js' || req.url.startsWith('/regional-observatory.js?')) return sendStatic(req, res, 'regional-observatory.js', 'application/javascript; charset=utf-8');
   if (req.url === '/interface.css' || req.url.startsWith('/interface.css?')) return sendStatic(req, res, 'interface.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-redesign.css' || req.url.startsWith('/pulse-redesign.css?')) return sendStatic(req, res, 'pulse-redesign.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-alert-ux.css' || req.url.startsWith('/pulse-alert-ux.css?')) return sendStatic(req, res, 'pulse-alert-ux.css', 'text/css; charset=utf-8');
