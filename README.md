@@ -2,6 +2,14 @@
 
 Bu paket, Marmara odaklı istasyon izleme çekirdeğini ve özel responsive arayüzü birlikte içerir. Arayüz `index.html` dosyasıdır; sunucu aynı dosyayı kök adreste sunar. Ekran, ses ve bildirim davranışları için `UI_KULLANIM_TR.md` dosyasına bakın.
 
+## Güncel kullanıcı arayüzü kararı — 27 Aralık 2026
+
+- İstasyon Ağı'nın kullanıcıya açık dalga grafiği, istasyon kartları ve canlı bağlantı göstergeleri kapalıdır.
+- SeedLink/istasyon işleme sunucu tarafında arka planda ve araştırma/sağlık denetimi amacıyla tutulur; ham paket veya el sıkışma tek başına canlı, kalibre edilmiş veri kanıtı değildir.
+- Bu dosyanın aşağıdaki eski sürüm notlarında anlatılan tarayıcı istasyon paneli, harita ve dalga görünümü geçmiş sürümlere aittir; güncel kullanıcı arayüzü olarak kabul edilmemelidir.
+- Kamu uyarısı ve siren kapalıdır. Doğrulanmış P-fazı seçici, olay konumu çözümü ve gerçek olaylarla saha doğrulaması tamamlanmadan açılmaz.
+
+
 **Ses/titreşim varsayılan olarak kapalıdır.** Test sesleri kullanıcı tarafından başlatılır. Araştırma tetik adayları otomatik siren veya kamuya açık erken uyarı üretmez.
 
 ---
