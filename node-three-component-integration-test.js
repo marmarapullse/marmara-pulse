@@ -158,7 +158,15 @@ function summarise(body) {
       latestFreshThreeComponentStations: Number(latestResearch.freshThreeComponentStations) || 0,
       latestResearchReadyThreeComponentStations: Number(latestResearch.researchReadyThreeComponentStations) || 0,
       latestChannelCodes: [...channelNames].sort(),
-      threeComponentNodePathObserved: report.observations.some(item => (item.threeComponentResearch?.researchReadyThreeComponentStations || 0) > 0),
+      alignedResearchWindowsObserved: Math.max(0, ...report.observations.map(item => item.threeComponentResearch?.alignedWindows || 0)),
+      threeComponentResearchPathObserved: report.observations.some(item =>
+        (item.threeComponentResearch?.researchReadyThreeComponentStations || 0) > 0
+        && (item.threeComponentResearch?.alignedWindows || 0) > 0
+      ),
+      threeComponentNodePathObserved: report.observations.some(item =>
+        (item.threeComponentResearch?.researchReadyThreeComponentStations || 0) > 0
+        && (item.threeComponentResearch?.alignedWindows || 0) > 0
+      ),
       threeComponentOperationalPathObserved: report.observations.some(item => (item.threeComponentResearch?.freshThreeComponentStations || 0) > 0),
       warningEnabled: false
     };
@@ -168,7 +176,7 @@ function summarise(body) {
     console.log(JSON.stringify({ summary: report.summary, serverLogTail: report.serverLogTail }, null, 2));
     console.log('Full report: ' + output);
 
-    if (String(process.env.REQUIRE_THREE_COMPONENTS || '0') === '1' && !report.summary.threeComponentOperationalPathObserved) {
+    if (String(process.env.REQUIRE_THREE_COMPONENTS || '0') === '1' && !report.summary.threeComponentResearchPathObserved) {
       process.exitCode = 1;
     }
   } catch (error) {
