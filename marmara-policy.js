@@ -41,7 +41,7 @@ function assessStationData(station, ageMs) {
   };
 }
 
-function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL', 'TU', '6G_2013'], now = Date.now(), maxStations = 30) {
+function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL', 'TU', 'TK', 'GZ', 'TB', '6G_2013'], now = Date.now(), maxStations = 30) {
   const allowed = new Set(allowedNetworks);
   const byId = new Map();
   for (const line of String(text || '').split(/\r?\n/)) {
@@ -59,7 +59,7 @@ function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL',
   }
   const distanceKm = station => {
     const rad = value => value * Math.PI / 180;
-    const dLat = rad(station.lat - 40.7), dLon = rad(station.lon - 28.9);
+    const dLat = rad(station.lat - 40.7), dLon = rad(station.lon - 30.7);
     const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(40.7)) * Math.cos(rad(station.lat)) * Math.sin(dLon / 2) ** 2;
     return 12742 * Math.asin(Math.sqrt(a));
   };
