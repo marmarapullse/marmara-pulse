@@ -19,6 +19,36 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+function createBiquad(type, cutoffHz, sampleRate, q = Math.SQRT1_2) {
+  const omega = 2 * Math.PI * cutoffHz / sampleRate;
+  const cosine = Math.cos(omega);
+  const alpha = Math.sin(omega) / (2 * q);
+  const a0 = 1 + alpha;
+  const lowPass = type === 'lowpass';
+  const b0 = (lowPass ? 1 - cosine : 1 + cosine) / 2 / a0;
+  const b1 = (lowPass ? 1 - cosine : -(1 + cosine)) / a0;
+  const b2 = b0;
+  return { b0, b1, b2, a1: -2 * cosine / a0, a2: (1 - alpha) / a0, z1: 0, z2: 0 };
+}
+
+function processBiquad(filter, input) {
+  const output = filter.b0 * input + filter.z1;
+  filter.z1 = filter.b1 * input - filter.a1 * output + filter.z2;
+  filter.z2 = filter.b2 * input - filter.a2 * output;
+  return output;
+}
+
+function createPWaveFilterBank(sampleRate) {
+  const high = Math.min(10, sampleRate * 0.4);
+  const bands = [[1, Math.min(4, high)], [2, Math.min(6, high)], [3, high]]
+    .filter(([low, upper]) => upper > low * 1.2);
+  return bands.map(([low, upper]) => ({
+    band: [low, upper],
+    highpass: createBiquad('highpass', low, sampleRate),
+    lowpass: createBiquad('lowpass', upper, sampleRate)
+  }));
+}
+
 class PWavePicker {
   constructor(options = {}) {
     this.staSeconds = options.staSeconds ?? 0.25;
@@ -65,7 +95,9 @@ class PWavePicker {
     const id = network + '.' + code;
     let state = this.states.get(id);
     if (!state || Math.abs(state.sampleRate - fs) > 0.001 || timestamp > state.lastSampleAt + 2000) {
-      state = { station: { network, code, lat, lon }, sampleRate: fs, buffer: [], lastSampleAt: 0,
+      const filters = createPWaveFilterBank(fs);
+      state = { station: { network, code, lat, lon }, sampleRate: fs,
+        filters, bandBuffers: filters.map(() => []), lastSampleAt: 0,
         lastTriggerAt: 0, consecutive: 0, firstCrossAt: null };
       this.states.set(id, state);
     }
@@ -78,24 +110,34 @@ class PWavePicker {
       if (!Number.isFinite(valueG) || Math.abs(valueG) > 20) {
         return { accepted: false, reason: 'physical-range-failure', trigger: null };
       }
-      state.buffer.push(valueG);
-      if (state.buffer.length > needed) state.buffer.shift();
       const sampleAt = timestamp + i / fs * 1000;
       state.lastSampleAt = sampleAt;
-      if (state.buffer.length < needed || sampleAt - state.lastTriggerAt < this.refractoryMs) continue;
-      const sta = state.buffer.slice(-staN);
-      const lta = state.buffer.slice(-needed, -staN);
-      const staRms = Math.sqrt(sta.reduce((sum, x) => sum + x * x, 0) / staN);
-      const ltaRms = Math.sqrt(lta.reduce((sum, x) => sum + x * x, 0) / ltaN);
-      const ratio = staRms / Math.max(ltaRms, 1e-8);
-      const crossed = ratio >= this.ratioThreshold && staRms >= this.minStaRmsG;
+      let best = null;
+      for (let bandIndex = 0; bandIndex < state.filters.length; bandIndex++) {
+        const filter = state.filters[bandIndex];
+        const highPassed = processBiquad(filter.highpass, valueG);
+        const filtered = processBiquad(filter.lowpass, highPassed);
+        const buffer = state.bandBuffers[bandIndex];
+        buffer.push(filtered);
+        if (buffer.length > needed) buffer.shift();
+        if (buffer.length < needed) continue;
+        const sta = buffer.slice(-staN);
+        const lta = buffer.slice(-needed, -staN);
+        const staRms = Math.sqrt(sta.reduce((sum, x) => sum + x * x, 0) / staN);
+        const ltaRms = Math.sqrt(lta.reduce((sum, x) => sum + x * x, 0) / ltaN);
+        const ratio = staRms / Math.max(ltaRms, 1e-8);
+        if (!best || ratio > best.ratio) best = { ratio, staRms, bandIndex, band: filter.band };
+      }
+      if (!best || sampleAt - state.lastTriggerAt < this.refractoryMs) continue;
+      const crossed = best.ratio >= this.ratioThreshold && best.staRms >= this.minStaRmsG;
       if (crossed) {
         if (state.consecutive === 0) state.firstCrossAt = sampleAt;
         state.consecutive++;
         if (state.consecutive >= this.consecutiveSamples) {
           trigger = {
             stationId: id, lat, lon, arrivalTime: state.firstCrossAt,
-            confirmedAt: sampleAt, staLta: ratio, staRmsG: staRms, dataAgeMs: ageMs
+            confirmedAt: sampleAt, staLta: best.ratio, staRmsG: best.staRms,
+            bandIndex: best.bandIndex, bandHz: best.band, dataAgeMs: ageMs
           };
           state.lastTriggerAt = sampleAt;
           state.consecutive = 0;
