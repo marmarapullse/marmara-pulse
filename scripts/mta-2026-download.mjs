@@ -21,8 +21,19 @@ try {
   }
 
   await clickText(/Menü/i);
-  await clickText(/Harita\s*\(TDFH-2026\)/i);
-  await page.waitForTimeout(2500);
+  // The map opens with its left rail collapsed to icon-only controls.
+  if (!(await page.getByText(/Harita\\s*\\(TDFH-2026\\)/i).count())) {
+    const chevron = page.locator('button').filter({ hasText: /[›»⟩❯]/ }).first();
+    if (await chevron.count() && await chevron.isVisible().catch(() => false)) await chevron.click().catch(() => {});
+  }
+  await page.waitForTimeout(1800);
+  const controls = await page.locator('button,[role="button"],a').evaluateAll(nodes => nodes.map((el, index) => ({
+    index, tag: el.tagName, text: (el.innerText || el.textContent || '').trim().slice(0,120),
+    title: el.getAttribute('title'), aria: el.getAttribute('aria-label'),
+    tooltip: el.getAttribute('data-tooltip') || el.getAttribute('data-bs-title'),
+    href: el.getAttribute('href'), html: el.outerHTML.slice(0,350)
+  })));
+  await fs.writeFile(path.join(outDir, 'mta-controls-diagnostic.json'), JSON.stringify(controls, null, 2));
 
   let downloadPromise = page.waitForEvent('download', { timeout: 25000 }).catch(() => null);
   let clicked = await clickText(/GeoJSON\s*indir/i, 12000);
