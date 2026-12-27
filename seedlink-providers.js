@@ -2,9 +2,7 @@
 
 const DEFAULT_SEEDLINK_ENDPOINTS = Object.freeze([
   // Directly verified in Node: EarthScope v4 WSS advertises KO.MDUB and delivers live frames.
-  Object.freeze({ name: 'EarthScope SeedLink WSS', url: 'wss://rtserve.earthscope.org/seedlink' }),
-  // ORFEUS publishes a separate public real-time SeedLink service; probe its WSS and native TCP interfaces.
-  Object.freeze({ name: 'ORFEUS public SeedLink', url: 'wss://eida.orfeus-eu.org:18000' })
+  Object.freeze({ name: 'EarthScope SeedLink WSS', url: 'wss://rtserve.earthscope.org/seedlink' })
 ]);
 
 // The TLS/18500 route is proven with the official EarthScope Python client,
