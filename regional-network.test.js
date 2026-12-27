@@ -42,25 +42,12 @@ test('regional status carries measured sample rate, upstream latency and continu
   assert.equal(regionalStationSnapshot(station, null, now).status, 'awaiting-data');
 });
 
-test('browser observatory accepts only calibrated live SeedLink waveforms from the allowlist', () => {
-  const js = fs.readFileSync(new URL('./regional-observatory.js', `file://${__filename}`), 'utf8');
-  assert.match(js, /message\.source !== 'seedlink'/);
-  assert.match(js, /message\.delayed === true/);
-  assert.match(js, /message\.calibrated !== true/);
-  assert.match(js, /message\.responseCorrected !== true/);
-  assert.match(js, /state\.stations\.some\(station => station\.id === stationId\)/);
-});
-
-
-test('raw SeedLink packets are visible separately while calibrated metrics are still missing', () => {
-  const station = REGIONAL_STATIONS[0];
-  const now = 1_800_000_000_000;
-  const snapshot = regionalStationSnapshot(station, null, now, {
-    lastRawPacketAt: now - 500, rawPacketCount: 19, lastSequence: '123456'
-  });
-  assert.equal(snapshot.status, 'awaiting-data');
-  assert.equal(snapshot.calibrationState, 'raw-awaiting-calibration');
-  assert.equal(snapshot.rawDataAgeMs, 500);
-  assert.equal(snapshot.rawPacketCount, 19);
-  assert.equal(snapshot.lastRawSequence, '123456');
+test('regional station IDs are a backend allowlist, not a public live waveform interface', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
+  const start = html.indexOf('<!-- ===================== İSTASYON AĞI · KULLANICI HİZMETİ KAPALI ===================== -->');
+  const end = html.indexOf('<!-- ===================== HESAP ===================== -->', start);
+  assert.ok(start >= 0 && end > start);
+  assert.match(html.slice(start, end), /KULLANICI HİZMETİ KAPALI/);
+  assert.doesNotMatch(html, /regional-observatory\.(?:js|css)|id="regionalObservatory"/);
 });
