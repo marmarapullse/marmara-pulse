@@ -139,3 +139,5 @@ canvas{display:block;width:100%;height:auto;min-height:170px}
 .historical-study a{display:inline-block;margin-top:5px;color:#8bd8f2;font-size:11px;text-decoration:underline;text-underline-offset:3px}
 .historical-method-note{margin:15px 0 0;padding:12px 14px;border-left:2px solid var(--amber);background:rgba(230,187,113,.055);border-radius:0 9px 9px 0}
 @media(max-width:700px){.historical-pair-grid{grid-template-columns:1fr}.historical-study{padding:16px}}
+
+/* PR verification sync */
