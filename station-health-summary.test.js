@@ -38,5 +38,6 @@ test('future, stale and malformed archive feeds are excluded', () => {
 test('SeedLink health reports the actual configured transport', () => {
   assert.equal(seedLinkTransportLabel('wss://rtserve.earthscope.org/seedlink'), 'MiniSEED over SeedLink v4 WebSocket');
   assert.equal(seedLinkTransportLabel('seedlink+tls://rtserve.earthscope.org:18500'), 'MiniSEED over SeedLink v4 TLS/TCP');
+  assert.equal(seedLinkTransportLabel('seedlink+tcp://rtserve.earthscope.org:18000'), 'MiniSEED over SeedLink v4 TCP');
   assert.match(seedLinkTransportLabel('tcp://other.example:18000'), /configured SeedLink transport/);
 });
