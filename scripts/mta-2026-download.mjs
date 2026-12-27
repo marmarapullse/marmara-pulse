@@ -21,7 +21,7 @@ try {
   }
 
   await clickText(/Menü/i);
-  await clickText(/Harita\\s*\\(TDFH-2026\\)/i);
+  await clickText(/Harita\s*\(TDFH-2026\)/i);
   await page.waitForTimeout(1800);
   // The map opens with its left rail collapsed to icon-only controls.
   if (!(await page.getByText(/Harita\s*\(TDFH-2026\)/i).count())) {
