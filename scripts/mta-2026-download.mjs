@@ -53,12 +53,17 @@ try {
     { name: 'wfs-feature-wfs-v2', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=mtayb%3Atdfh_24082026&outputFormat=application%2Fjson&count=20000&srsName=EPSG%3A4326' },
     { name: 'wfs-feature-ows-v11', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=mtayb%3Atdfh_24082026&outputFormat=application%2Fjson&maxFeatures=20000&srsName=EPSG%3A4326' }
   ];
-  const probeResults = [];
-  for (const probe of probes) {
+  const probeResults = await Promise.all(probes.map(async probe => {
     try {
-      const response = await page.request.get(probe.url, { timeout: 45000 });
-      const body = await response.body();
+      const response = await page.request.get(probe.url, { timeout: 20000 });
       const contentType = response.headers()['content-type'] || '';
+      const declaredBytes = Number(response.headers()['content-length'] || 0);
+      if (declaredBytes > 100 * 1024 * 1024) return { name: probe.name, url: probe.url, status: response.status(), contentType, skipped: 'response too large', declaredBytes };
+      const body = await Promise.race([
+        response.body().catch(() => null),
+        new Promise(resolve => setTimeout(() => resolve(null), 20000))
+      ]);
+      if (!body) return { name: probe.name, url: probe.url, status: response.status(), contentType, bodyTimedOut: true };
       const file = `probe-${probe.name}.dat`;
       if (body.length < 100 * 1024 * 1024) await fs.writeFile(path.join(outDir, file), body);
       let geojson = false, featureCount = null;
@@ -70,11 +75,11 @@ try {
           await fs.writeFile(path.join(outDir, 'TDFH_2026.geojson'), body);
         }
       } catch {}
-      probeResults.push({ name: probe.name, url: probe.url, status: response.status(), contentType, bytes: body.length, geojson, featureCount, preview: body.toString('utf8', 0, Math.min(body.length, 500)).replace(/\s+/g, ' ') });
+      return { name: probe.name, url: probe.url, status: response.status(), contentType, bytes: body.length, geojson, featureCount, preview: body.toString('utf8', 0, Math.min(body.length, 500)).replace(/\s+/g, ' ') };
     } catch (error) {
-      probeResults.push({ name: probe.name, url: probe.url, error: String(error) });
+      return { name: probe.name, url: probe.url, error: String(error) };
     }
-  }
+  }));
   await fs.writeFile(path.join(outDir, 'mta-geoserver-probes.json'), JSON.stringify(probeResults, null, 2));
 
   async function clickText(pattern, timeout = 10000) {
