@@ -2,7 +2,8 @@
 
 // Marmara-only admission policy shared by catalogue and waveform ingestion.
 const MARMARA_BOUNDS = Object.freeze({ minLat: 39.9, maxLat: 41.6, minLon: 26.0, maxLon: 30.7 });
-const MARMARA_STATION_SEARCH_BOUNDS = Object.freeze({ minLat: 39.0, maxLat: 42.2, minLon: 25.5, maxLon: 32.5 });
+// Station acquisition footprint: Sakarya-Duzce-Bolu plus a surrounding geometry ring for event location.
+const MARMARA_STATION_SEARCH_BOUNDS = Object.freeze({ minLat: 39.7, maxLat: 41.5, minLon: 29.0, maxLon: 32.6 });
 const FAST_DATA_MAX_AGE_MS = 5000;
 const MAX_ACCEPTED_DATA_AGE_MS = 9999; // 10.000 ms and older are never accepted.
 
