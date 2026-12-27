@@ -28,7 +28,7 @@ self.addEventListener('fetch',event=>{
 
   const shellPaths=new Set([
     '/','/index.html','/pulse-v2.css','/pulse-v2.js','/interface.css','/pulse-redesign.css','/ui-performance.css',
-    '/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js','/research.html','/research.css','/research.js','/research-core.js','/product-shell.css','/mta-geometry-validation.json'
+    '/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js','/research.html','/research.css','/research.js','/research-core.js','/product-shell.css','/mta-geometry-validation.json','/research-regions.json'
   ]);
   if(!shellPaths.has(url.pathname))return;
 
