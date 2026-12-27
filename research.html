@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18">
 <title>Marmara Pulse · Sismotektonik Araştırma Merkezi</title>
-<link rel="stylesheet" href="/research.css?v=1">
+<link rel="stylesheet" href="/research.css?v=2">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/product-shell.css?v=1">
 </head>
@@ -26,10 +26,10 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-dot"></span> SİSMOTEKTONİK ARAŞTIRMA MERKEZİ</div>
-        <h1>Marmara’nın iki kolunu<br><em>veriyle karşılaştır.</em></h1>
-        <p>Kuzey ve güney kolunun 2011–2026 deprem kataloglarını aynı ölçütlerle incele; zaman, büyüklük ve mekânsal dağılımı deneylerle karşılaştır.</p>
+        <h1>Marmara’nın faylarını<br><em>veriyle incele.</em></h1>
+        <p>MTA’nın 2026 resmî fay çizgilerini Sakarya, Düzce ve Bolu AFAD kataloğuyla aynı haritada incele. Kuzey/güney kol ataması, segment sürekliliği bilimsel olarak gözden geçirilmeden yapılmaz.</p>
         <div class="hero-pills">
-          <span>AFAD katalog dosyası</span><span>Kandilli çapraz kontrolü</span><span>M ≥ 2.0</span><span>Derinlik filtresi kapalı</span>
+          <span>MTA 2026 resmî geometri</span><span>AFAD 2011–2026</span><span>Sakarya · Düzce · Bolu</span><span>Kol ataması: incelemede</span>
         </div>
       </div>
       <div class="hero-visual" aria-hidden="true">
@@ -147,10 +147,31 @@
       </div>
     </section>
 
+    <section class="panel mta-geometry-panel" id="mta-geometry-validation">
+      <div class="section-heading compact-heading">
+        <div><span class="section-index">RESMÎ FAY GEOMETRİSİ · MTA 2026</span><h2>Geometri doğrulama raporu</h2><p>Resmî GeoJSON indirildi; koordinat ve çizgi bütünlüğü Sakarya–Düzce–Bolu çalışma penceresinde kontrol edildi.</p></div>
+        <span class="data-stamp" id="mtaGeometryStatus">Veri bütünlüğü kontrol edildi</span>
+      </div>
+      <div class="mta-metrics-grid">
+        <article><strong id="mtaFeatureCount">12.966</strong><span>GeoJSON özelliği</span></article>
+        <article><strong id="mtaCoordinateCount">296.695</strong><span>koordinat</span></article>
+        <article><strong id="mtaRegionalFeatureCount">1.660</strong><span>çalışma penceresindeki özellik</span></article>
+        <article><strong id="mtaEventCount">882</strong><span>AFAD katalog olayı</span></article>
+        <article><strong id="mtaMedianDistance">3,32 km</strong><span>en yakın faya medyan uzaklık</span></article>
+        <article><strong id="mtaWithinFiveKm">545</strong><span>olay 5 km içinde</span></article>
+      </div>
+      <div class="mta-validation-notes">
+        <p><b>Kontrol sonucu:</b> 0 geçersiz koordinat, 0 bozuk çizgi; 1 null geometri kaydı ve 1 tekrarlanan bitişik koordinat ayrıca gözden geçirilmeli.</p>
+        <p><b>İl bazında medyan en yakın fay uzaklığı:</b> Sakarya 1,39 km · Düzce 1,84 km · Bolu 8,84 km. Bu ölçüm kol üyeliği veya deprem tahmini değildir.</p>
+        <p id="mtaBranchReviewNote">Kuzey/güney kol ayrımı henüz atanmadı. Segment adları, çizgi sürekliliği ve jeolojik yorum ayrı doğrulamadan geçecek.</p>
+        <a href="https://tdfh.mta.gov.tr/" target="_blank" rel="noopener">MTA 2026 resmî haritası ↗</a>
+      </div>
+    </section>
+
     <section class="panel map-panel">
-      <div class="panel-heading"><div><span class="section-index">03 / MEKÂNSAL ANALİZ</span><h2>Deprem haritası</h2><p>Seçilen dönem ve koordinat pencerelerindeki olaylar.</p></div><div class="map-legend"><span><i class="legend-north"></i>Kuzey</span><span><i class="legend-south"></i>Güney</span><span><i class="legend-overlap"></i>Çakışan</span></div></div>
+      <div class="panel-heading"><div><span class="section-index">03 / MEKÂNSAL ANALİZ</span><h2>MTA 2026 fayları ve AFAD olayları</h2><p>Resmî fay çizgileri ile seçilen dönemdeki katalog episantrları birlikte gösterilir.</p></div><div class="map-legend"><span><i class="legend-overlap"></i>AFAD katalog episantrı</span><span><i class="mta-fault-symbol"></i>MTA 2026 fay çizgisi</span></div></div>
       <div id="researchMap" class="research-map"><div class="map-empty">Harita verisi hazırlanıyor…</div></div>
-      <div class="map-caption"><span id="mapCount">0 olay gösteriliyor</span><span>Harita işaretleri episantr konumudur; fay kırığı veya sarsıntı alanı değildir.</span></div>
+      <div class="map-caption"><span id="mapCount">0 olay gösteriliyor</span><span>Daireler AFAD episantrlarıdır; çizgiler MTA 2026 resmî fay katmanıdır. Kol ataması yapılmış değildir.</span></div>
     </section>
 
     <section class="analysis-grid lower-grid">
@@ -244,6 +265,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/research-core.js?v=1"></script>
-<script src="/research.js?v=1" defer></script>
+<script src="/research.js?v=2" defer></script>
 </body>
 </html>
