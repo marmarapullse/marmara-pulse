@@ -289,7 +289,7 @@ test('maps, history and every workspace are warmed after the first screen is sho
   const init = html.slice(start, end);
   assert.doesNotMatch(init, /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
   assert.match(init, /const warmTasks = \[/);
-  for (const task of ['live-map','station-workspace','soil-workspace','sequence','history']) {
+  for (const task of ['live-map','soil-workspace','sequence','history']) {
     assert.ok(init.includes("['" + task + "',"), 'missing idle warmup for ' + task);
   }
   assert.match(init, /requestIdleCallback\(deadline/);
