@@ -704,6 +704,9 @@ async function runProbe(providers = [
   { name: 'EIDA BGR public SeedLink', url: 'tcp://eida.bgr.de:18000' },
   { name: 'EIDA GEIN public SeedLink', url: 'tcp://eida.gein.noa.gr:18000' },
   { name: 'EIDA GEIN2 public SeedLink', url: 'tcp://eida2.gein.noa.gr:18000' },
+  { name: 'KOERI SeisComP3 SeedLink', url: 'tcp://sc3.koeri.boun.edu.tr:18000' },
+  { name: 'KOERI EIDA SeedLink probe', url: 'tcp://eida-service.koeri.boun.edu.tr:18000' },
+  { name: 'KOERI EIDA alternate SeedLink probe', url: 'tcp://eida.koeri.boun.edu.tr:18000' },
   { ...EXPERIMENTAL_TLS_ENDPOINT }
 ]) {
   const report = {
@@ -723,7 +726,7 @@ async function runProbe(providers = [
       report.providers.push(selected);
       if (selected.helloReceived) break;
     }
-    if (/orfeus|geofon|bgr|gein/i.test(provider.name) && !selected?.helloReceived) {
+    if (/orfeus|geofon|bgr|gein|koeri/i.test(provider.name) && !selected?.helloReceived) {
       const tcp = await probeOrfeusTcp(provider);
       report.providers.push(tcp);
     }
