@@ -52,7 +52,7 @@ const AFAD_POLL_MS = 10000;  // AFAD servisi 10 sn'den sık sorguda yeni kayıt 
 const KANDILLI_POLL_MS = 30000; // Kandilli topluluk adaptörünün 30 sn önbellek aralığı.
 const EMSC_POLL_MS = 30000;  // EMSC REST yedeği; asıl düşük gecikmeli kaynak EMSC WebSocket'tir
 const EMSC_WS_URL = process.env.EMSC_WS_URL || 'wss://www.seismicportal.eu/standing_order/websocket';
-const SEEDLINK_NETWORKS = ['KO']; // Marmara Pulse istasyon alımı: yalnızca Sakarya, Düzce ve Bolu KO istasyonları.
+const SEEDLINK_NETWORKS = ['KO', 'IJ', 'TL', '6G_2013', 'TU', 'TK', 'GZ', 'TB']; // AFAD + Kandilli + üniversite ağları; koordinata göre Sakarya-Düzce-Bolu çevresi seçilir.
 const AFAD = 'https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter';
 // Kandilli catalog adapter (third-party/community service; not an official Kandilli API).
 const KANDILLI = 'https://api.orhanaydogdu.com.tr/deprem/kandilli/live';
@@ -919,7 +919,7 @@ const server = http.createServer((req, res) => {
         const frame = JSON.parse(body || '{}');
         if (!frame || frame.type !== 'waveform') return json(res, 422, { error: 'Yalnızca normalize waveform paketi kabul edilir; katalog/trigger paketi değildir.' });
         const externalStationId = String(frame.station?.network || '').toUpperCase() + '.' + String(frame.station?.code || '').toUpperCase();
-        if (!REGIONAL_STATION_IDS.has(externalStationId)) return json(res, 422, { error: 'Yalnızca Sakarya, Düzce ve Bolu allowlist istasyonları kabul edilir.' });
+        if (!seedLinkAllowedStationIds.has(externalStationId)) return json(res, 422, { error: 'Yalnızca canlı envanter ve koordinat doğrulaması yapılmış bölgesel istasyonlar kabul edilir.' });
         const externalEndAt = Number(frame.timestamp) + (Array.isArray(frame.samples) ? frame.samples.length - 1 : 0) / Number(frame.sampleRate) * 1000;
         const externalNow = Date.now();
         const externalAgeMs = externalNow - externalEndAt;
@@ -1045,7 +1045,8 @@ function appendSeedLinkRecordBuffer({ network, station, location, channel, forma
   entry.lastAt = receivedAt;
   entry.lastReceivedAt = receivedAt;
 }
-const seedLinkThreeComponentResearch = new SeedLinkThreeComponentResearch({ allowedStations: REGIONAL_STATION_IDS, windowSeconds: 10 });
+const seedLinkAllowedStationIds = new Set(REGIONAL_STATION_IDS); // INFO + FDSN koordinatlarıyla doğrulanan dinamik istasyon allowlist'i.
+const seedLinkThreeComponentResearch = new SeedLinkThreeComponentResearch({ allowedStations: seedLinkAllowedStationIds, windowSeconds: 10 });
 let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
 let seedLinkLastStatusLogAt = 0;
@@ -1253,12 +1254,17 @@ function startSeedLinkBackground() {
         stationPlanBuilt = true;
         seedLinkState.infoStationCount = availableStationIds.size;
         console.info(`[SeedLink Marmara inventory] SeedLink available=${availableStationIds.size} sample=${[...availableStationIds].slice(0,20).join(',')} networks=${infoNetworks.join(',')}; FDSN station coordinates are being resolved.`);
-        const offeredRegionIds = [...availableStationIds].filter(rawId =>
-          REGIONAL_STATION_IDS.has(normalizeSeedLinkStationId(rawId).replace('_', '.'))
-        );
+        const offeredRegionIds = [...availableStationIds].filter(rawId => {
+          const normalized = normalizeSeedLinkStationId(rawId);
+          return SEEDLINK_NETWORKS.some(network => normalized.startsWith(network + '_'));
+        });
         console.info(`[SeedLink regional inventory] offered=${offeredRegionIds.join(',') || 'none'} fromTotal=${availableStationIds.size}`);
         fetchSeedLinkStationMetadata(offeredRegionIds).then(resolvedStations => {
-          const availableSubscriptions = resolvedStations.filter(station => REGIONAL_STATION_IDS.has(station.id) && !seedLinkSkipStations.has(station.id));
+          const availableSubscriptions = resolvedStations.filter(station => isWithinMarmaraNearbyArea(station.lat, station.lon) && !seedLinkSkipStations.has(station.id));
+          for (const station of availableSubscriptions) {
+            seedLinkAllowedStationIds.add(station.id);
+            seedLinkThreeComponentResearch.allowedStations.add(station.id);
+          }
           console.info(`[SeedLink Marmara metadata] coordinatesFound=${availableSubscriptions.length} stations=${availableSubscriptions.map(station => station.id).join(',')}`);
           if (!availableSubscriptions.length) {
             seedLinkState.lastError = 'SeedLink canlı istasyonları için FDSN koordinat metaverisi bulunamadı; koordinatsız istasyonlar kabul edilmedi.';
@@ -1424,7 +1430,7 @@ function startSeedLinkBackground() {
       const station = network ? packet.stationId.slice(network.length + 1) : '';
       if (!network || !station) return;
       const stationKey = `${network}.${station}`;
-      if (!REGIONAL_STATION_IDS.has(stationKey)) return; // Region whitelist is enforced again on every incoming packet.
+      if (!seedLinkAllowedStationIds.has(stationKey)) return; // Dynamic network allowlist is enforced again on every incoming packet.
       if (packet.format !== '2' && packet.format !== '3') return;
       const rawReceivedAt = Date.now();
       seedLinkState.lastRawPacketAt = rawReceivedAt;
