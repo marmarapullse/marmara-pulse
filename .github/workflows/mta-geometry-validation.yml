@@ -1,0 +1,55 @@
+name: MTA 2026 fault geometry validation
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/mta-2026-*.mjs'
+      - 'tests/mta-2026-geometry.test.mjs'
+      - '.github/workflows/mta-geometry-validation.yml'
+      - 'research-data.json'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/mta-2026-*.mjs'
+      - 'tests/mta-2026-geometry.test.mjs'
+      - '.github/workflows/mta-geometry-validation.yml'
+      - 'research-data.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/mta-2026-geometry.test.mjs
+
+  download-and-validate:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser automation
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Download official MTA 2026 GeoJSON and validate
+        run: |
+          node scripts/mta-2026-download.mjs
+          node scripts/mta-2026-geometry.mjs
+      - name: Upload validation report and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mta-2026-geometry-validation
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
