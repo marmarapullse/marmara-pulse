@@ -40,10 +40,10 @@ test('regional station API exposes only the eight Sakarya-Duzce-Bolu inventory p
   assert.equal(body.summary.liveStationCount, 0);
   assert.ok(body.stations.every(item => item.status === 'awaiting-data'));
   assert.match(body.note, /ham paket yaşı ayrı ölçülür/);
-  const js = await fetch(base + '/regional-observatory.js');
-  assert.equal(js.status, 200);
-  assert.match(js.headers.get('content-type') || '', /javascript/);
-  const css = await fetch(base + '/regional-observatory.css');
-  assert.equal(css.status, 200);
-  assert.match(css.headers.get('content-type') || '', /text\/css/);
+  const page = await fetch(base + '/');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /KULLANICI HİZMETİ KAPALI/);
+  assert.match(html, /İstasyon verisi, doğrulama koşulları sağlanana kadar kullanıcıya sunulmuyor/);
+  assert.doesNotMatch(html, /id="regionalObservatory"|regional-observatory\.(?:js|css)/);
 });
