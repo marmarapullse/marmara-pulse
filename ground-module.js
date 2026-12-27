@@ -431,9 +431,10 @@
     const x = lon => 28 + (lon-29.45)/2.95*544;
     const y = lat => 28 + (41.2-lat)/1.15*390;
     const markers = E.PT.map((p,i)=>'<circle cx="'+x(p[3])+'" cy="'+y(p[2])+'" r="5" fill="'+E.lpiClass(profileResult(p[4],p[5]).lpi).color+'" stroke="#f5fbff" stroke-width="1.5" data-fallback-index="'+i+'"><title>'+esc(p[0])+'</title></circle>').join('');
-    host.innerHTML = '<svg viewBox="0 0 600 450" role="img" aria-label="Örnek konumların yedek şematik haritası"><defs><pattern id="gm-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#7892a4" stroke-opacity=".18"/></pattern></defs><rect width="600" height="450" fill="#10293a"/><rect width="600" height="450" fill="url(#gm-grid)"/><path d="M0 45 Q100 25 180 70 T360 55 T600 80 V0 H0Z" fill="#18526a" opacity=".65"/><path d="M0 380 Q140 330 260 385 T600 365 V450 H0Z" fill="#18526a" opacity=".6"/><ellipse cx="145" cy="270" rx="38" ry="18" fill="#24799b" opacity=".75"/><text x="145" y="274" fill="#e2f4ff" text-anchor="middle" font-size="10">Sapanca G.</text><text x="300" y="28" fill="#b8d2df" text-anchor="middle" font-size="11">Karadeniz</text><text x="280" y="430" fill="#b8d2df" text-anchor="middle" font-size="11">Marmara</text><text x="175" y="180" fill="#d7e7ef" font-size="13">Sakarya</text><text x="365" y="165" fill="#d7e7ef" font-size="13">Düzce</text><text x="475" y="240" fill="#d7e7ef" font-size="13">Bolu</text><text x="55" y="300" fill="#d7e7ef" font-size="12">Kocaeli</text><text x="120" y="365" fill="#d7e7ef" font-size="12">Bilecik</text>'+markers+'</svg><p class="gm-note">Leaflet yüklenemedi. Bu şematik haritada işaretleri seçebilir veya harita üzerinde geçici nokta oluşturabilirsiniz.</p>';
+    const customMarkers = state.custom.map((p,i)=>'<circle cx="'+x(p.lon)+'" cy="'+y(p.lat)+'" r="6" fill="#65dfc3" stroke="#f5fbff" stroke-width="2" data-fallback-custom="'+i+'"><title>'+esc(p.name)+'</title></circle>').join('');
+    host.innerHTML = '<svg viewBox="0 0 600 450" role="img" aria-label="Örnek konumların yedek şematik haritası"><defs><pattern id="gm-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#7892a4" stroke-opacity=".18"/></pattern></defs><rect width="600" height="450" fill="#10293a"/><rect width="600" height="450" fill="url(#gm-grid)"/><path d="M0 45 Q100 25 180 70 T360 55 T600 80 V0 H0Z" fill="#18526a" opacity=".65"/><path d="M0 380 Q140 330 260 385 T600 365 V450 H0Z" fill="#18526a" opacity=".6"/><ellipse cx="145" cy="270" rx="38" ry="18" fill="#24799b" opacity=".75"/><text x="145" y="274" fill="#e2f4ff" text-anchor="middle" font-size="10">Sapanca G.</text><text x="300" y="28" fill="#b8d2df" text-anchor="middle" font-size="11">Karadeniz</text><text x="280" y="430" fill="#b8d2df" text-anchor="middle" font-size="11">Marmara</text><text x="175" y="180" fill="#d7e7ef" font-size="13">Sakarya</text><text x="365" y="165" fill="#d7e7ef" font-size="13">Düzce</text><text x="475" y="240" fill="#d7e7ef" font-size="13">Bolu</text><text x="55" y="300" fill="#d7e7ef" font-size="12">Kocaeli</text><text x="120" y="365" fill="#d7e7ef" font-size="12">Bilecik</text>'+markers+customMarkers+'</svg><p class="gm-note">Leaflet yüklenemedi. Bu şematik haritada işaretleri seçebilir veya harita üzerinde geçici nokta oluşturabilirsiniz.</p>';
     const svg=host.querySelector('svg');
-    if(svg)svg.addEventListener('click',event=>{const marker=event.target.closest('[data-fallback-index]');if(marker){const index=Number(marker.getAttribute('data-fallback-index'));if(E.PT[index])setPoint(E.PT[index],index,false);return;}const rect=svg.getBoundingClientRect();const px=(event.clientX-rect.left)/rect.width*600;const py=(event.clientY-rect.top)/rect.height*450;addTemporary(41.2-(py-28)/390*1.15,29.45+(px-28)/544*2.95,'Haritadan seçilen nokta');});
+    if(svg)svg.addEventListener('click',event=>{const marker=event.target.closest('[data-fallback-index]');if(marker){const index=Number(marker.getAttribute('data-fallback-index'));if(E.PT[index])setPoint(E.PT[index],index,false);return;}const custom=event.target.closest('[data-fallback-custom]');if(custom){const index=Number(custom.getAttribute('data-fallback-custom'));if(state.custom[index])setPoint(Object.assign({customIndex:index},state.custom[index]),null,true);return;}const rect=svg.getBoundingClientRect();const px=(event.clientX-rect.left)/rect.width*600;const py=(event.clientY-rect.top)/rect.height*450;addTemporary(41.2-(py-28)/390*1.15,29.45+(px-28)/544*2.95,'Haritadan seçilen nokta');});
   }
 
   function renderMapMarkers() {
@@ -469,6 +470,7 @@
     const canvas = $('#gm-record');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    if(!ctx)return;
     const w=canvas.width,h=canvas.height;
     ctx.clearRect(0,0,w,h);
     ctx.strokeStyle='rgba(150,180,200,.18)';ctx.lineWidth=1;
@@ -493,6 +495,7 @@
     if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);}
     canvas.style.height=height+'px';
     const ctx=canvas.getContext('2d');
+    if(!ctx)return;
     ctx.setTransform(ratio,0,0,ratio,0,0);
     const w=width,h=height,p=progress||0;
     const r=state.result&&state.result.valid?state.result:null;
@@ -713,7 +716,7 @@
     else if(name==='zoom-in'){state.simZoom=Math.min(1.8,state.simZoom+.1);drawSimulation(state.simProgress);}
     else if(name==='zoom-out'){state.simZoom=Math.max(.65,state.simZoom-.1);drawSimulation(state.simProgress);}
     else if(name==='sim-reset'){state.simYaw=-.12;state.simPitch=.12;state.simZoom=1;state.simProgress=0;toggleAutoRotate(false);$('#gm-auto-rotate').checked=false;drawSimulation(0);}
-    else if(name==='fullscreen'){const canvas=$('#gm-canvas');if(canvas.requestFullscreen)canvas.requestFullscreen().catch(()=>{});}
+    else if(name==='fullscreen'){const canvas=$('#gm-canvas');if(canvas.requestFullscreen){const request=canvas.requestFullscreen();if(request&&request.catch)request.catch(()=>{});}}
     else if(name==='map-layer'){if(state.map&&state.streetLayer&&state.satelliteLayer){state.mapLayer=state.mapLayer==='street'?'satellite':'street';if(state.mapLayer==='satellite'){state.map.removeLayer(state.streetLayer);state.satelliteLayer.addTo(state.map);}else{state.map.removeLayer(state.satelliteLayer);state.streetLayer.addTo(state.map);}action.textContent=state.mapLayer==='street'?'Uydu / Harita':'Harita / Uydu';}}
     else if(name==='region-refresh')renderRegion();
     else if(name==='csv')downloadCSV();
