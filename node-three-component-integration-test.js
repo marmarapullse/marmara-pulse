@@ -48,6 +48,7 @@ function summarise(body) {
   return {
     at: new Date().toISOString(),
     providerConnected: body.providerConnected === true,
+    earlyWarning: body.earlyWarning || null,
     seedLinkTransportConnected: body.seedLink?.transportConnected === true,
     seedLinkConnected: body.seedLink?.connected === true,
     seedLinkHandshakeReady: body.seedLink?.handshakeReady === true,
@@ -168,6 +169,10 @@ function summarise(body) {
         && (item.threeComponentResearch?.alignedWindows || 0) > 0
       ),
       threeComponentOperationalPathObserved: report.observations.some(item => (item.threeComponentResearch?.freshThreeComponentStations || 0) > 0),
+      earlyWarningTrackedStationsObserved: Math.max(0, ...report.observations.map(item => Number(item.earlyWarning?.waveformStationsTracked) || 0)),
+      earlyWarningPicksObserved: Math.max(0, ...report.observations.map(item => Number(item.earlyWarning?.currentPicks) || 0)),
+      earlyWarningCandidateCountObserved: Math.max(0, ...report.observations.map(item => Number(item.earlyWarning?.candidateCount) || 0)),
+      latestEarlyWarningCandidate: latest.earlyWarning?.lastCandidate || null,
       warningEnabled: false
     };
     report.endedAt = new Date().toISOString();
