@@ -820,7 +820,7 @@ const server = http.createServer((req, res) => {
       measurementCount: liveMeasurements.totalMeasurements,
       stationCountMeasured: liveMeasurements.stationCount,
       underFiveSecondsStationCount: liveMeasurements.underFiveSecondsStationCount,
-      stationMeasurements: liveMeasurements.stations
+      stationMeasurements: liveMeasurements.stations.map(item => { const measured = stationEngine.states.get(item.station); return { ...item, latitude: measured?.station?.lat ?? null, longitude: measured?.station?.lon ?? null }; })
     };
     return json(res, 200, {
       ok: true, service: 'marmara-pulse-integrated-station-bridge',
