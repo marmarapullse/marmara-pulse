@@ -699,6 +699,7 @@ async function probeOrfeusTcp(provider={name:'ORFEUS Data Center SeedLink TCP',u
 
 async function runProbe(providers = [
   ...DEFAULT_SEEDLINK_ENDPOINTS,
+  { name: 'ORFEUS public SeedLink', url: 'wss://eida.orfeus-eu.org:18000' },
   { ...EXPERIMENTAL_TLS_ENDPOINT }
 ]) {
   const report = {
