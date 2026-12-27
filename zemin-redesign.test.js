@@ -1,27 +1,6 @@
 'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-const css = fs.readFileSync(path.join(__dirname, 'zemin-redesign.css'), 'utf8');
-
-test('soil and building redesign is loaded without removing working calculation controls', () => {
-  assert.match(html, /zemin-redesign\.css\?v=1/);
-  for (const id of ['zIl','zIlce','zq','zGps','zSearch','zmap','zScen','zMw','bNf','bEra','bFound','sim','simPlay','buildingScene','resBox','soilBox']) {
-    assert.ok(html.includes('id="' + id + '"'), 'missing existing soil/building control: ' + id);
-  }
-});
-
-test('soil workspace has responsive map-first layout and usable mobile form controls', () => {
-  assert.match(css, /#v-zemin \.zgrid\{display:grid/);
-  assert.match(css, /@media\(max-width:900px\)/);
-  assert.match(css, /@media\(max-width:560px\)/);
-  assert.match(css, /#v-zemin #zmap/);
-  assert.match(css, /#v-zemin #buildingScene/);
-});
-
-test('soil and building estimates retain their engineering limitation notice', () => {
-  assert.match(html, /Ön değerlendirme — mühendislik raporu değildir/);
-  assert.match(html, /Bu animasyon fiziksel saha ölçümü veya mühendislik analiz yazılımı değildir/);
-});
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');const css=fs.readFileSync(path.join(__dirname,'pulse-v2.css'),'utf8');
+test('soil and building is a distinct workspace with location interaction',()=>{assert.match(html,/id="view-ground"/);assert.match(html,/id="locate-btn"/);assert.match(html,/Konumumu bul/);});
+test('soil and building does not invent unavailable geotechnical or building inventory data',()=>{assert.match(html,/henüz doğrulanmış bina envanteri bağlı değil/);assert.match(html,/doğrulanmış yerel zemin katmanı sunmuyor/);assert.match(html,/kişisel risk puanı hesaplanmayacak/);});
+test('soil and building layout remains responsive and clearly communicates limitations',()=>{assert.match(css,/@media\(max-width:850px\)/);assert.match(css,/@media\(max-width:560px\)/);assert.match(html,/mühendislik raporu üretmez/);});
