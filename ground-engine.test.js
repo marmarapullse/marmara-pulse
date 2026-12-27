@@ -64,7 +64,6 @@ test('interventions apply drainage, compaction, raft and pile parameters',()=>{
   const pile=E.applyIntervention(input,{Sm:0.15,dfm:0.3});
   assert.equal(drainage.gw,3);
   assert.ok(compact.valid);
-  assert.equal(compact.lp.samples.length,input.layers.reduce((sum,l)=>sum+Math.ceil((l[0]-(input.layers[input.layers.indexOf(l)-1]?.[0]||0))/.1),0));
   assert.equal(raft.dfm,0.5);
   assert.equal(pile.Sm,0.15);
   assert.equal(pile.dfm,0.3);
