@@ -550,6 +550,8 @@
     ctx.fillStyle='#9a7851';
     ctx.beginPath();ctx.moveTo(left+skew,top);ctx.lineTo(left+frontW+skew,top-12);ctx.lineTo(left+frontW+shift,top+depth-12);ctx.lineTo(left+shift,top+depth);ctx.closePath();ctx.fill();
     ctx.fillStyle='#566e48';ctx.beginPath();ctx.moveTo(left+skew,top);ctx.lineTo(left+frontW+skew,top-12);ctx.lineTo(left+frontW+shift,top+depth-12);ctx.lineTo(left+shift,top+depth);ctx.closePath();ctx.fill();
+    ctx.save();ctx.strokeStyle='rgba(145,196,123,.55)';ctx.lineWidth=1;for(let g=1;g<9;g++){const gx=left+frontW*g/9;ctx.beginPath();ctx.moveTo(gx+skew,top-1);ctx.lineTo(gx+shift,top+depth);ctx.stroke();}for(let g=1;g<4;g++){const gy=top+depth*g/4;ctx.beginPath();ctx.moveTo(left+skew+(shift-skew)*g/4,gy-depth*g/4);ctx.lineTo(left+frontW+skew+(shift-skew)*g/4,gy-depth*g/4);ctx.stroke();}ctx.restore();
+    ctx.strokeStyle='#3c454b';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(left+frontW*.06,top+depth*.72);ctx.lineTo(left+frontW*.9,top+depth*.72-3);ctx.stroke();ctx.strokeStyle='#e4d7a2';ctx.lineWidth=1;ctx.setLineDash([9,7]);ctx.beginPath();ctx.moveTo(left+frontW*.06,top+depth*.72);ctx.lineTo(left+frontW*.9,top+depth*.72-3);ctx.stroke();ctx.setLineDash([]);
     const waterY=top+Math.min(1,state.gw/20)*blockH;
     ctx.strokeStyle='#58c5ed';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(left,waterY);ctx.lineTo(left+frontW+shift,waterY-10);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='#4a5056';ctx.fillRect(left-15,top-12,frontW+35,7);
@@ -562,6 +564,7 @@
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,5,bw*.8,8,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#d9e4e8';ctx.fillRect(-bw/2,-bh,bw,bh);
     ctx.fillStyle='#6c94ad';ctx.fillRect(-bw/2,-bh,bw,bh);
+    ctx.fillStyle='#45677b';ctx.beginPath();ctx.moveTo(-bw/2,-bh);ctx.lineTo(0,-bh-17);ctx.lineTo(bw/2,-bh);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#e4f0f4';ctx.lineWidth=2;ctx.strokeRect(-bw/2,-bh,bw,bh);
     const floors=Math.max(1,state.building.floors);
     for(let i=1;i<floors;i++){const y=-bh+bh*i/floors;ctx.beginPath();ctx.moveTo(-bw/2,y);ctx.lineTo(bw/2,y);ctx.stroke();}
@@ -577,7 +580,8 @@
     if(p>.15&&r&&r.lpi>0){
       ctx.strokeStyle='#d85c4b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left+frontW*.16,top-16);ctx.lineTo(left+frontW*.2,top-8);ctx.lineTo(left+frontW*.24,top-15);ctx.stroke();
       for(let i=0;i<4;i++){const x=left+frontW*(.12+i*.2);const rise=(p*45+i*7)%55;ctx.fillStyle='rgba(65,173,222,'+(.5*(1-p*.4))+')';ctx.beginPath();ctx.arc(x,top-20-rise,2.5,0,Math.PI*2);ctx.fill();}
-      if(p>.4){ctx.fillStyle='rgba(57,161,210,.55)';ctx.beginPath();ctx.ellipse(left+frontW*.78,top-7,24*p,5*p,0,0,Math.PI*2);ctx.fill();}
+      for(let i=0;i<3;i++){const sx=left+frontW*(.31+i*.22),sy=top-9;const rise=8+p*18;ctx.fillStyle='#c69a68';ctx.beginPath();ctx.moveTo(sx-9,sy);ctx.lineTo(sx,sy-rise);ctx.lineTo(sx+10,sy);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(95,196,232,.8)';ctx.beginPath();ctx.arc(sx+13,sy-rise-5,2.5,0,Math.PI*2);ctx.fill();}
+      if(p>.4){const px=left+frontW*.78,py=top-7;ctx.fillStyle='rgba(57,161,210,.55)';ctx.beginPath();ctx.ellipse(px,py,24*p,5*p,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(142,220,246,.75)';ctx.lineWidth=1;for(let wave=1;wave<4;wave++){ctx.beginPath();ctx.ellipse(px,py,10*p+wave*7,2*p+wave*1.5,0,0,Math.PI*2);ctx.stroke();}}
     }
     ctx.fillStyle='#e6f3f7';ctx.font='11px system-ui';ctx.fillText('Yeraltı suyu · '+fmt(state.gw,1)+' m',left,waterY-8);
     ctx.fillText('Zemin bloğu · 0–20 m',left,top+blockH+22);
@@ -610,6 +614,7 @@
       ctx.strokeStyle='#d85c4b';ctx.lineWidth=2;for(let i=0;i<5;i++){const xx=x+width*(.08+i*.18);ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx+5,y-10);ctx.lineTo(xx+12,y);ctx.stroke();}
       for(let i=0;i<15;i++){const xx=x+(i*71)%width,yy=y+height*(.25+((i*23)%70)/100)-p*25*((i%3)+1);ctx.fillStyle='rgba(116,204,235,.8)';ctx.beginPath();ctx.arc(xx,yy,2,0,Math.PI*2);ctx.fill();}
       ctx.fillStyle='rgba(185,155,119,.25)';ctx.beginPath();ctx.ellipse(x+width*.35,y-7,50*p,13*p,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(199,163,119,.7)';for(let i=0;i<4;i++){const sx=x+width*(.15+i*.2);ctx.beginPath();ctx.moveTo(sx-7,y+2);ctx.lineTo(sx,y-10-p*13);ctx.lineTo(sx+8,y+2);ctx.closePath();ctx.fill();}
     }
     ctx.fillStyle='#edf6fa';ctx.font='12px system-ui';ctx.fillText('Su seviyesi '+fmt(state.gw,1)+' m',x+width+8,waterY+4);
   }
