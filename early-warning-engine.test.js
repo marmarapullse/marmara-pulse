@@ -45,7 +45,7 @@ test('quiet waveform does not produce a P-wave trigger', () => {
   assert.equal(result.trigger, null);
 });
 
-test('four independent fresh P triggers locate a synthetic event and forecast S arrival', () => {
+test('five independent fresh P triggers locate a synthetic event and forecast S arrival', () => {
   const engine = new EarlyWarningEngine({ gridStepDeg: 0.025, maxLocationResidualSec: 1.5 });
   const now = Date.now();
   const startAt = now - 10000;
@@ -55,7 +55,8 @@ test('four independent fresh P triggers locate a synthetic event and forecast S 
     { id: 'A', lat: 40.55, lon: 30.20 },
     { id: 'B', lat: 40.85, lon: 30.20 },
     { id: 'C', lat: 40.55, lon: 30.60 },
-    { id: 'D', lat: 40.85, lon: 30.60 }
+    { id: 'D', lat: 40.85, lon: 30.60 },
+    { id: 'E', lat: 40.70, lon: 30.78 }
   ];
   let event = null;
   for (const station of stations) {
@@ -66,7 +67,7 @@ test('four independent fresh P triggers locate a synthetic event and forecast S 
   }
   assert.ok(event, 'expected a multi-station P-wave candidate');
   assert.equal(event.status, 'candidate-not-public-alert');
-  assert.equal(event.stationCount, 4);
+  assert.equal(event.stationCount, 5);
   assert.ok(Math.abs(event.lat - source.lat) < 0.15);
   assert.ok(Math.abs(event.lon - source.lon) < 0.15);
   const forecast = forecastAtLocation(event, { lat: 41.45, lon: 30.40 }, now);
