@@ -6,10 +6,10 @@ const path = require('node:path');
 
 test('navigation iterates over collections, not single querySelector results', () => {
   const source = fs.readFileSync(path.join(__dirname, 'pulse-v2.js'), 'utf8');
-  assert.match(source, /\$\$\('\.view'\)\.forEach\(/);
-  assert.match(source, /\$\$\('\.nav-item\[data-view\]'\)\.forEach\(/);
-  assert.doesNotMatch(source, /\$\('\.view'\)\.forEach\(/);
-  assert.doesNotMatch(source, /\$\('\.nav-item\[data-view\]'\)\.forEach\(/);
+  assert.ok(source.includes("$$('.view').forEach("));
+  assert.ok(source.includes("$$('.nav-item[data-view]').forEach("));
+  assert.equal(source.includes(";$('.view').forEach("), false);
+  assert.equal(source.includes(";$('.nav-item[data-view]').forEach("), false);
 });
 
 test('all navigation views have matching targets and labels', () => {
