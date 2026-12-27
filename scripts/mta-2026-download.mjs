@@ -22,7 +22,7 @@ try {
 
   await clickText(/Menü/i);
   // The map opens with its left rail collapsed to icon-only controls.
-  if (!(await page.getByText(/Harita\\s*\\(TDFH-2026\\)/i).count())) {
+  if (!(await page.getByText(/Harita\s*\(TDFH-2026\)/i).count())) {
     const chevron = page.locator('button').filter({ hasText: /[›»⟩❯]/ }).first();
     if (await chevron.count() && await chevron.isVisible().catch(() => false)) await chevron.click().catch(() => {});
   }
