@@ -54,6 +54,7 @@ function summarise(body) {
     subscribedStations: Array.isArray(body.seedLink?.subscribedStations) ? body.seedLink.subscribedStations : [],
     rawPackets: Number(body.seedLink?.rawPackets) || 0,
     rawChannelCounts: body.seedLink?.rawChannelCounts && typeof body.seedLink.rawChannelCounts === 'object' ? { ...body.seedLink.rawChannelCounts } : {},
+    channelDiagnostics: body.seedLink?.channelDiagnostics && typeof body.seedLink.channelDiagnostics === 'object' ? { ...body.seedLink.channelDiagnostics } : {},
     calibratedVerticalPackets: Number(body.seedLink?.calibratedPackets) || 0,
     binaryFrames: Number(body.seedLink?.binaryFrames) || 0,
     lastRawPacketAgeMs: body.seedLink?.rawPacketAgeMs ?? null,
