@@ -157,8 +157,8 @@ class EarlyWarningEngine {
   constructor(options = {}) {
     this.picker = new PWavePicker(options.picker);
     this.minStations = options.minStations ?? 5;
-    this.clusterWindowMs = options.clusterWindowMs ?? 5000;
-    this.maxTriggerAgeMs = options.maxTriggerAgeMs ?? 20000;
+    this.clusterWindowMs = options.clusterWindowMs ?? 15000;
+    this.maxTriggerAgeMs = options.maxTriggerAgeMs ?? 30000;
     this.clusterRadiusKm = options.clusterRadiusKm ?? 160;
     this.pVelocityKmS = options.pVelocityKmS ?? 6.0;
     this.maxLocationResidualSec = options.maxLocationResidualSec ?? 1.5;
