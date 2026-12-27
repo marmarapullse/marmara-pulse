@@ -37,7 +37,7 @@ jobs:
           PORT: "38991"
           DURATION_SECONDS: ${{ inputs.duration_seconds || '75' }}
           POLL_SECONDS: "3"
-          REQUIRE_THREE_COMPONENTS: ${{ inputs.require_three_components && '1' || '0' }}
+          REQUIRE_THREE_COMPONENTS: ${{ (github.event_name == 'pull_request' || inputs.require_three_components) && '1' || '0' }}
           OUTPUT_FILE: node-three-component-integration-report.json
       - name: Upload Node three-component integration report
         if: always()
