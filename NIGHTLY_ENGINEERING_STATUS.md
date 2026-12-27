@@ -102,3 +102,28 @@ The allowlist contains eight KO stations:
 - A separate 75-second run of the actual Node server handshook and received 63 raw frames; it built three channel buffers but did not produce a calibrated vertical packet or an aligned E/N/Z window. This is not being counted as successful application-level three-component ingestion.
 - The reason was identified in the regional freshness policy: Bolu lies outside the older inner-Marmara bounds, so samples older than five seconds were rejected before they could reach calibration/research buffering. The production five-second threshold must remain unchanged for live STA/LTA and warning decisions.
 - A new isolation path has been added: calibrated samples aged 5–10 seconds may populate the three-component research buffer with explicit delayed/non-operational flags; samples aged 10 seconds or more remain rejected. The buffer separately reports research-ready stations and operationally fresh stations. This latest path still requires its CI/integration rerun before it can be called verified.
+
+
+## 27 December 2026 — final audit snapshot
+
+This entry supersedes the earlier test counts and the pending Node-integration note above.
+
+### Completed checks on the reviewed PR head
+- Main application test suite: **181 tests passed, 0 failed** (Node.js test runner, commit `127ab3f5c448236de656ee44ce2915bb8a3a9e0e`).
+- Research-catalog test workflow: **passed**.
+- Public SeedLink WSS provider verification: **passed**; target KO.MDUB was discovered and raw SeedLink frames were received.
+- Independent official EarthScope client: **passed**; 4 providers connected, 2 offered regional target data, and 78 MiniSEED packets were decoded during the 45-second observation. Captures were obtained only for KO.MDUB HHZ/HHN/HHE.
+- Real-waveform calibration: **3/3 channels passed** using EIDA Federator StationXML with ten response stages and full-stage EarthScope Evalresp; output units were m/s² and no calibration errors were reported. The captured 45-second channel windows were not fully contiguous end-to-end, so this does not establish sustained stream continuity.
+- Station metadata source register now lists all eight Sakarya–Düzce–Bolu KO inventory points with MDA links. This proves inventory metadata only, not live delivery.
+
+### Remaining blocking live Node check
+- Node WebSocket integration: **failed** and intentionally remains a required PR gate.
+- The Node process connected and completed the SeedLink handshake. Across the 75-second run it received 61 raw frames with HHZ/HHN/HHE channel records, but the latest HHE record was **11.3 seconds old**, beyond the explicit ten-second research cutoff. It was correctly rejected; only HHZ/HHN were retained in the final research snapshot, and no aligned E/N/Z window was produced.
+- Latest per-channel ages were approximately HHZ 7.7 s, HHN 6.9 s and HHE 11.3 s. Operational five-second freshness was not achieved; calibrated vertical operational packets remained zero. The public-warning flag stayed false.
+- The research buffer now retains up to ten seconds (without changing the five-second operational threshold or the ten-second age cutoff). A deterministic regression test proves that staggered 5–10 s E/N/Z records can align while remaining delayed and warning-ineligible. The real WSS stream did not meet that research gate in this observation window.
+
+### Merge and deployment decision
+- PR #25 remains **draft, open, unmerged and undeployed**. Do not merge until the actual Node integration receives all three components within the research cutoff and creates an aligned research window. Do not relax the ten-second rejection or five-second operational limits to make CI green.
+- The official-client calibration result is an independent provider/client proof; it is not a substitute for the Node production-path gate.
+- No public station dashboard, waveform UI, public siren or automatic earthquake warning has been re-enabled. Station handling remains background-only.
+- The regional 60-minute soak test has not been run against a deployed candidate. No Render deployment was performed as part of this audit.
