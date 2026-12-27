@@ -102,7 +102,8 @@ function renderGeoAnalysis(){
  const lat=Number(home?.lat),lon=Number(home?.lon),hasLoc=Number.isFinite(lat)&&Number.isFinite(lon);
  const nearby=hasLoc?archive.filter(e=>e.latitude!==null&&e.latitude!==undefined&&e.longitude!==null&&e.longitude!==undefined&&Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))&&haversine(lat,lon,Number(e.latitude),Number(e.longitude))<=50):[];
  const significant=nearby.filter(e=>Number(e.magnitude)>=4);
- const closestEvent=nearby.length?nearby.reduce((best,e)=>haversine(lat,lon,Number(e.latitude),Number(e.longitude))<haversine(lat,lon,Number(best.latitude),Number(best.longitude))?e:best):null;\n const strongestEvent=nearby.length?nearby.reduce((best,e)=>Number(e.magnitude)>Number(best.magnitude)?e:best):null;
+ const closestEvent=nearby.length?nearby.reduce((best,e)=>haversine(lat,lon,Number(e.latitude),Number(e.longitude))<haversine(lat,lon,Number(best.latitude),Number(best.longitude))?e:best):null;
+ const strongestEvent=nearby.length?nearby.reduce((best,e)=>Number(e.magnitude)>Number(best.magnitude)?e:best):null;
  const soil=read(SOIL)||{},b=read(BUILD)||{};
  const fields=['soil-year','soil-floors','soil-system','soil-concrete','soil-steel','soil-column','soil-rebar','soil-stirrup','soil-beam','soil-foundation','soil-depth','soil-basement'];
  const known=fields.filter(id=>{const v=b[id];return v!==undefined&&v!==''&&v!=='unknown'}).length,completeness=Math.round(known/fields.length*100);
