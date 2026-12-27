@@ -30,7 +30,6 @@ jobs:
       - name: Process captured real MiniSEED records with full-stage Evalresp
         if: always()
         run: node mdub-live-calibration-probe.js
-        continue-on-error: true
         env:
           CAPTURE_DIR: seedlink-captures
           OUTPUT_FILE: mdub-live-calibration-report.json
