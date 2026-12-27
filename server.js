@@ -942,6 +942,9 @@ const server = http.createServer((req, res) => {
   if (req.url === '/pulse-alert-detail.js' || req.url.startsWith('/pulse-alert-detail.js?')) return sendStatic(req, res, 'pulse-alert-detail.js', 'application/javascript; charset=utf-8');
   if (req.url === '/pulse-v2.css' || req.url.startsWith('/pulse-v2.css?')) return sendStatic(req, res, 'pulse-v2.css', 'text/css; charset=utf-8');
   if (req.url === '/pulse-v2.js' || req.url.startsWith('/pulse-v2.js?')) return sendStatic(req, res, 'pulse-v2.js', 'application/javascript; charset=utf-8');
+  // Zemin ve Bina modülünün HTML'de çağrılan dosyalarını açıkça sun.
+  if (req.url === '/ground-module.css' || req.url.startsWith('/ground-module.css?')) return sendStatic(req, res, 'ground-module.css', 'text/css; charset=utf-8');
+  if (req.url === '/ground-module.js' || req.url.startsWith('/ground-module.js?')) return sendStatic(req, res, 'ground-module.js', 'application/javascript; charset=utf-8');
   if (req.url === '/station.html' || req.url.startsWith('/station.html?')) return sendStatic(req, res, 'index.html', 'text/html; charset=utf-8');
   if (req.url === '/station-dashboard.js' || req.url.startsWith('/station-dashboard.js?')) return sendStatic(req, res, 'station-dashboard.js', 'application/javascript; charset=utf-8');
   if (req.url === '/catalog.html' || req.url.startsWith('/catalog.html?')) return sendStatic(req, res, 'index.html', 'text/html; charset=utf-8');
