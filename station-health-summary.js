@@ -22,7 +22,9 @@ function summarizeStationFeeds({ liveStations = [], archiveFeeds = [], now = Dat
 
 function seedLinkTransportLabel(endpointUrl) {
   const value = String(endpointUrl || '');
-  return value.startsWith('seedlink+tls://')
+  return value.startsWith('seedlink+tcp://')
+    ? 'MiniSEED over SeedLink v4 TCP'
+    : value.startsWith('seedlink+tls://')
     ? 'MiniSEED over SeedLink v4 TLS/TCP'
     : value.startsWith('wss://')
       ? 'MiniSEED over SeedLink v4 WebSocket'
