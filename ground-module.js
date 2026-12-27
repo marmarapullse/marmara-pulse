@@ -27,7 +27,7 @@
     simFrame:0, rotateFrame:0, mapObserver:null
   };
 
-  try { state.custom = JSON.parse(localStorage.getItem(storageKey) || '[]').filter(p => p && Number.isFinite(+p.lat) && Number.isFinite(+p.lon)); } catch { state.custom = []; }
+  try { state.custom = JSON.parse(localStorage.getItem(storageKey) || '[]').map(p => Array.isArray(p) ? { name:String(p[0]||'Özel nokta'),lat:Number(p[1]),lon:Number(p[2]) } : p).filter(p => p && Number.isFinite(+p.lat) && Number.isFinite(+p.lon) && +p.lat>=35 && +p.lat<=43 && +p.lon>=25 && +p.lon<=45); } catch { state.custom = []; }
 
   function currentInput(extra) {
     return Object.assign({
@@ -227,9 +227,9 @@
       'Yapay dolgu profili için dolgu kalınlığı, sıkılık ve yapım geçmişi araştırılmalıdır.'
     ];
     const level = r && r.valid ? r.lpiClass.name : 'Hesap bekleniyor';
-    const profileName = state.mode === 'average' ? 'Çevre ortalaması' : E.PROFILES[index].name;
+    const profileName = state.mode === 'average' ? 'Çevre ortalaması' : state.mode === 'manual' ? 'Manuel profil' : E.PROFILES[index].name;
     const ladv = r && r.valid && r.lpi>15 ? 'Çok yüksek LPI senaryosunda profesyonel geoteknik inceleme ve bina performans değerlendirmesi önceliklidir.' : r && r.valid && r.lpi>5 ? 'LPI yüksek sınıftaysa parsel verisiyle sıvılaşma ve oturma analizinin doğrulanması gerekir.' : 'Düşük LPI sonucu, bina güvenli olduğu anlamına gelmez; yapı ve zemin ayrı ayrı incelenmelidir.';
-    host.innerHTML = '<div class="gm-advice-banner"><b>Seçili profil:</b> '+esc(profileName)+' · <b>Hesaplanan LPI:</b> '+esc(level)+'</div><div class="gm-grid gm-two"><article class="gm-card"><h3>SOILTIP · Zemin özelinde</h3><p>'+esc(state.mode==='average'?'Çevre ortalaması, gerçek zemin etüdü değildir. En yakın beş örneğin ağırlıklı değeridir.':tips[index])+'</p></article><article class="gm-card"><h3>LADV · LPI sınıfına göre</h3><p>'+esc(ladv)+'</p></article></div>';
+    host.innerHTML = '<div class="gm-advice-banner"><b>Seçili profil:</b> '+esc(profileName)+' · <b>Hesaplanan LPI:</b> '+esc(level)+'</div><div class="gm-grid gm-two"><article class="gm-card"><h3>SOILTIP · Zemin özelinde</h3><p>'+esc(state.mode==='average'?'Çevre ortalaması, gerçek zemin etüdü değildir. En yakın beş örneğin ağırlıklı değeridir.':state.mode==='manual'?'Manuel girilen katmanlar kullanıcı girdisidir; sondaj ve laboratuvar verisiyle doğrulanmalıdır.':tips[index])+'</p></article><article class="gm-card"><h3>LADV · LPI sınıfına göre</h3><p>'+esc(ladv)+'</p></article></div>';
     const base = E.calculate(currentInput());
     const rows = E.INTERVENTIONS.map(scenario=>{
       const result = E.applyIntervention(currentInput(),scenario.options);
@@ -351,7 +351,8 @@
     $('#gm-location-status').textContent = 'Adres aranıyor…';
     try {
       const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(query);
-      const response = await fetch(url,{headers:{'Accept-Language':'tr'},signal:AbortSignal.timeout(12000)});
+      const timeoutSignal = window.AbortSignal && typeof window.AbortSignal.timeout === 'function' ? window.AbortSignal.timeout(12000) : undefined;
+      const response = await fetch(url,{headers:{'Accept-Language':'tr'},signal:timeoutSignal});
       if (!response.ok) throw new Error('Arama servisi yanıt vermedi.');
       const results = await response.json();
       if (!results.length) throw new Error('Adres bulunamadı.');
