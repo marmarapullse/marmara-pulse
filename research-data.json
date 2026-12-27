@@ -1,19 +1,18 @@
 {
   "meta": {
-    "title": "Marmara Pulse — Sakarya, Düzce, Bolu ve Bilecik AFAD deprem kataloğu",
-    "status": "integrated_four_province_catalog_branch_geometry_pending",
+    "title": "Marmara Pulse — Sakarya, Düzce ve Bolu AFAD deprem kataloğu",
+    "status": "mta_2026_geometry_validated_branch_segment_review_pending",
     "sourceFile": "data (1).xlsx",
     "sourceInstitution": "AFAD Deprem Dairesi Başkanlığı",
     "sourceUrl": null,
     "sourceDownloadedAt": null,
     "dateStart": "2011-01-01",
     "dateEnd": "2026-12-26",
-    "recordCount": 949,
+    "recordCount": 882,
     "provinceCounts": {
       "Bolu": 407,
       "Düzce": 273,
-      "Sakarya": 202,
-      "Bilecik": 67
+      "Sakarya": 202
     },
     "magnitudeFilter": {
       "minimum": 2,
@@ -23,16 +22,16 @@
     "studyProvinces": [
       "Sakarya",
       "Düzce",
-      "Bolu",
-      "Bilecik"
+      "Bolu"
     ],
-    "faultBranchClassification": "not_assigned_pending_verified_fault_geometry_and_scientific_review",
+    "faultBranchClassification": "not_assigned_pending_segment_continuity_and_geological_review",
     "notes": [
-      "Bu paket, 6.015 satırlık ana AFAD dışa aktarımından Sakarya, Düzce, Bolu ve Bilecik il etiketli 949 kaydın tamamını içerir.",
-      "Kuzey/Güney Kol sınıflandırması yapılmamıştır; il sınırı fay kolu sınırı değildir.",
+      "Bu paket AFAD dışa aktarımından Sakarya, Düzce ve Bolu il etiketli 882 kaydı içerir; Bilecik ve diğer iller araştırma kapsamı dışındadır.",
+      "MTA Türkiye Diri Fay Haritası 2026 GeoJSON verisi indirildi ve koordinat/çizgi bütünlüğü denetlendi: 12.966 özellik, 296.695 koordinat, 0 geçersiz koordinat, 0 bozuk çizgi, 1 null geometri ve 1 tekrarlanan bitişik koordinat.",
+      "Kuzey/Güney kol sınıflandırması otomatik yapılmamıştır; MTA segment adları, geometrik süreklilik ve jeolojik yorumla ayrı doğrulama gerekir.",
+      "MTA fay geometrisi haritada resmî WMS katmanı olarak gösterilir; ham geometri uygulama deposuna kopyalanmaz.",
       "Büyüklük türleri kaynakta nasılsa korunur; ML, Md, Mw ve Mwp türleri birbirine dönüştürülmez.",
-      "Katalogda Vs30, zemin sınıfı, jeoteknik ve bina envanteri alanları yoktur.",
-      "Bilecik kayıtları karşılaştırma kapsamına dahil edilmiştir."
+      "Katalogda Vs30, zemin sınıfı, jeoteknik ve bina envanteri alanları yoktur."
     ],
     "schemaVersion": 1,
     "sourceProduct": "Kullanıcının sağladığı AFAD web Deprem Kataloğu dışa aktarımı",
@@ -691,24 +690,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "727067",
-      "eventId": "727067",
-      "time": "2026-08-27T18:24:01",
-      "latitude": 40.08333,
-      "longitude": 30.45433,
-      "depth": 7.05,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "İnhisar (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "725964",
       "eventId": "725964",
       "time": "2026-08-19T10:53:36",
@@ -719,42 +700,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "725804",
-      "eventId": "725804",
-      "time": "2026-08-17T20:30:37",
-      "latitude": 40.08533,
-      "longitude": 30.45983,
-      "depth": 6.98,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "İnhisar (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "725790",
-      "eventId": "725790",
-      "time": "2026-08-17T14:23:23",
-      "latitude": 40.0755,
-      "longitude": 30.47117,
-      "depth": 7,
-      "magnitude": 3.3,
-      "magnitudeType": "MW",
-      "location": "İnhisar (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -997,24 +942,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "716580",
-      "eventId": "716580",
-      "time": "2026-05-10T13:02:08",
-      "latitude": 40.00194,
-      "longitude": 30.14972,
-      "depth": 9.3,
-      "magnitude": 2.9,
-      "magnitudeType": "ML",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "714479",
       "eventId": "714479",
       "time": "2026-04-22T10:27:22",
@@ -1025,24 +952,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "714041",
-      "eventId": "714041",
-      "time": "2026-04-17T15:56:01",
-      "latitude": 40.12111,
-      "longitude": 30.06972,
-      "depth": 9.14,
-      "magnitude": 2.4,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -1169,24 +1078,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "708542",
-      "eventId": "708542",
-      "time": "2026-03-02T16:46:17",
-      "latitude": 39.85944,
-      "longitude": 29.89389,
-      "depth": 7.35,
-      "magnitude": 2.7,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -1645,24 +1536,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "667064",
-      "eventId": "667064",
-      "time": "2025-07-16T08:30:57",
-      "latitude": 39.97282,
-      "longitude": 30.27068,
-      "depth": 7.06,
-      "magnitude": 2.3,
-      "magnitudeType": "ML",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "665548",
       "eventId": "665548",
       "time": "2025-06-27T23:49:10",
@@ -1835,42 +1708,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "656682",
-      "eventId": "656682",
-      "time": "2025-04-05T05:41:36",
-      "latitude": 40.11499,
-      "longitude": 30.16928,
-      "depth": 7,
-      "magnitude": 2.5,
-      "magnitudeType": "ML",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "652433",
-      "eventId": "652433",
-      "time": "2025-02-13T05:29:50",
-      "latitude": 40.01225,
-      "longitude": 30.03874,
-      "depth": 4.18,
-      "magnitude": 2.3,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -2527,42 +2364,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "629502",
-      "eventId": "629502",
-      "time": "2024-05-26T14:38:39",
-      "latitude": 40.43567,
-      "longitude": 29.94652,
-      "depth": 10.32,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "626860",
-      "eventId": "626860",
-      "time": "2024-04-27T09:38:24",
-      "latitude": 39.98792,
-      "longitude": 29.91401,
-      "depth": 7.54,
-      "magnitude": 2.5,
-      "magnitudeType": "ML",
-      "location": "Pazaryeri (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "626265",
       "eventId": "626265",
       "time": "2024-04-19T23:16:38",
@@ -2689,24 +2490,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "623548",
-      "eventId": "623548",
-      "time": "2024-03-22T05:45:15",
-      "latitude": 40.12258,
-      "longitude": 30.00731,
-      "depth": 4.23,
-      "magnitude": 2.5,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "623505",
       "eventId": "623505",
       "time": "2024-03-21T20:56:45",
@@ -2735,24 +2518,6 @@
       "magnitudeType": "ML",
       "location": "Yığılca (Düzce)",
       "province": "Düzce",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "622360",
-      "eventId": "622360",
-      "time": "2024-03-10T06:13:22",
-      "latitude": 40.45719,
-      "longitude": 29.95716,
-      "depth": 9.77,
-      "magnitude": 2.7,
-      "magnitudeType": "ML",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -3157,24 +2922,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "612490",
-      "eventId": "612490",
-      "time": "2023-12-11T13:23:14",
-      "latitude": 40.11455,
-      "longitude": 30.10646,
-      "depth": 6.99,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "611913",
       "eventId": "611913",
       "time": "2023-12-06T08:45:31",
@@ -3527,24 +3274,6 @@
       "magnitudeType": "ML",
       "location": "Mengen (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "601639",
-      "eventId": "601639",
-      "time": "2023-09-04T01:30:46",
-      "latitude": 40.44168,
-      "longitude": 29.97973,
-      "depth": 12.38,
-      "magnitude": 2.7,
-      "magnitudeType": "ML",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -6847,24 +6576,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "520296",
-      "eventId": "520296",
-      "time": "2022-02-04T04:12:26",
-      "latitude": 40.28252,
-      "longitude": 29.90271,
-      "depth": 7.32,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "519836",
       "eventId": "519836",
       "time": "2022-01-26T11:47:07",
@@ -6875,24 +6586,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "519831",
-      "eventId": "519831",
-      "time": "2022-01-26T10:02:26",
-      "latitude": 39.93,
-      "longitude": 29.77195,
-      "depth": 7.35,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -7225,42 +6918,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "514313",
-      "eventId": "514313",
-      "time": "2021-10-16T11:37:35",
-      "latitude": 40.0611,
-      "longitude": 30.4196,
-      "depth": 7,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "İnhisar (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "514138",
-      "eventId": "514138",
-      "time": "2021-10-13T16:17:48",
-      "latitude": 40.0996,
-      "longitude": 30.0651,
-      "depth": 7,
-      "magnitude": 2.8,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "510633",
       "eventId": "510633",
       "time": "2021-09-03T16:06:04",
@@ -7325,24 +6982,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Düzce)",
       "province": "Düzce",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "509431",
-      "eventId": "509431",
-      "time": "2021-08-12T13:38:21",
-      "latitude": 40.162,
-      "longitude": 30.0248,
-      "depth": 6.94,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -7487,24 +7126,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "498745",
-      "eventId": "498745",
-      "time": "2021-04-06T12:29:05",
-      "latitude": 40.3556,
-      "longitude": 30.1211,
-      "depth": 7.05,
-      "magnitude": 2.2,
-      "magnitudeType": "ML",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -7729,24 +7350,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "493215",
-      "eventId": "493215",
-      "time": "2021-01-10T20:53:46",
-      "latitude": 40.0648,
-      "longitude": 30.424,
-      "depth": 7,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "İnhisar (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "490533",
       "eventId": "490533",
       "time": "2020-12-09T21:24:28",
@@ -7891,24 +7494,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "478430",
-      "eventId": "478430",
-      "time": "2020-08-05T00:36:28",
-      "latitude": 40.422,
-      "longitude": 30.0271,
-      "depth": 2.78,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "477577",
       "eventId": "477577",
       "time": "2020-07-16T08:18:30",
@@ -8027,24 +7612,6 @@
       "magnitudeType": "ML",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "467785",
-      "eventId": "467785",
-      "time": "2020-02-29T08:59:20",
-      "latitude": 39.859,
-      "longitude": 30.297,
-      "depth": 5.47,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -9061,24 +8628,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "411294",
-      "eventId": "411294",
-      "time": "2018-04-27T14:02:36",
-      "latitude": 40.3248,
-      "longitude": 30.0083,
-      "depth": 12.87,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "411289",
       "eventId": "411289",
       "time": "2018-04-27T12:20:50",
@@ -9457,24 +9006,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "399295",
-      "eventId": "399295",
-      "time": "2017-12-22T15:04:34",
-      "latitude": 39.8793,
-      "longitude": 29.9555,
-      "depth": 10.87,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "397798",
       "eventId": "397798",
       "time": "2017-12-03T18:44:26",
@@ -9727,42 +9258,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "389459",
-      "eventId": "389459",
-      "time": "2017-09-03T12:39:56",
-      "latitude": 40.1258,
-      "longitude": 29.9305,
-      "depth": 8.1,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "389420",
-      "eventId": "389420",
-      "time": "2017-09-03T06:23:14",
-      "latitude": 40.1276,
-      "longitude": 29.9206,
-      "depth": 10.2,
-      "magnitude": 3.7,
-      "magnitudeType": "Mw",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "387673",
       "eventId": "387673",
       "time": "2017-08-18T18:17:20",
@@ -9907,24 +9402,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "372543",
-      "eventId": "372543",
-      "time": "2017-05-17T08:54:57",
-      "latitude": 40.1705,
-      "longitude": 29.7501,
-      "depth": 7.45,
-      "magnitude": 2.6,
-      "magnitudeType": "ML",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "367142",
       "eventId": "367142",
       "time": "2017-03-30T08:33:39",
@@ -10007,24 +9484,6 @@
       "magnitudeType": "ML",
       "location": "Arifiye (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "355774",
-      "eventId": "355774",
-      "time": "2016-12-05T17:45:13",
-      "latitude": 40.1975,
-      "longitude": 30.3425,
-      "depth": 7.02,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "Gölpazarı (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -10213,24 +9672,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "348326",
-      "eventId": "348326",
-      "time": "2016-09-06T15:19:08",
-      "latitude": 39.8938,
-      "longitude": 29.933,
-      "depth": 0.71,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "348153",
       "eventId": "348153",
       "time": "2016-09-03T15:18:51",
@@ -10259,24 +9700,6 @@
       "magnitudeType": "ML",
       "location": "Mudurnu (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "347497",
-      "eventId": "347497",
-      "time": "2016-08-22T15:16:48",
-      "latitude": 39.8845,
-      "longitude": 29.9386,
-      "depth": 2.55,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -10367,24 +9790,6 @@
       "magnitudeType": "ML",
       "location": "Mengen (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "343248",
-      "eventId": "343248",
-      "time": "2016-07-08T15:03:43",
-      "latitude": 39.8906,
-      "longitude": 29.9458,
-      "depth": 6.54,
-      "magnitude": 2.3,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -10609,24 +10014,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "330738",
-      "eventId": "330738",
-      "time": "2016-04-07T15:14:54",
-      "latitude": 39.885,
-      "longitude": 29.9713,
-      "depth": 4.2,
-      "magnitude": 2,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "328084",
       "eventId": "328084",
       "time": "2016-03-10T19:49:17",
@@ -10727,24 +10114,6 @@
       "magnitudeType": "ML",
       "location": "Gümüşova (Düzce)",
       "province": "Düzce",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "319202",
-      "eventId": "319202",
-      "time": "2015-12-03T20:46:38",
-      "latitude": 39.8638,
-      "longitude": 30.0773,
-      "depth": 7,
-      "magnitude": 2.5,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -10969,24 +10338,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "305468",
-      "eventId": "305468",
-      "time": "2015-08-04T13:54:45",
-      "latitude": 39.8701,
-      "longitude": 29.9463,
-      "depth": 5.35,
-      "magnitude": 2.1,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "305321",
       "eventId": "305321",
       "time": "2015-08-02T03:27:37",
@@ -11087,24 +10438,6 @@
       "magnitudeType": "Md",
       "location": "Söğütlü (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "298542",
-      "eventId": "298542",
-      "time": "2015-05-19T11:22:23",
-      "latitude": 39.8806,
-      "longitude": 29.9335,
-      "depth": 1.83,
-      "magnitude": 2.2,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -11689,42 +11022,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "232190",
-      "eventId": "232190",
-      "time": "2014-06-28T04:39:20",
-      "latitude": 40.0518,
-      "longitude": 30.369,
-      "depth": 4.16,
-      "magnitude": 3.9,
-      "magnitudeType": "Mw",
-      "location": "İnhisar (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "230875",
-      "eventId": "230875",
-      "time": "2014-06-23T14:20:23",
-      "latitude": 39.8818,
-      "longitude": 29.9795,
-      "depth": 6.69,
-      "magnitude": 2.3,
-      "magnitudeType": "ML",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "230792",
       "eventId": "230792",
       "time": "2014-06-22T08:11:26",
@@ -11843,24 +11140,6 @@
       "magnitudeType": "ML",
       "location": "Akyazı (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "224849",
-      "eventId": "224849",
-      "time": "2014-04-27T03:03:46",
-      "latitude": 40.0235,
-      "longitude": 30.0128,
-      "depth": 7.56,
-      "magnitude": 2.4,
-      "magnitudeType": "ML",
-      "location": "Pazaryeri (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -12301,24 +11580,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "206162",
-      "eventId": "206162",
-      "time": "2013-10-05T09:40:41",
-      "latitude": 39.9077,
-      "longitude": 30.2367,
-      "depth": 6.99,
-      "magnitude": 2,
-      "magnitudeType": "Ml",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "205887",
       "eventId": "205887",
       "time": "2013-10-01T02:31:30",
@@ -12571,24 +11832,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "204360",
-      "eventId": "204360",
-      "time": "2013-09-13T17:52:04",
-      "latitude": 40.4077,
-      "longitude": 29.8742,
-      "depth": 7,
-      "magnitude": 2.2,
-      "magnitudeType": "Ml",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "204144",
       "eventId": "204144",
       "time": "2013-09-10T19:06:30",
@@ -12599,24 +11842,6 @@
       "magnitudeType": "Ml",
       "location": "Mengen (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "203639",
-      "eventId": "203639",
-      "time": "2013-09-03T19:03:15",
-      "latitude": 40.0927,
-      "longitude": 30.1087,
-      "depth": 7,
-      "magnitude": 2.6,
-      "magnitudeType": "Ml",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -12779,24 +12004,6 @@
       "magnitudeType": "Ml",
       "location": "Merkez (Düzce)",
       "province": "Düzce",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "201971",
-      "eventId": "201971",
-      "time": "2013-08-12T01:41:31",
-      "latitude": 39.8943,
-      "longitude": 29.7557,
-      "depth": 6.97,
-      "magnitude": 2.1,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -12977,24 +12184,6 @@
       "magnitudeType": "Ml",
       "location": "Merkez (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "200797",
-      "eventId": "200797",
-      "time": "2013-07-26T18:28:21",
-      "latitude": 40.0842,
-      "longitude": 30.1082,
-      "depth": 7,
-      "magnitude": 2.4,
-      "magnitudeType": "Ml",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -13417,42 +12606,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "198010",
-      "eventId": "198010",
-      "time": "2013-06-21T19:23:29",
-      "latitude": 40.099,
-      "longitude": 30.1842,
-      "depth": 7.01,
-      "magnitude": 2,
-      "magnitudeType": "Ml",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "198002",
-      "eventId": "198002",
-      "time": "2013-06-21T16:48:33",
-      "latitude": 39.8915,
-      "longitude": 29.9645,
-      "depth": 6.98,
-      "magnitude": 2.5,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "198001",
       "eventId": "198001",
       "time": "2013-06-21T16:40:33",
@@ -13723,24 +12876,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "195175",
-      "eventId": "195175",
-      "time": "2013-05-20T16:00:36",
-      "latitude": 39.927,
-      "longitude": 29.9628,
-      "depth": 5,
-      "magnitude": 2.6,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "195150",
       "eventId": "195150",
       "time": "2013-05-20T09:20:28",
@@ -13931,24 +13066,6 @@
       "magnitudeType": "Ml",
       "location": "Yeniçağa (Bolu)",
       "province": "Bolu",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "193526",
-      "eventId": "193526",
-      "time": "2013-05-04T23:56:37",
-      "latitude": 40.1357,
-      "longitude": 29.9997,
-      "depth": 6.98,
-      "magnitude": 2.2,
-      "magnitudeType": "Ml",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -14191,24 +13308,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "191395",
-      "eventId": "191395",
-      "time": "2013-04-14T14:45:08",
-      "latitude": 40.1442,
-      "longitude": 30.0325,
-      "depth": 6.97,
-      "magnitude": 2.3,
-      "magnitudeType": "Ml",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "191270",
       "eventId": "191270",
       "time": "2013-04-13T10:33:48",
@@ -14273,24 +13372,6 @@
       "magnitudeType": "Ml",
       "location": "Geyve (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "190635",
-      "eventId": "190635",
-      "time": "2013-04-06T14:31:02",
-      "latitude": 39.8828,
-      "longitude": 30.1343,
-      "depth": 7.05,
-      "magnitude": 2.5,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -14389,24 +13470,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "190253",
-      "eventId": "190253",
-      "time": "2013-04-02T10:54:54",
-      "latitude": 39.87,
-      "longitude": 30.1705,
-      "depth": 6.29,
-      "magnitude": 2.2,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "190233",
       "eventId": "190233",
       "time": "2013-04-02T01:36:23",
@@ -14417,24 +13480,6 @@
       "magnitudeType": "Ml",
       "location": "Ferizli (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "190049",
-      "eventId": "190049",
-      "time": "2013-03-30T17:46:56",
-      "latitude": 40.265,
-      "longitude": 30.0543,
-      "depth": 6.99,
-      "magnitude": 2,
-      "magnitudeType": "Ml",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -15055,24 +14100,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "185386",
-      "eventId": "185386",
-      "time": "2013-02-02T14:46:33",
-      "latitude": 40.1417,
-      "longitude": 30.0402,
-      "depth": 7,
-      "magnitude": 2.5,
-      "magnitudeType": "Ml",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "184868",
       "eventId": "184868",
       "time": "2013-01-28T08:28:38",
@@ -15173,24 +14200,6 @@
       "magnitudeType": "Ml",
       "location": "Akyazı (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "183536",
-      "eventId": "183536",
-      "time": "2013-01-13T02:07:28",
-      "latitude": 40.3747,
-      "longitude": 30.121,
-      "depth": 6.89,
-      "magnitude": 2.3,
-      "magnitudeType": "Ml",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -15343,24 +14352,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "181567",
-      "eventId": "181567",
-      "time": "2012-12-23T21:47:36",
-      "latitude": 40.3433,
-      "longitude": 30.0825,
-      "depth": 7.05,
-      "magnitude": 2.2,
-      "magnitudeType": "Ml",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "181288",
       "eventId": "181288",
       "time": "2012-12-20T11:20:12",
@@ -15389,42 +14380,6 @@
       "magnitudeType": "Ml",
       "location": "Geyve (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "181058",
-      "eventId": "181058",
-      "time": "2012-12-17T14:14:02",
-      "latitude": 40.0708,
-      "longitude": 30.2188,
-      "depth": 7,
-      "magnitude": 2.8,
-      "magnitudeType": "Ml",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "180675",
-      "eventId": "180675",
-      "time": "2012-12-12T15:19:12",
-      "latitude": 39.9258,
-      "longitude": 30.1518,
-      "depth": 6.91,
-      "magnitude": 2.6,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -15667,24 +14622,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "176086",
-      "eventId": "176086",
-      "time": "2012-10-10T17:06:55",
-      "latitude": 39.8627,
-      "longitude": 30.004,
-      "depth": 6.86,
-      "magnitude": 2.5,
-      "magnitudeType": "Ml",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "176012",
       "eventId": "176012",
       "time": "2012-10-09T17:52:02",
@@ -15803,24 +14740,6 @@
       "magnitudeType": "Ml",
       "location": "Erenler (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "169357",
-      "eventId": "169357",
-      "time": "2012-07-04T10:13:31",
-      "latitude": 39.9037,
-      "longitude": 30.2795,
-      "depth": 7,
-      "magnitude": 2.5,
-      "magnitudeType": "Ml",
-      "location": "Söğüt (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -16279,24 +15198,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "152343",
-      "eventId": "152343",
-      "time": "2011-12-24T14:50:44",
-      "latitude": 40.4215,
-      "longitude": 29.9957,
-      "depth": 6.75,
-      "magnitude": 2.1,
-      "magnitudeType": "Ml",
-      "location": "Osmaneli (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "148881",
       "eventId": "148881",
       "time": "2011-11-24T09:57:15",
@@ -16433,78 +15334,6 @@
       "magnitudeType": "Md",
       "location": "Hendek (Sakarya)",
       "province": "Sakarya",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "135488",
-      "eventId": "135488",
-      "time": "2011-07-14T08:27:32",
-      "latitude": 40.163,
-      "longitude": 29.9542,
-      "depth": 7,
-      "magnitude": 2.8,
-      "magnitudeType": "Md",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "135487",
-      "eventId": "135487",
-      "time": "2011-07-14T07:58:22",
-      "latitude": 40.1512,
-      "longitude": 29.9945,
-      "depth": 7,
-      "magnitude": 2.8,
-      "magnitudeType": "Md",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "135331",
-      "eventId": "135331",
-      "time": "2011-07-12T05:03:35",
-      "latitude": 40.1273,
-      "longitude": 30.0025,
-      "depth": 6.99,
-      "magnitude": 2.8,
-      "magnitudeType": "Md",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "135295",
-      "eventId": "135295",
-      "time": "2011-07-11T19:09:12",
-      "latitude": 40.1382,
-      "longitude": 29.9733,
-      "depth": 26.14,
-      "magnitude": 4.7,
-      "magnitudeType": "Ml",
-      "location": "Merkez (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
@@ -16909,24 +15738,6 @@
       "faultBranchStatus": "pending_official_geometry"
     },
     {
-      "id": "120960",
-      "eventId": "120960",
-      "time": "2011-01-22T14:13:55",
-      "latitude": 39.8505,
-      "longitude": 29.91,
-      "depth": 6.91,
-      "magnitude": 2.7,
-      "magnitudeType": "Md",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
       "id": "120756",
       "eventId": "120756",
       "time": "2011-01-20T01:31:00",
@@ -17009,24 +15820,6 @@
       "magnitudeType": "Md",
       "location": "Yığılca (Düzce)",
       "province": "Düzce",
-      "source": "Yüklenen katalog dosyası",
-      "sources": [
-        "Yüklenen katalog dosyası"
-      ],
-      "faultBranch": null,
-      "faultBranchStatus": "pending_official_geometry"
-    },
-    {
-      "id": "120437",
-      "eventId": "120437",
-      "time": "2011-01-15T14:05:46",
-      "latitude": 39.861,
-      "longitude": 29.9728,
-      "depth": 7.74,
-      "magnitude": 2.6,
-      "magnitudeType": "Md",
-      "location": "Bozüyük (Bilecik)",
-      "province": "Bilecik",
       "source": "Yüklenen katalog dosyası",
       "sources": [
         "Yüklenen katalog dosyası"
