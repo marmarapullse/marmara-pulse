@@ -14,10 +14,18 @@ page.on('response', response => {
     const url = response.url();
     const headers = response.headers();
     const contentType = headers['content-type'] || '';
-    if (response.status() !== 200 || !(/json|geojson|javascript|text\/javascript/i.test(contentType) || /geojson|wfs|feature|arcgis|api\//i.test(url))) return;
+    if (response.status() !== 200 || /event-stream/i.test(contentType) || !(/json|geojson|javascript|text\/javascript/i.test(contentType) || /geojson|wfs|feature|arcgis|api\//i.test(url))) return;
     try {
-      const body = await response.body();
-      if (body.length > 80 * 1024 * 1024) return;
+      const declaredBytes = Number(headers['content-length'] || 0);
+      if (declaredBytes > 80 * 1024 * 1024) return;
+      const body = await Promise.race([
+        response.body().catch(() => null),
+        new Promise(resolve => setTimeout(() => resolve(null), 5000))
+      ]);
+      if (!body || body.length > 80 * 1024 * 1024) {
+        networkMetadata.push({ url, status: response.status(), contentType, bodyTimedOut: true });
+        return;
+      }
       const index = String(++captureIndex).padStart(3, '0');
       const isScript = /javascript/i.test(contentType) || /\.js(?:\?|$)/i.test(url);
       const name = `mta-resource-${index}${isScript ? '.js' : '.json'}`;
