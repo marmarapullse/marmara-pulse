@@ -3,10 +3,10 @@
 Bu paket, Marmara Pulse için özel tasarlanmış duyarlı web arayüzünü ve istasyon/dalga işleme çekirdeğini birlikte içerir. Arayüz, mevcut API ve modül kimliklerini koruyarak yeniden düzenlenmiştir; mobil ve masaüstü kullanımına uyumludur.
 
 ## Arayüz ve kullanıcı deneyimi
-- `index.html`: Marmara Pulse kontrol merkezi; canlı katalog, istasyon haritası/listesi, dalga görünümü, uyarı merkezi, laboratuvar, katalog ve hesap alanları.
+- `index.html`: Marmara Pulse kontrol merkezi; canlı katalog, bölgesel deprem haritası, uyarı merkezi, laboratuvar, zemin/bina, katalog ve hesap alanları. İstasyon dalga/harita arayüzü kullanıcıya kapalıdır.
 - `UI_KULLANIM_TR.md`: ekranlar, renkler, ses ve bildirim davranışları.
-- Üst kontrol kartı katalog durumunu, son dalga alan istasyon sayısını ve tetik adaylarını ayrı gösterir.
-- İznik odaklı Marmara istasyon ekranı, istasyon metaverisini canlı dalga verisinden ayırır.
+- Üst kontrol kartı katalog ve sistem durumlarını gösterir; istasyon paket sayıları kullanıcıya canlı veri/uyarı kanıtı olarak sunulmaz.
+- İstasyon çekirdeği sunucu tarafında arka planda kalır; envanter kaydı canlı veri erişimi veya istasyonun çalıştığı anlamına gelmez.
 - Ses deseni seçimi, ses seviyesi, manuel test sesi ve titreşim testi vardır. Otomatik katalog sesi ve bildirim titreşimi varsayılan olarak kapalıdır; kullanıcı isterse açar.
 - Gerçek istasyon tetik adayları otomatik siren veya kamu uyarısı başlatmaz.
 
@@ -29,7 +29,7 @@ Bu arşivdeki JS çekirdeğinde STA/LTA enerji tetikleme ve çoklu istasyon aday
 `ISTASYON_KAYNAKLARI.md` konum envanteridir; konum kaydı canlı akış garantisi değildir. ADVT, Abdülvahap/İznik KOERI sismik istasyon kaydıdır. IZN ise İznik Manyetik Gözlemevi kodudur ve sismometre değildir. Envanterde İznik'te ikinci bir sismik istasyon doğrulanmış değildir.
 
 ## Arayüz kontrolleri
-Arayüzün ilk açılış görünümü Marmara odaklıdır. İstasyon bağlantısı, canlı örnek alımı ve tetik adayı birbirinden ayrı göstergelerdir. Ses ayarları cihazda yerel olarak saklanır; varsayılan sessizdir.
+Arayüzün ilk açılış görünümü Marmara odaklıdır. İstasyon kullanıcı ekranı, Node tarafındaki veri akışı gerçek kanallarda kalibre edilmiş ve süreklilik testlerinden geçene kadar kapalıdır. Ses ayarları cihazda yerel olarak saklanır; varsayılan sessizdir.
 
 ## Kurulum
 Node.js 18+ gerekir. Gizli tokenları `.env`/Render ortam değişkenlerinde tutun; gerçek `.env` dosyasını depoya koymayın.
