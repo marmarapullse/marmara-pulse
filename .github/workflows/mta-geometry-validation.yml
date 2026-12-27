@@ -40,11 +40,10 @@ jobs:
       - name: Install browser automation
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
       - name: Download official MTA 2026 GeoJSON and validate
         run: |
           node scripts/mta-2026-download.mjs
-          node scripts/mta-2026-geometry.mjs
+          node scripts/mta-2026-geometry.mjs data/TDFH_2026.geojson research-data.json artifacts/mta-geometry-validation.json
       - name: Upload validation report and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
