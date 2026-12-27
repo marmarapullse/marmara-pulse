@@ -41,6 +41,16 @@ for station in STATIONS:
             continue
         stream = read(io.BytesIO(raw), format="MSEED")
         stream.merge(method=1, fill_value="interpolate")
+        channel_priority = {"HN": 0, "HH": 1, "BH": 2, "EH": 3, "SH": 4, "LH": 5}
+        vertical_traces = sorted(
+            [trace for trace in stream if trace.stats.channel.endswith("Z")],
+            key=lambda trace: (channel_priority.get(trace.stats.channel[:2], 9), -trace.stats.sampling_rate)
+        )
+        selected_trace = vertical_traces[0] if vertical_traces else None
+        if selected_trace is None:
+            errors.append({"station": station, "reason": "no-vertical-channel"})
+            continue
+        stream = type(stream)([selected_trace])
         inv_raw = request_bytes(BASE + "/station/1/query", {
             "network": "KO", "station": station, "location": "*", "channel": "??Z",
             "starttime": START.isoformat(), "endtime": END.isoformat(),
