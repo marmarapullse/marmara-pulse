@@ -1010,7 +1010,7 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null, componentSelectorWarnings: [], rawChannelCounts: {} };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null, componentSelectorWarnings: [], rawChannelCounts: {}, channelDiagnostics: {} };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
@@ -1586,17 +1586,33 @@ async function flushSeedLinkBuffers() {
           const admissionAgeMs = admissionNow - sampleEndAt;
           const admission = assessStationData(out.station, admissionAgeMs);
           recordStationAdmission(out.station, admissionAgeMs, admission, 'seedlink');
+          seedLinkState.channelDiagnostics[entry.channel] = {
+            station: `${entry.network}.${entry.station}`,
+            sampleEndAt,
+            dataAgeMs: Math.round(admissionAgeMs),
+            sampleCount: samples.length,
+            sampleRate: out.sampleRate,
+            admissionAccepted: admission.accepted,
+            admissionReason: admission.reason,
+            inMarmara: admission.inMarmara,
+            lastRecordAt: receivedAtForBatch,
+            researchAppendAccepted: null,
+            researchAppendReason: null,
+            error: null
+          };
           if (!admission.accepted) {
             // Outer-region 5–10 s samples (e.g. Bolu) stay out of live warning logic,
             // but may be response-corrected for delayed research. 10 s+ remains rejected.
             const delayedResearchOnly = admission.reason === 'outside-marmara-not-fast-enough'
               && admissionAgeMs >= 0 && admissionAgeMs < 10000;
             if (delayedResearchOnly) {
-              seedLinkThreeComponentResearch.append({
+              const researchAppend = seedLinkThreeComponentResearch.append({
                 network: entry.network, station: entry.station, location: entry.location,
                 channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
                 calibrated: true, responseCorrected: true, samples
               }, admissionNow);
+              seedLinkState.channelDiagnostics[entry.channel].researchAppendAccepted = researchAppend.accepted === true;
+              seedLinkState.channelDiagnostics[entry.channel].researchAppendReason = researchAppend.reason || null;
             } else if (entry.channel.endsWith('Z')) {
               seedLinkChannelSelector.markFailure(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
             }
@@ -1611,11 +1627,13 @@ async function flushSeedLinkBuffers() {
             // N/E components never enter the production stationEngine's single-channel STA/LTA state.
             // Accepted <=5 s data are operationally fresh; 5–10 s outer-region records remain research-only.
             if (admissionAgeMs >= 0 && admissionAgeMs < 10000) {
-              seedLinkThreeComponentResearch.append({
+              const researchAppend = seedLinkThreeComponentResearch.append({
                 network: entry.network, station: entry.station, location: entry.location,
                 channel: entry.channel, timestamp, sampleRate: out.sampleRate, unit: 'm/s2',
                 calibrated: true, responseCorrected: true, samples
               }, admissionNow);
+              seedLinkState.channelDiagnostics[entry.channel].researchAppendAccepted = researchAppend.accepted === true;
+              seedLinkState.channelDiagnostics[entry.channel].researchAppendReason = researchAppend.reason || null;
             }
             entry.lastProcessedAt = processingLastAt;
             entry.lastSentEnd = timestamp + samples.length * dt;
@@ -1689,6 +1707,11 @@ async function flushSeedLinkBuffers() {
             continue;
           }
           seedLinkChannelSelector.markFailure(`${entry.network}.${entry.station}`, entry.channel, entry.location, entry.format);
+          seedLinkState.channelDiagnostics[entry.channel] = {
+            ...(seedLinkState.channelDiagnostics[entry.channel] || {}),
+            station: `${entry.network}.${entry.station}`,
+            error: error.message
+          };
           seedLinkState.lastError = `${key}: ${error.message}`;
           if (Date.now() - seedLinkLastErrorLogAt > 30000) {
             console.error(`[SeedLink calibration] ${key}:`, error && error.stack ? error.stack : error);
