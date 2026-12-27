@@ -2,8 +2,8 @@
 
 ## Ekran düzeni
 - **Canlı:** Marmara katalog özeti, sistem durumu, bölgesel harita ve son olay listesi.
-- **İstasyon Ağı:** Marmara istasyon envanteri, harita, gerçek dalga örnekleri, bağlantı ve arşiv inceleme araçları.
-- **Uyarı Merkezi:** canlı veri tazeliği, kalibrasyon, çoklu istasyon ve P-fazı hazır olma kapısı.
+- **İstasyon Ağı:** kullanıcıya açık dalga/istasyon ekranı şu anda kapalıdır. İstasyon verisi sunucu tarafında arka planda işlenir; kullanıcıya doğrulanmamış canlılık veya dalga görünümü sunulmaz.
+- **Uyarı Merkezi:** katalog olaylarının doğrulanması ve uyarı hazırlık koşulları; bu sürümde kamuya açık otomatik istasyon uyarısı/sireni etkin değildir.
 - **Olay Laboratuvarı:** CSV dalga analizi ve açıkça etiketlenmiş sentetik test.
 - **Zemin / Katalog / Hesabım:** önceki modüller korunmuştur.
 
@@ -17,9 +17,7 @@
 - Bildirim izni, Canlı sekmesindeki tarayıcı bildirim düğmesinden ayrıca verilmelidir.
 
 ## Renk ve hareket
-- Yeşil: son örneklerle doğrulanmış canlı istasyon verisi.
-- Sarı: araştırma tetik adayı; alarm değildir.
-- Gri: bağlantı veya canlı örnek doğrulanmamış.
+- Araştırma tetik adayları kullanıcıya açık bir deprem alarmı olarak sunulmaz.
 - Hareket azaltma tercihi açık olan cihazlarda animasyonlar azaltılır.
 
 ## Siren ve gerçek alarm yolu
