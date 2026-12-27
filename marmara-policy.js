@@ -2,7 +2,8 @@
 
 // Marmara-only admission policy shared by catalogue and waveform ingestion.
 const MARMARA_BOUNDS = Object.freeze({ minLat: 39.9, maxLat: 41.6, minLon: 26.0, maxLon: 30.7 });
-const MARMARA_STATION_SEARCH_BOUNDS = Object.freeze({ minLat: 39.0, maxLat: 42.2, minLon: 25.5, maxLon: 32.5 });
+// Station acquisition footprint: Sakarya-Duzce-Bolu plus a surrounding geometry ring for event location.
+const MARMARA_STATION_SEARCH_BOUNDS = Object.freeze({ minLat: 39.7, maxLat: 41.5, minLon: 29.0, maxLon: 32.6 });
 const FAST_DATA_MAX_AGE_MS = 5000;
 const MAX_ACCEPTED_DATA_AGE_MS = 9999; // 10.000 ms and older are never accepted.
 
@@ -41,7 +42,7 @@ function assessStationData(station, ageMs) {
   };
 }
 
-function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL', 'TU', '6G_2013'], now = Date.now(), maxStations = 30) {
+function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL', 'TU', 'TK', 'GZ', 'TB', '6G_2013'], now = Date.now(), maxStations = 30) {
   const allowed = new Set(allowedNetworks);
   const byId = new Map();
   for (const line of String(text || '').split(/\r?\n/)) {
@@ -59,7 +60,7 @@ function parseMarmaraStationInventory(text, allowedNetworks = ['KO', 'IJ', 'TL',
   }
   const distanceKm = station => {
     const rad = value => value * Math.PI / 180;
-    const dLat = rad(station.lat - 40.7), dLon = rad(station.lon - 28.9);
+    const dLat = rad(station.lat - 40.7), dLon = rad(station.lon - 30.7);
     const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(40.7)) * Math.cos(rad(station.lat)) * Math.sin(dLon / 2) ** 2;
     return 12742 * Math.asin(Math.sqrt(a));
   };

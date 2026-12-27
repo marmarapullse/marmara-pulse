@@ -53,18 +53,25 @@ test('production server.js authenticates ingest and relays calibrated waveforms 
   const noAuth = await fetch(`${base}/station-ingest`, { method: 'POST', body: '{}' });
   assert.equal(noAuth.status, 401);
   const invalid = await post(`${base}/station-ingest`, token, {
-    type: 'waveform', station: { network: 'KO', code: 'TEST', lat: 40.7, lon: 29 },
+    type: 'waveform', station: { network: 'KO', code: 'SAUV', lat: 40.7401, lon: 30.3271 },
     timestamp: Date.now(), sampleRate: 100, unit: 'counts', calibrated: true, responseCorrected: true,
     samples: Array(100).fill(1)
   });
   assert.equal(invalid.status, 422);
+
+  const outOfScope = await post(`${base}/station-ingest`, token, {
+    type: 'waveform', station: { network: 'KO', code: 'TEST', lat: 40.7, lon: 29 },
+    timestamp: Date.now() - 1500, sampleRate: 100, unit: 'g', calibrated: true, responseCorrected: true,
+    samples: Array(100).fill(0.0001)
+  });
+  assert.equal(outOfScope.status, 422);
 
   const relayedPromise = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('main server waveform relay timeout')), 3000);
     ws.once('message', data => { clearTimeout(timer); resolve(JSON.parse(data.toString())); });
   });
   const accepted = await post(`${base}/station-ingest`, token, {
-    type: 'waveform', station: { network: 'KO', code: 'TEST', lat: 40.7, lon: 29 },
+    type: 'waveform', station: { network: 'KO', code: 'SAUV', lat: 40.7401, lon: 30.3271 },
     timestamp: Date.now() - 1500, sampleRate: 100, unit: 'g', calibrated: true, responseCorrected: true,
     samples: Array(100).fill(0.0001)
   });
@@ -72,7 +79,7 @@ test('production server.js authenticates ingest and relays calibrated waveforms 
   const relayed = await relayedPromise;
   assert.equal(relayed.type, 'waveform');
   assert.equal(relayed.unit, 'g');
-  assert.equal(relayed.station.code, 'TEST');
+  assert.equal(relayed.station.code, 'SAUV');
   assert.equal(relayed.calibrated, true);
   assert.equal(relayed.responseCorrected, true);
 

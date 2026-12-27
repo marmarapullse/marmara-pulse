@@ -26,6 +26,10 @@ class SeedLinkMetrics {
     if (end < start || processed < received || count < 1 || rate <= 0) return null;
 
     const previous = this.stations.get(code);
+    const expectedNextStart = previous && previous.sampleRate === rate
+      ? previous.sampleEndAt + 1000 / rate : null;
+    const gapMs = expectedNextStart == null ? null : Math.max(0, start - expectedNextStart);
+    const gapDetected = gapMs != null && gapMs > Math.max(20, 1500 / rate);
     const metric = {
       station: code,
       sampleStartAt: start,
@@ -37,6 +41,9 @@ class SeedLinkMetrics {
       endToEndAgeMs: processed - end,
       sampleCount: count,
       sampleRate: rate,
+      gapMs,
+      gapDetected,
+      continuityGapCount: (previous?.continuityGapCount || 0) + (gapDetected ? 1 : 0),
       measurements: (previous?.measurements || 0) + 1
     };
     this.totalMeasurements++;

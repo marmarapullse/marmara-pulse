@@ -24,3 +24,10 @@ Bu Blueprint yalnızca Node web servisini tarif eder. Harici SeedLink sağlayıc
 - Tarayıcı istasyon işlemcisi SeedLink paketinin son örnek zamanını esas alır; 15 saniyeden eski veya `delayed:true` işaretli SeedLink paketleri canlı tetik analizine sokulmaz.
 - Siren için ayrı kullanıcı tercihi ve manuel ses testi eklendi. Araştırma tetik adayları sireni çalıştırmaz.
 - Kamu uyarısı paketi için P-fazı, olay konumu, dört farklı istasyon ve yetkili kapı alanları zorunludur. Sunucudaki P-fazı ve konum aşamaları henüz uygulanmadığı için otomatik siren zinciri operasyonel kabul edilmez.
+
+
+## Güncel kullanıcı arayüzü sınırı (27 Aralık 2026)
+- İstasyon Ağının dalga grafiği, istasyon haritası, canlı bağlantı ve örnek yaşı ekranları kullanıcıya açık değildir. Teknik veri yalnızca sunucu tarafında işlenir ve denetlenir.
+- SeedLink taşıma bağlantısı/HELLO, ham paket, kalibrasyon, üç bileşen hizalaması ve beş saniye tazelik ayrı kabul kapılarıdır. Birinin geçmesi diğerlerinin geçtiğini göstermez.
+- Node uygulamasının aynı canlı KO.MDUB akışında kalibre edilmiş ve hizalanmış E/N/Z penceresi ürettiği zorunlu CI testi geçmeden PR birleştirilmemelidir.
+- En az 60 dakikalık beş saniye/istasyon sürekliliği testi gerçek dağıtım adayı üzerinde çalıştırılmadan uzun süreli canlılık iddiası yapılmamalıdır.

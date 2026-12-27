@@ -36,7 +36,7 @@ test('Turkey-local calendar midnight is converted to UTC for AFAD daily catalogu
 });
 
 
-test('SeedLink subscriptions are selected from active FDSN stations inside Marmara and sorted near the sea', () => {
+test('SeedLink subscriptions prioritize Sakarya-Duzce-Bolu stations within the regional search area', () => {
   const rows = [
     'KO|IST1|40.95|29.10|25|Istanbul|2020-01-01T00:00:00|',
     'KO|SAK1|40.80|30.40|20|Sakarya|2020-01-01T00:00:00|',
@@ -46,5 +46,5 @@ test('SeedLink subscriptions are selected from active FDSN stations inside Marma
     'KO|OLD1|40.90|29.00|10|Closed|2020-01-01T00:00:00|2020-01-02T00:00:00'
   ].join('\n');
   const stations = require('./marmara-policy').parseMarmaraStationInventory(rows, ['KO'], Date.parse('2026-12-12T00:00:00Z'), 10);
-  assert.deepEqual(stations.map(x => x.id), ['KO.IST1', 'KO.SAK1', 'KO.DUZ1']);
+  assert.deepEqual(stations.map(x => x.id), ['KO.SAK1', 'KO.IST1', 'KO.DUZ1']);
 });

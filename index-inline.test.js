@@ -41,7 +41,7 @@ test('first launch does not place a full-screen welcome layer over the app contr
 
 test('service worker cache key is versioned and CSS query strings share an offline cache entry', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v25/);
+  assert.match(sw, /marmara-pulse-shell-v26/);
   assert.match(sw, /ui-performance\.css/);
   assert.match(sw, /pulse-alert-ux\.css/);
   assert.match(sw, /pulse-alert-ux\.js/);
@@ -214,7 +214,7 @@ test('alert UI test mode is manually accessible and cannot impersonate a real wa
 
 test('service worker opens the app from an audible lock-screen test notification', () => {
   const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
-  assert.match(sw, /marmara-pulse-shell-v25/);
+  assert.match(sw, /marmara-pulse-shell-v26/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   assert.match(sw, /clients\.matchAll/);
   assert.match(sw, /clients\.openWindow/);
@@ -289,7 +289,7 @@ test('maps, history and every workspace are warmed after the first screen is sho
   const init = html.slice(start, end);
   assert.doesNotMatch(init, /run\('map'|run\('history'|run\('soil-render'|run\('soil-bindings'/);
   assert.match(init, /const warmTasks = \[/);
-  for (const task of ['live-map','station-workspace','soil-workspace','sequence','history']) {
+  for (const task of ['live-map','soil-workspace','sequence','history']) {
     assert.ok(init.includes("['" + task + "',"), 'missing idle warmup for ' + task);
   }
   assert.match(init, /requestIdleCallback\(deadline/);

@@ -1,0 +1,50 @@
+name: Node live P-wave candidate integration observation
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      duration_seconds:
+        description: Live observation duration (seconds)
+        required: true
+        default: "120"
+        type: string
+      require_pwave_tracking:
+        description: Fail unless the Node service feeds at least one real calibrated vertical stream into the P-wave candidate engine
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  node-live-three-component:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Marmara Pulse dependencies
+        run: npm install
+      - name: Start the actual Node service and observe its live P-wave candidate pipeline
+        timeout-minutes: 3
+        run: node node-three-component-integration-test.js
+        env:
+          PORT: "38991"
+          DURATION_SECONDS: ${{ inputs.duration_seconds || '75' }}
+          POLL_SECONDS: "3"
+          REQUIRE_THREE_COMPONENTS: '0'
+          REQUIRE_PWAVE_TRACKING: ${{ (github.event_name == 'pull_request' || inputs.require_pwave_tracking) && '1' || '0' }}
+          OUTPUT_FILE: node-three-component-integration-report.json
+      - name: Upload Node live P-wave integration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marmara-pulse-node-live-pwave-integration
+          path: node-three-component-integration-report.json
+          if-no-files-found: warn
+          retention-days: 30

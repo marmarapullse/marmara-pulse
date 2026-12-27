@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseSeedLinkPacket, seedLinkHandshake, isSeedLinkHelloFrame } = require('./seedlink-client');
+const { parseSeedLinkPacket, seedLinkHandshake, isSeedLinkHelloFrame, isOptionalHorizontalSelectorCommand } = require('./seedlink-client');
 
 test('SeedLink v4 packet envelope decodes station, sequence and payload', () => {
   const station = Buffer.from('KO_ABCD');
@@ -42,6 +42,18 @@ test('binary WebSocket frame containing SeedLink HELLO banner is recognized as p
 });
 
 
+test('regional three-component subscription selects Z, N and E after the exact station command', () => {
+  const { seedLinkHandshakePlan } = require('./seedlink-client');
+  const plan = seedLinkHandshakePlan([], [{ network: 'KO', station: 'MDUB' }], ['Z', 'N', 'E']);
+  assert.deepEqual(plan.groups[0].commands, [
+    'STATION KO_MDUB',
+    'SELECT *_*_*_Z:native',
+    'SELECT *_*_*_N:native',
+    'SELECT *_*_*_E:native',
+    'DATA'
+  ]);
+});
+
 test('Marmara subscription handshake requests exact stations and never a nationwide network wildcard', () => {
   const { seedLinkHandshakePlan } = require('./seedlink-client');
   const plan = seedLinkHandshakePlan([], [
@@ -65,4 +77,23 @@ test('SeedLink INFO JSON packet supports empty station ID and exposes server sta
   assert.equal(packet.subformat, 'I');
   assert.equal(packet.stationId, '');
   assert.deepEqual(JSON.parse(packet.payload.toString('utf8')).station.map(x => x.id), ['KO_IST1', 'KO_SAK1']);
+});
+
+
+test('failed STATION, SELECT or DATA commands are isolated to the current station', () => {
+  const { isStationScopedHandshakeCommand } = require('./seedlink-client');
+  assert.equal(isStationScopedHandshakeCommand('STATION KO_SAUV', 'KO.SAUV'), true);
+  assert.equal(isStationScopedHandshakeCommand('SELECT *_*_*_Z:native', 'KO.SAUV'), true);
+  assert.equal(isStationScopedHandshakeCommand('DATA', 'KO.SAUV'), true);
+  assert.equal(isStationScopedHandshakeCommand('INFO STATIONS KO_*', null), false);
+  assert.equal(isStationScopedHandshakeCommand('SLPROTO 4.0', null), false);
+  assert.equal(isStationScopedHandshakeCommand('DATA', null), false);
+});
+
+
+test('only N/E channel selectors are optional; Z remains required', () => {
+  assert.equal(isOptionalHorizontalSelectorCommand('SELECT *_*_*_N:native'), true);
+  assert.equal(isOptionalHorizontalSelectorCommand('SELECT *_*_*_E:native'), true);
+  assert.equal(isOptionalHorizontalSelectorCommand('SELECT *_*_*_Z:native'), false);
+  assert.equal(isOptionalHorizontalSelectorCommand('STATION KO_MDUB'), false);
 });

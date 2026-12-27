@@ -50,3 +50,23 @@ IZN bir sismometre değildir; manyetik alan ölçen jeomanyetik gözlemevidir. U
 - AFAD 23 Nisan 2025 Marmara Denizi depremi ön değerlendirme raporu (Tablo 3.1): https://deprem.afad.gov.tr/assets/pdf/marmara-denizi-depremi.pdf
 - IZN koordinatı / IAGA gözlemevi kaydı: https://isgi.unistra.fr/observatory.php?obs=IZN
 - İznik Jeomanyetik Gözlemevi, Boğaziçi Üniversitesi: https://iznik.bogazici.edu.tr/en/pages/iznik-geomagnetic-observatory/3538
+
+
+## Sakarya–Düzce–Bolu bölgesel KO istasyon envanteri
+
+Aşağıdaki sekiz kayıt, KOERI ağındaki istasyon metaverisi/koordinatları için NSF SAGE / IRIS Metadata Aggregator (MDA) kaynaklarıyla eşleştirilmiştir. Koordinat, kanal ve cihaz bilgileri sağlayıcının geçerli istasyon/kanal dönemine bağlıdır; envanterde bulunmak canlı yayın, güncel abonelik, kalibrasyon veya uyarı uygunluğu anlamına gelmez.
+
+| Kod | Bölge | Enlem | Boylam | MDA kaynak kaydı |
+|---|---|---:|---:|---|
+| SAUV | Sakarya | 40.7401 | 30.3271 | https://ds.iris.edu/mda/KO/SAUV/ |
+| UVEZ | Düzce | 40.9040 | 30.9032 | https://ds.iris.edu/mda/KO/UVEZ/ |
+| BOLI | Bolu | 40.7175 | 31.5148 | https://ds.iris.edu/mda/KO/BOLI/ |
+| GOYN | Bolu | 40.3922 | 30.7786 | https://ds.iris.edu/mda/KO/GOYN/ |
+| MDUB | Bolu | 40.4712 | 31.1976 | https://ds.iris.edu/mda/KO/MDUB/ |
+| YUVA | Bolu | 40.3910 | 31.6872 | https://ds.iris.edu/mda/KO/YUVA/ |
+| RUZG | Bolu | 40.7242 | 31.7936 | https://ds.iris.edu/mda/KO/RUZG/ |
+| GERE | Bolu | 40.8004 | 32.2154 | https://ds.iris.edu/mda/KO/GERE/ |
+
+**Kanal ve cihaz bilgisi notu:** MDA sayfalarında yayımlanan kanal kodları ve sensör/DAQ bilgileri dönemsel olarak değişebilir. İstasyonlarda HHZ/HHN/HHE veya HNZ/HNN/HNE aileleri görülebilir. Çalışma anında kullanılacak gerçek kanal, konum kodu, örnekleme hızı ve aktif StationXML Response mutlaka ilgili MiniSEED kaydının zaman aralığıyla yeniden eşleştirilmelidir. Uygulamadaki regional-network.js envanter tanımları canlı kanal seçiminin veya kalibrasyonun yerine geçmez.
+
+**Canlı veri kanıtı (ayrı durum):** Bu çalışma sırasında EarthScope SeedLink v4 WSS üzerinde KO.MDUB için istasyon keşfi, abonelik ve ham kanal paketleri doğrulandı. Bu tek istasyon ve kısa gözlem, diğer yedi kaydın canlı yayın yaptığını kanıtlamaz; ayrıca Node uygulamasının üç kanalı kalibre edip hizaladığını da tek başına kanıtlamaz.

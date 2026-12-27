@@ -1,0 +1,51 @@
+name: Official SeedLink client cross-check
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  official-client-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the official EarthScope SeedLink client
+        run: python -m pip install --upgrade pip && python -m pip install seedlink-client==0.3.0
+      - name: Install JavaScript waveform processing dependencies
+        run: npm install
+      - name: Test recursive SeedLink catalogue parsing
+        run: python -m unittest official_seedlink_probe_test.py
+      - name: Cross-check live streams with the official client
+        run: python official-seedlink-probe.py
+        env:
+          OUTPUT_FILE: official-seedlink-client-report.json
+          CAPTURE_DIR: seedlink-captures
+          OFFICIAL_PROBE_WINDOW_SECONDS: "45"
+          OFFICIAL_PROBE_IO_TIMEOUT_SECONDS: "12"
+      - name: Process captured real MiniSEED records with full-stage Evalresp
+        if: always()
+        run: node mdub-live-calibration-probe.js
+        env:
+          CAPTURE_DIR: seedlink-captures
+          OUTPUT_FILE: mdub-live-calibration-report.json
+      - name: Upload real waveform calibration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdub-live-calibration-report
+          path: mdub-live-calibration-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload decoded waveform verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-seedlink-client-report
+          path: official-seedlink-client-report.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,38 @@
+name: Historical Duzce 2022 P-wave replay
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  historical-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install waveform and reference picker tools
+        run: python -m pip install --upgrade pip obspy filterpicker requests numpy
+      - name: Retrieve KOERI archived Duzce waveforms and response metadata
+        run: python historical-duzce-2022-fetch.py
+      - name: Replay real waveforms through Marmara Pulse P-wave engine
+        run: node historical-duzce-2022-replay.js
+      - name: Upload historical replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marmara-pulse-historical-duzce-2022-replay
+          path: |
+            historical-duzce-2022-waveforms.json
+            historical-duzce-2022-replay-report.json
+          if-no-files-found: warn
+          retention-days: 30

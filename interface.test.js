@@ -4,12 +4,18 @@ const fs = require('node:fs');
 const html = fs.readFileSync(new URL('./index.html', `file://${__filename}`), 'utf8');
 const css = fs.readFileSync(new URL('./interface.css', `file://${__filename}`), 'utf8');
 
-test('station user service is clearly closed and the research center is reachable', () => {
-  assert.match(html, /KULLANICI HİZMETİ KAPALI/);
-  assert.match(html, /İstasyon Ağı/);
-  assert.match(html, /location\.href='\/research\.html'/);
-  assert.doesNotMatch(html, /id="commandLiveCount"/);
-  assert.doesNotMatch(html, /id="stLiveCount"/);
+test('station workspace keeps the public station service closed until data verification is complete', () => {
+  const marker = '<!-- ===================== İSTASYON AĞI · KULLANICI HİZMETİ KAPALI ===================== -->';
+  const start = html.indexOf(marker);
+  const end = html.indexOf('<!-- ===================== HESAP ===================== -->', start);
+  assert.ok(start >= 0 && end > start);
+  const stationView = html.slice(start, end);
+  assert.match(stationView, /KULLANICI HİZMETİ KAPALI/);
+  assert.match(stationView, /İstasyon verisi, doğrulama koşulları sağlanana kadar kullanıcıya sunulmuyor/);
+  assert.match(stationView, /Sismotektonik araştırma merkezini aç/);
+  assert.doesNotMatch(stationView, /regionalStationMap|regionalWaveform|regionalStationList/);
+  assert.doesNotMatch(html, /regional-observatory\.(?:js|css)/);
+  assert.doesNotMatch(html, /id="regionalObservatory"/);
 });
 
 test('sound and vibration are opt-in and have manual test controls', () => {

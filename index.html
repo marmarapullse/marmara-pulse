@@ -2073,7 +2073,7 @@ function initStationModule() {
   if(!window.stationHealthTimer)window.stationHealthTimer=setInterval(()=>{if(!document.hidden&&$('v-istasyon')&&!$('v-istasyon').hidden)refreshStationBridgeHealth();},3000);
   loadStationMetadata().then(()=>{initKoeriArchiveControls();return autoStartStationFeeds();});
 }
-setInterval(()=>{if($('v-istasyon')&&!$('v-istasyon').hidden){scheduleStationUiRefresh();if(stationMetaFetchAt&&Date.now()-stationMetaFetchAt>STATION_META_REFRESH_MS)loadStationMetadata().then(()=>{initKoeriArchiveControls();if(!stationAutoStartAttempted)return autoStartStationFeeds();});}},5000);
+setInterval(()=>{if($('stConnect')&&$('v-istasyon')&&!$('v-istasyon').hidden){scheduleStationUiRefresh();if(stationMetaFetchAt&&Date.now()-stationMetaFetchAt>STATION_META_REFRESH_MS)loadStationMetadata().then(()=>{initKoeriArchiveControls();if(!stationAutoStartAttempted)return autoStartStationFeeds();});}},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('v-istasyon')&&!$('v-istasyon').hidden&&!stationManualDisconnect){if(stationReconnectTimer){clearTimeout(stationReconnectTimer);stationReconnectTimer=0;}if(!stationSocket||stationSocket.readyState===WebSocket.CLOSED)connectStationStream();}});
 
 /* =====================================================================
@@ -3496,10 +3496,6 @@ function ensureZemin() {
 function prepareWorkspace(tab) {
   if (curTab !== tab) return;
   try {
-    if (tab === 'istasyon') {
-      initStationModule();
-      if (stationMap) stationMap.invalidateSize({ animate: false });
-    }
     if (tab === 'zemin') ensureZemin();
     if (tab === 'canli' && !appBooting) {
       ensureLiveMap(); ensureHistory(); ensureSequence();
@@ -3526,7 +3522,6 @@ window.MarmaraPulseLeafletLoaded = function () {
   HAS_L = !!(window.L && typeof window.L.map === 'function');
   if (!HAS_L) return;
   if (curTab === 'canli') ensureLiveMap();
-  if (curTab === 'istasyon') { initStationMap(); if (stationMap) stationMap.invalidateSize({ animate: false }); }
   if (curTab === 'zemin') { initZMap(); if (zmap) zmap.invalidateSize({ animate: false }); }
 };
 document.addEventListener('click', e => {
@@ -3542,7 +3537,6 @@ function init() {
   // First paint and navigation come first; the rest of the work is warmed in small idle slices.
   const run = (name, fn) => { try { fn(); } catch (error) { console.error('[init:' + name + ']', error); } };
   run('stream', startStream);
-  run('station-relay', initStationRelayBackground);
   run('avatar', renderAvatar);
   run('draft', loadDraft);
   run('inputs', syncInputs);
@@ -3551,7 +3545,6 @@ function init() {
   run('navigation', () => go(TABS.includes(hs) ? hs : 'canli', true));
   const warmTasks = [
     ['live-map', () => ensureLiveMap()],
-    ['station-workspace', () => initStationModule()],
     ['soil-workspace', () => ensureZemin()],
     ['sequence', () => ensureSequence()],
     ['history', () => ensureHistory()]

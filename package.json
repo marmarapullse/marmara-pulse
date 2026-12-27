@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test *.test.js",
-    "test:research": "node --test tests/research-core.test.js"
+    "test:research": "node --test tests/research-core.test.js",
+    "test:station-soak": "node station-soak-test.js",
+    "test:seedlink-provider-probe": "node seedlink-provider-probe.js"
   },
   "engines": {
     "node": ">=18"

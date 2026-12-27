@@ -1,4 +1,4 @@
-# Marmara Pulse — Entegrasyon durumu (10 Aralık 2026)
+# Marmara Pulse — Entegrasyon durumu (27 Aralık 2026)
 
 Bu not, eski sürümlerdeki kodların ana pakette nerede bulunduğunu ve gerçek kullanım için hangi parçaların hâlâ eksik olduğunu açıkça ayırır.
 
@@ -7,12 +7,12 @@ Bu not, eski sürümlerdeki kodların ana pakette nerede bulunduğunu ve gerçek
 - `server.js`: AFAD/EMSC olay kataloğu, EMSC gerçek zamanlı WebSocket, SeedLink v4 WSS bağlantı/HELLO/komut el sıkışması, MiniSEED paket çözümleme, dikey kanal seçimi, StationXML/Evalresp yanıt düzeltmesi, gerçek örnek zaman damgası ve istasyon bazlı gecikme ölçümü.
 - `station-core.js`: kalibre edilmiş fiziksel ivme paketlerini doğrular; istasyon başına STA/LTA ve PGA hesaplar; zaman/mesafe penceresinde çoklu istasyon `station_candidate` üretir.
 - `station-bridge.js`, `seedlink-client.js`, `seedlink-channel.js`, `seedlink-metrics.js`, `station-calibration.js`, `stationxml-node.js`, `evalresp-client.js`: akış, kanal, kalibrasyon ve ölçüm bileşenleri.
-- `index.html`: 1.5/1.6 sürümlerindeki istasyon dalga işleme, dalga çizimi, tetik kümesi, katalog, laboratuvar ve diğer arayüz bölümlerinin mevcut ana arayüzle birleştirilmiş hali.
+- `index.html`: güncel kullanıcı arayüzünde istasyon haritası, dalga çizimi ve canlı istasyon kartları kapalıdır. İstasyon verileri sunucu tarafında arka planda işlenir; kullanıcıya doğrulanmamış canlı veri gösterilmez.
 - `/station-health`, `/early-warning-health`, `/ws/stations`, `/ws/kandilli-live` ve `/station-ingest` uçları ana sunucuda yer alır.
 
 ## Bu güncellemede eklenen düzeltmeler
 
-- Tarayıcı tarafında SeedLink canlı tetik analizi, yalnızca gerçek son örnek zamanı 15 saniyeden yeni olan ve `delayed` olarak işaretlenmemiş paketlerle sınırlandı. Gecikmeli arşiv paketi canlı tetik gibi işlenmez.
+- SeedLink örneklerinin işlenmesi sunucu tarafındadır. Gecikmeli veri canlı tetik veya kamu uyarısı olarak kullanılmaz; kullanıcı arayüzünde istasyon dalga/bağlantı ekranı kapalıdır.
 - İstasyon canlılık hesabı paket başlangıcı yerine son örnek zamanını kullanır.
 - Siren için ayrı kullanıcı tercihi, manuel siren ses testi ve sıkı uyarı paketi doğrulaması eklendi. `station_candidate` siren başlatamaz.
 - Siren yalnızca `validated`, `publicWarningAuthorized`, `pPhaseDetected`, `eventLocationVerified`, dört veya daha fazla benzersiz istasyon, kaynak, algoritma sürümü, olay kimliği ve geçerli konum alanlarını taşıyan `warning` paketiyle tetiklenebilir.
@@ -24,6 +24,12 @@ Bu not, eski sürümlerdeki kodların ana pakette nerede bulunduğunu ve gerçek
 - Bu iki aşamayı geçen ve saha verisiyle kalibre edilmiş kamu uyarısı üreticisi mevcut değil. Bu nedenle sunucunun erken uyarı kapısı kapalıdır; siren zinciri şu anda yalnızca sıkı doğrulama koşullu bir istemci yolu ve manuel ses testidir.
 - Tarayıcı tabanlı ses, kullanıcı izni/etkileşimi olmadan ve uygulama arka plandayken garanti edilemez. Kamuya açık acil durum sireni için web sayfası tek başına yeterli altyapı değildir.
 - SeedLink kodunun bulunması canlı istasyon verisinin geldiğini kanıtlamaz. Gerçek akış ancak dağıtım sonrasında `/station-health` içindeki gerçek paket/istasyon/örnek yaşı ölçümleriyle doğrulanır.
+
+## 27 Aralık kapsam notu
+
+- Kullanıcı arayüzündeki istasyon haritası, dalga grafiği ve canlı istasyon kartları bilerek kaldırılmıştır. `/station-health` ve `/regional-stations` uçları teknik doğrulama içindir; uygulama ekranında canlılık iddiası oluşturmaz.
+- 27 Aralık testlerinde birim/entegrasyon ve canlı upstream kontrolleri ayrı raporlanır. Bağlantı/ham paket alınması, üç kanalın Node uygulamasında kalibre edilip hizalandığını tek başına kanıtlamaz.
+- Kamu uyarısı ve otomatik siren kapalı kalır. P-fazı picker, lokasyon çözümü ve saha doğrulaması henüz operasyonel kabul edilmez.
 
 ## Kaynak sürüm uzlaştırma notu
 
