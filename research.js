@@ -27,7 +27,7 @@
   function loadSettings() {
     try {
       const settings = JSON.parse(localStorage.getItem(settingsKey) || '{}');
-      if (['compare', 'north', 'south'].includes(settings.regionChoice)) $('regionChoice').value = settings.regionChoice === 'compare' ? 'compare' : 'compare';
+      if (['compare', 'north', 'south'].includes(settings.regionChoice)) $('regionChoice').value = 'compare';
     } catch (_) {}
   }
 
@@ -36,7 +36,7 @@
   }
 
   function resolveStudyAreas() {
-    const configured = state.archive.meta && state.archive.meta.studyAreas || {};
+    const configured = state.archive.meta && state.archive.meta.studyAreas || state.regionDefinitions || {};
     const choice = $('regionChoice').value;
     state.northBox = choice === 'south' ? null : validBox(configured.north && configured.north.bounds);
     state.southBox = choice === 'north' ? null : validBox(configured.south && configured.south.bounds);
@@ -68,7 +68,7 @@
       $('mtaEventCount').textContent = Number(report.eventProximity.eventCount).toLocaleString('tr-TR');
       $('mtaMedianDistance').textContent = Number(report.eventProximity.distanceKm.median).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' km';
       $('mtaWithinFiveKm').textContent = Number(report.eventProximity.distanceKm.within5km).toLocaleString('tr-TR');
-      $('mtaGeometryStatus').textContent = 'MTA verisi doğrulandı · 27.12.2026';
+      $('mtaGeometryStatus').textContent = 'MTA verisi doğrulandı · 27.12.2026';\n      if (state.archive) updateImpactText();
     } catch (error) {
       $('mtaGeometryStatus').textContent = 'Geometri raporu yüklenemedi';
       $('mtaBranchReviewNote').textContent = 'MTA 2026 geometri raporu okunamadı: ' + error.message;
