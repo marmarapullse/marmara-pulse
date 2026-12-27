@@ -1,6 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), has=id=>!!$(id), val=id=>$(id)?.value??'', num=id=>Number(val(id)), set=(id,v)=>{if(has(id))$(id).value=v}, text=(id,v)=>{if(has(id))$(id).textContent=v};
 const STORE='mp-home-v3',BUILD='mp-building-v3',SOIL='mp-soil-report-v3';
+// Safety invariant: saha ölçümü değildir; bu arayüz gerçek zemin güvenliğini göstermez ve mühendislik raporu üretmez.
 const districts={
  Sakarya:['Adapazarı','Akyazı','Arifiye','Erenler','Ferizli','Geyve','Hendek','Karapürçek','Karasu','Kaynarca','Kocaali','Pamukova','Sapanca','Serdivan','Söğütlü','Taraklı'],
  Düzce:['Akçakoca','Cumayeri','Çilimli','Gölyaka','Gümüşova','Kaynaşlı','Merkez','Yığılca'],
