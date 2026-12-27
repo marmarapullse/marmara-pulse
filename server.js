@@ -12,6 +12,7 @@ const { assessEarlyWarningReadiness } = require('./early-warning-readiness');
 const { validateSupportedResponse, normalizePhysicalUnit, responseToAcceleration } = require('./station-calibration');
 const { buildEvalrespUrl, parseEvalrespComplex, deconvolvePackedSpectrum } = require('./evalresp-client');
 const { SeedLinkChannelSelector } = require('./seedlink-channel');
+const { SeedLinkComponentQueue } = require('./seedlink-component-queue');
 const { isStaleWaveformError } = require('./seedlink-errors');
 const { parseSeedLinkPacket, seedLinkHandshakePlan, isSeedLinkHelloFrame, isStationScopedHandshakeCommand, isOptionalHorizontalSelectorCommand } = require('./seedlink-client');
 const { SeedLinkMetrics } = require('./seedlink-metrics');
@@ -1009,11 +1010,31 @@ const server = http.createServer((req, res) => {
 const stationWss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024, perMessageDeflate: false });
 const kandilliWss = new WebSocketServer({ noServer:true, maxPayload:16*1024, perMessageDeflate:false });
 const kandilliPolls = new Map();
-const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null, componentSelectorWarnings: [] };
+const seedLinkState = { connected: false, transportConnected: false, handshakeReady: false, acceptedNetworks: [], acceptedStations: [], subscribedStations: [], handshakeAt: null, connecting: false, provider: SEEDLINK_ENDPOINTS[0].name, endpointHost: new URL(SEEDLINK_ENDPOINTS[0].url).host, providerSwitches: 0, connectedAt: null, lastDataAt: null, lastRawPacketAt: null, rawPackets: 0, packets: 0, calibratedPackets: 0, stalePacketsDropped: 0, lastError: null, stations: [], reconnects: 0, hello: null, protocolMessages: [], stationCatalogCount: null, stationCatalogSample: [], infoPackets: 0, infoStationCount: 0, binaryFrames: 0, rejectedFrames: 0, binaryFrameSamples: [], rejectedNetworks: [], lastLatencyMs: null, componentSelectorWarnings: [], rawChannelCounts: {} };
 const seedLinkMetrics = new SeedLinkMetrics();
 const seedLinkRawStationMetrics = new Map();
 const seedLinkBuffers = new Map();
 const seedLinkChannelSelector = new SeedLinkChannelSelector();
+const seedLinkPendingHorizontals = new SeedLinkComponentQueue();
+
+function appendSeedLinkRecordBuffer({ network, station, location, channel, format, rawRecord, receivedAt = Date.now() }) {
+  const key = `${network}.${station}.${location || '--'}.${channel}.M${format}`;
+  let entry = seedLinkBuffers.get(key);
+  if (!entry) {
+    entry = { network, station, location: location || '--', channel, format, chunks: [], bytes: 0,
+      firstAt: receivedAt, lastAt: receivedAt, lastReceivedAt: receivedAt, lastSentEnd: null };
+    seedLinkBuffers.set(key, entry);
+  }
+  if (entry.bytes + rawRecord.length > 2 * 1024 * 1024) {
+    entry.chunks = [];
+    entry.bytes = 0;
+    entry.firstAt = receivedAt;
+  }
+  entry.chunks.push(Buffer.from(rawRecord));
+  entry.bytes += rawRecord.length;
+  entry.lastAt = receivedAt;
+  entry.lastReceivedAt = receivedAt;
+}
 const seedLinkThreeComponentResearch = new SeedLinkThreeComponentResearch({ allowedStations: REGIONAL_STATION_IDS });
 let seedLinkLastErrorLogAt = 0;
 let seedLinkLastSuccessLogAt = 0;
@@ -1435,6 +1456,8 @@ function startSeedLinkBackground() {
             const component = channel.slice(-1);
             if (!KOERI_ALLOWED_NETWORKS.has(network) || !/^[A-Z0-9]{1,8}$/.test(station) || !/^[A-Z0-9]{3}$/.test(channel) || !['Z', 'N', 'E'].includes(component)) continue;
             const stationKey = `${network}.${station}`;
+            const rawRecord = packet.payload.subarray(recordOffset, recordOffset + recordSize);
+            seedLinkState.rawChannelCounts[channel] = (seedLinkState.rawChannelCounts[channel] || 0) + 1;
             if (component === 'Z') {
               const selection = seedLinkChannelSelector.choose(stationKey, {channel,location:location || '--',format:packet.format});
               if (!selection.accepted) continue;
@@ -1446,20 +1469,29 @@ function startSeedLinkBackground() {
                     seedLinkBuffers.delete(oldKey);
                   }
                 }
+                seedLinkPendingHorizontals.clear(stationKey);
                 seedLinkThreeComponentResearch.resetStation(stationKey);
+              }
+              const vertical = seedLinkChannelSelector.get(stationKey);
+              const pendingHorizontals = seedLinkPendingHorizontals.takeMatching(stationKey, vertical, rawReceivedAt);
+              for (const pending of pendingHorizontals) {
+                appendSeedLinkRecordBuffer({ ...pending, receivedAt: pending.receivedAt });
               }
             } else {
               const preferredVertical = seedLinkChannelSelector.get(stationKey);
-              if (!preferredVertical
-                  || channel.slice(0, 2) !== preferredVertical.channel.slice(0, 2)
+              if (!preferredVertical) {
+                seedLinkPendingHorizontals.push(stationKey, {
+                  network, station, location: location || '--', channel, format: packet.format, rawRecord
+                }, rawReceivedAt);
+                continue;
+              }
+              if (channel.slice(0, 2) !== preferredVertical.channel.slice(0, 2)
                   || (location || '--') !== preferredVertical.location) continue;
             }
-            const key = `${network}.${station}.${location || '--'}.${channel}.M${packet.format}`;
-            let entry = seedLinkBuffers.get(key);
-            if (!entry) { entry = { network, station, location: location || '--', channel, format: packet.format, chunks: [], bytes: 0, firstAt: Date.now(), lastAt: Date.now(), lastReceivedAt: Date.now(), lastSentEnd: null }; seedLinkBuffers.set(key, entry); }
-            const rawRecord = packet.payload.subarray(recordOffset, recordOffset + recordSize);
-            if (entry.bytes + rawRecord.length > 2 * 1024 * 1024) { entry.chunks = []; entry.bytes = 0; entry.firstAt = Date.now(); }
-            entry.chunks.push(Buffer.from(rawRecord)); entry.bytes += rawRecord.length; entry.lastAt = Date.now(); entry.lastReceivedAt = entry.lastAt;
+            appendSeedLinkRecordBuffer({
+              network, station, location: location || '--', channel, format: packet.format, rawRecord,
+              receivedAt: rawReceivedAt
+            });
           }
         } catch (error) { seedLinkState.lastError = `miniSEED paketi çözümlenemedi: ${error.message}`; }
       })();
