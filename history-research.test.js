@@ -41,8 +41,8 @@ test('MTA 2026 geometry is validated and displayed while branch assignment remai
 test('1999 Izmit case is separated from the 2011–2026 machine-readable archive', () => {
   assert.match(researchHtml, /İzmit · Mw 7\.4/);
   assert.match(researchHtml, /44 dk/);
-  assert.match(html, /M0,9–2,8/);
-  assert.match(html, /882 Sakarya–Düzce–Bolu kaydı içerir/);
+  assert.match(researchHtml, /M 0\.9–2\.8/);
+  assert.match(researchHtml, /882 Sakarya–Düzce–Bolu kaydı içerir/);
 });
 
 test('the 2011–2026 archive contains the M5.9 Gölyaka event used as the default map example', () => {
