@@ -79,6 +79,12 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   assert.equal(stationPage.status, 200);
   assert.match(stationPage.headers['content-type'], /text\/html/);
   assert.match(stationPage.body.toString(), /İstasyon Ağı/);
+  const researchPage = await get(`${base}/research.html`);
+  assert.equal(researchPage.status, 200);
+  assert.match(researchPage.headers['content-type'], /text\/html/);
+  assert.match(researchPage.body.toString(), /Marmara’nın iki kolunu/);
+  assert.doesNotMatch(researchPage.body.toString(), /Marmara'nın nabzı/);
+
   const stationJs = await get(`${base}/station-dashboard.js?v=1`);
   assert.equal(stationJs.status, 200);
   assert.match(stationJs.headers['content-type'], /application\/javascript/);
