@@ -123,3 +123,21 @@ canvas{display:block;width:100%;height:auto;min-height:170px}
  .lower-grid{grid-template-columns:1fr}.science-card p{min-height:0}.timeline-readout strong{font-size:19px}.timeline-readout span{font-size:9px}.simulation-actions{flex-wrap:wrap}.speed-control{margin-left:auto}.impact-rule{grid-template-columns:1fr;gap:5px}
  .research-footer{flex-direction:column}.source-links{flex-wrap:wrap}
 }
+
+/* Paired 1999 case studies: literature before researcher hypotheses */
+.historical-pair{margin:24px 0;padding:clamp(18px,3vw,30px);border:1px solid rgba(105,169,255,.18);background:linear-gradient(145deg,rgba(17,34,53,.96),rgba(9,18,31,.98));}
+.historical-pair .section-heading{align-items:flex-start}
+.historical-pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.historical-study{min-width:0;padding:20px;border:1px solid var(--line);border-radius:16px;background:rgba(6,14,25,.56)}
+.historical-study h3{margin:7px 0 12px;font-size:clamp(20px,2vw,27px);letter-spacing:-.035em}
+.study-date{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--north)}
+.duzce-study .study-date{color:var(--south)}
+.study-metrics{display:flex;align-items:baseline;gap:8px 11px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.study-metrics strong{font-size:19px;font-variant-numeric:tabular-nums;color:var(--text)}
+.study-metrics span{font-size:10px;color:var(--muted);margin-right:8px}
+.historical-study p,.historical-method-note{font-size:12px;line-height:1.75;color:var(--muted)}
+.historical-study a{display:inline-block;margin-top:5px;color:#8bd8f2;font-size:11px;text-decoration:underline;text-underline-offset:3px}
+.historical-method-note{margin:15px 0 0;padding:12px 14px;border-left:2px solid var(--amber);background:rgba(230,187,113,.055);border-radius:0 9px 9px 0}
+@media(max-width:700px){.historical-pair-grid{grid-template-columns:1fr}.historical-study{padding:16px}}
+
+/* PR verification sync */

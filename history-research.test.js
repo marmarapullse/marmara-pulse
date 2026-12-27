@@ -47,3 +47,12 @@ test('the 2011–2026 archive contains the M5.9 Gölyaka event used as the defau
   assert.match(largest.location, /Gölyaka/);
   assert.match(largest.time, /^2022-11-23/);
 });
+
+test('sequence explorer defaults to a symmetric seven-day window and exposes exact timestamps', () => {
+  assert.ok(html.includes('<select id="history-after-window"><option value="7" selected>7 gün</option>'));
+  assert.ok(html.includes('<th>Olay tarihi / saati</th>'));
+  assert.ok(js.includes('function formatSequenceTimestamp'));
+  assert.ok(js.includes("timeZone:'Europe/Istanbul'"));
+  assert.ok(js.includes('formatSequenceDelta'));
+  assert.ok(js.includes('colspan="6"'));
+});
