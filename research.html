@@ -97,27 +97,27 @@
           <div class="archive-select-grid">
             <label>İncelenecek alan
               <select id="regionChoice">
-                <option value="compare">Kuzey ve güney kolunu karşılaştır</option>
-                <option value="north">Yalnızca KAF Marmara kuzey kolu</option>
-                <option value="south">Yalnızca KAF Marmara güney kolu</option>
+                <option value="compare">Sakarya · Düzce · Bolu (tüm kayıtlar)</option>
+                <option value="north" disabled>Kuzey kolu · segment doğrulaması bekleniyor</option>
+                <option value="south" disabled>Güney kolu · segment doğrulaması bekleniyor</option>
               </select>
             </label>
             <label>Hazır katalog paketi
               <select id="catalogPackage" disabled>
-                <option value="marmara-2011-2026">KAF Marmara · 2011–2026 tam arşiv</option>
+                <option value="marmara-2011-2026">Sakarya–Düzce–Bolu · AFAD 2011–2026</option>
               </select>
             </label>
           </div>
           <div class="archive-package-state" id="packageState">
             <span class="package-state-dot"></span>
-            <span>Hazır katalog paketi sisteme eklendiğinde burada seçilebilir olacak. AFAD/Kandilli dosyalarını son kullanıcı eklemeyecek.</span>
+            <span>Sakarya, Düzce ve Bolu için 882 AFAD katalog kaydı yüklü. MTA 2026 fay katmanı haritada gösteriliyor.</span>
           </div>
-          <div class="coord-source-note"><b>Koordinat pencereleri</b><span>Bilimsel olarak doğrulanmış kuzey ve güney kolu çalışma alanları uygulamanın veri paketiyle birlikte gelir. Kullanıcı koordinat veya dosya hazırlamak zorunda değildir.</span></div>
+          <div class="coord-source-note"><b>Koordinat pencereleri</b><span>MTA 2026 fay çizgileri doğrulandı. Kuzey/güney kolu segment üyeliği uzman incelemesi tamamlanana kadar otomatik atanmaz.</span></div>
         </div>
       </div>
       <div class="archive-workflow-note"><b>Veri yönetimi uygulama tarafında</b><span>AFAD ve Kandilli katalog çıktıları proje ekibi tarafından hazırlanır, kaynak bilgileriyle doğrulanır ve uygulamanın sürümlü araştırma arşivine eklenir. Kullanıcı yalnızca hazır arşivi, bölgeyi ve inceleme tarihlerini seçer.</span></div>
       <div class="filter-footer">
-        <p><b>Analiz notu:</b> Bölge sınırları bilimsel fay geometrisiyle eşleştirilir. Çakışan çalışma alanındaki olaylar ayrı gösterilir ve iki kola birden yazılmaz.</p>
+        <p><b>Analiz notu:</b> MTA 2026 resmî fay çizgileri ve AFAD episantrları birlikte gösterilir. Segment düzeyinde doğrulama tamamlanmadan kuzey/güney kol karşılaştırması üretilmez.</p>
         <button class="primary-button" id="applyFilters" type="button">Analizi güncelle <span>→</span></button>
       </div>
     </section>
