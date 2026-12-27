@@ -942,6 +942,9 @@ const server = http.createServer((req, res) => {
   if (req.url === '/pulse-alert-detail.js' || req.url.startsWith('/pulse-alert-detail.js?')) return sendStatic(req, res, 'pulse-alert-detail.js', 'application/javascript; charset=utf-8');
   if (req.url === '/station.html' || req.url.startsWith('/station.html?')) return sendStatic(req, res, 'station.html', 'text/html; charset=utf-8');
   if (req.url === '/station-dashboard.js' || req.url.startsWith('/station-dashboard.js?')) return sendStatic(req, res, 'station-dashboard.js', 'application/javascript; charset=utf-8');
+  if (req.url === '/province-research.html' || req.url.startsWith('/province-research.html?')) return sendStatic(req, res, 'province-research.html', 'text/html; charset=utf-8');
+  if (req.url === '/province-research.js' || req.url.startsWith('/province-research.js?')) return sendStatic(req, res, 'province-research.js', 'application/javascript; charset=utf-8');
+  if (req.url === '/research-data-four-provinces.json' || req.url.startsWith('/research-data-four-provinces.json?')) return sendStatic(req, res, 'research-data-four-provinces.json', 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
   if (req.url === '/research.html' || req.url.startsWith('/research.html?')) return sendStatic(req, res, 'research.html', 'text/html; charset=utf-8');
   if (req.url === '/research.css' || req.url.startsWith('/research.css?')) return sendStatic(req, res, 'research.css', 'text/css; charset=utf-8');
   if (req.url === '/research.js' || req.url.startsWith('/research.js?')) return sendStatic(req, res, 'research.js', 'application/javascript; charset=utf-8');
