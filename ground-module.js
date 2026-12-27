@@ -23,7 +23,7 @@
     structure: { concrete:25, steel:'B420C', columnShort:30, columnLong:50, bars:8, barDia:16, stirrupDia:8, stirrupSpacing:9, beamWidth:25, beamHeight:50, columns:16, beams:24, foundation:'isolated', foundationDepth:1.5, pileDepth:15 },
     result:null, soilTab:'average', compareTab:'all', compareSingle:0, compareLeft:0, compareRight:3, compareGw:3,
     simView:'3d', simProgress:0, simYaw:-0.12, simPitch:0.12, simZoom:1, autoRotate:false,
-    custom:[], map:null, markerLayer:null, mapReady:false, mapFallback:false, mapLayer:'street',
+    custom:[], map:null, markerLayer:null, streetLayer:null, satelliteLayer:null, mapReady:false, mapFallback:false, mapLayer:'street',
     simFrame:0, rotateFrame:0, mapObserver:null
   };
 
@@ -227,8 +227,9 @@
       'Yapay dolgu profili için dolgu kalınlığı, sıkılık ve yapım geçmişi araştırılmalıdır.'
     ];
     const level = r && r.valid ? r.lpiClass.name : 'Hesap bekleniyor';
+    const profileName = state.mode === 'average' ? 'Çevre ortalaması' : E.PROFILES[index].name;
     const ladv = r && r.valid && r.lpi>15 ? 'Çok yüksek LPI senaryosunda profesyonel geoteknik inceleme ve bina performans değerlendirmesi önceliklidir.' : r && r.valid && r.lpi>5 ? 'LPI yüksek sınıftaysa parsel verisiyle sıvılaşma ve oturma analizinin doğrulanması gerekir.' : 'Düşük LPI sonucu, bina güvenli olduğu anlamına gelmez; yapı ve zemin ayrı ayrı incelenmelidir.';
-    host.innerHTML = '<div class="gm-advice-banner"><b>Seçili profil:</b> '+esc(E.PROFILES[index] ? E.PROFILES[index].name : 'Çevre ortalaması')+' · <b>Hesaplanan LPI:</b> '+esc(level)+'</div><div class="gm-grid gm-two"><article class="gm-card"><h3>SOILTIP · Zemin özelinde</h3><p>'+esc(state.mode==='average'?'Çevre ortalaması, gerçek zemin etüdü değildir. En yakın beş örneğin ağırlıklı değeridir.':tips[index])+'</p></article><article class="gm-card"><h3>LADV · LPI sınıfına göre</h3><p>'+esc(ladv)+'</p></article></div>';
+    host.innerHTML = '<div class="gm-advice-banner"><b>Seçili profil:</b> '+esc(profileName)+' · <b>Hesaplanan LPI:</b> '+esc(level)+'</div><div class="gm-grid gm-two"><article class="gm-card"><h3>SOILTIP · Zemin özelinde</h3><p>'+esc(state.mode==='average'?'Çevre ortalaması, gerçek zemin etüdü değildir. En yakın beş örneğin ağırlıklı değeridir.':tips[index])+'</p></article><article class="gm-card"><h3>LADV · LPI sınıfına göre</h3><p>'+esc(ladv)+'</p></article></div>';
     const base = E.calculate(currentInput());
     const rows = E.INTERVENTIONS.map(scenario=>{
       const result = E.applyIntervention(currentInput(),scenario.options);
@@ -409,6 +410,8 @@
       street.addTo(map);
       LF.control.layers({'OpenStreetMap':street,'Esri uydu':satellite},null,{collapsed:true}).addTo(map);
       state.map=map;
+      state.streetLayer=street;
+      state.satelliteLayer=satellite;
       state.markerLayer=LF.layerGroup().addTo(map);
       state.mapReady=true;
       map.on('click',event=>addTemporary(event.latlng.lat,event.latlng.lng,'Haritadan seçilen nokta'));
@@ -425,7 +428,9 @@
     const x = lon => 28 + (lon-29.45)/2.95*544;
     const y = lat => 28 + (41.2-lat)/1.15*390;
     const markers = E.PT.map((p,i)=>'<circle cx="'+x(p[3])+'" cy="'+y(p[2])+'" r="5" fill="'+E.lpiClass(profileResult(p[4],p[5]).lpi).color+'" stroke="#f5fbff" stroke-width="1.5" data-fallback-index="'+i+'"><title>'+esc(p[0])+'</title></circle>').join('');
-    host.innerHTML = '<svg viewBox="0 0 600 450" role="img" aria-label="Örnek konumların yedek şematik haritası"><defs><pattern id="gm-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#7892a4" stroke-opacity=".18"/></pattern></defs><rect width="600" height="450" fill="#10293a"/><rect width="600" height="450" fill="url(#gm-grid)"/><path d="M0 45 Q100 25 180 70 T360 55 T600 80 V0 H0Z" fill="#18526a" opacity=".65"/><path d="M0 380 Q140 330 260 385 T600 365 V450 H0Z" fill="#18526a" opacity=".6"/><ellipse cx="145" cy="270" rx="38" ry="18" fill="#24799b" opacity=".75"/><text x="145" y="274" fill="#e2f4ff" text-anchor="middle" font-size="10">Sapanca G.</text><text x="300" y="28" fill="#b8d2df" text-anchor="middle" font-size="11">Karadeniz</text><text x="280" y="430" fill="#b8d2df" text-anchor="middle" font-size="11">Marmara</text><text x="175" y="180" fill="#d7e7ef" font-size="13">Sakarya</text><text x="365" y="165" fill="#d7e7ef" font-size="13">Düzce</text><text x="475" y="240" fill="#d7e7ef" font-size="13">Bolu</text><text x="55" y="300" fill="#d7e7ef" font-size="12">Kocaeli</text><text x="120" y="365" fill="#d7e7ef" font-size="12">Bilecik</text>'+markers+'</svg><p class="gm-note">Leaflet yüklenemedi. Bu şema yalnızca yaklaşık yerleşim gösterir; harita tıklaması devre dışıdır.</p>';
+    host.innerHTML = '<svg viewBox="0 0 600 450" role="img" aria-label="Örnek konumların yedek şematik haritası"><defs><pattern id="gm-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#7892a4" stroke-opacity=".18"/></pattern></defs><rect width="600" height="450" fill="#10293a"/><rect width="600" height="450" fill="url(#gm-grid)"/><path d="M0 45 Q100 25 180 70 T360 55 T600 80 V0 H0Z" fill="#18526a" opacity=".65"/><path d="M0 380 Q140 330 260 385 T600 365 V450 H0Z" fill="#18526a" opacity=".6"/><ellipse cx="145" cy="270" rx="38" ry="18" fill="#24799b" opacity=".75"/><text x="145" y="274" fill="#e2f4ff" text-anchor="middle" font-size="10">Sapanca G.</text><text x="300" y="28" fill="#b8d2df" text-anchor="middle" font-size="11">Karadeniz</text><text x="280" y="430" fill="#b8d2df" text-anchor="middle" font-size="11">Marmara</text><text x="175" y="180" fill="#d7e7ef" font-size="13">Sakarya</text><text x="365" y="165" fill="#d7e7ef" font-size="13">Düzce</text><text x="475" y="240" fill="#d7e7ef" font-size="13">Bolu</text><text x="55" y="300" fill="#d7e7ef" font-size="12">Kocaeli</text><text x="120" y="365" fill="#d7e7ef" font-size="12">Bilecik</text>'+markers+'</svg><p class="gm-note">Leaflet yüklenemedi. Bu şematik haritada işaretleri seçebilir veya harita üzerinde geçici nokta oluşturabilirsiniz.</p>';
+    const svg=host.querySelector('svg');
+    if(svg)svg.addEventListener('click',event=>{const marker=event.target.closest('[data-fallback-index]');if(marker){const index=Number(marker.getAttribute('data-fallback-index'));if(E.PT[index])setPoint(E.PT[index],index,false);return;}const rect=svg.getBoundingClientRect();const px=(event.clientX-rect.left)/rect.width*600;const py=(event.clientY-rect.top)/rect.height*450;addTemporary(41.2-(py-28)/390*1.15,29.45+(px-28)/544*2.95,'Haritadan seçilen nokta');});
   }
 
   function renderMapMarkers() {
@@ -706,7 +711,7 @@
     else if(name==='zoom-out'){state.simZoom=Math.max(.65,state.simZoom-.1);drawSimulation(state.simProgress);}
     else if(name==='sim-reset'){state.simYaw=-.12;state.simPitch=.12;state.simZoom=1;state.simProgress=0;toggleAutoRotate(false);$('#gm-auto-rotate').checked=false;drawSimulation(0);}
     else if(name==='fullscreen'){const canvas=$('#gm-canvas');if(canvas.requestFullscreen)canvas.requestFullscreen().catch(()=>{});}
-    else if(name==='map-layer'){if(state.map){state.mapLayer=state.mapLayer==='street'?'satellite':'street';state.map.eachLayer(layer=>{if(layer._url&&layer._url.indexOf('tile.openstreetmap.org')>=0&&state.mapLayer==='satellite')state.map.removeLayer(layer);});if(state.mapLayer==='satellite'){window.LF.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles © Esri'}).addTo(state.map);}else{window.LF.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(state.map);}}}
+    else if(name==='map-layer'){if(state.map&&state.streetLayer&&state.satelliteLayer){state.mapLayer=state.mapLayer==='street'?'satellite':'street';if(state.mapLayer==='satellite'){state.map.removeLayer(state.streetLayer);state.satelliteLayer.addTo(state.map);}else{state.map.removeLayer(state.satelliteLayer);state.streetLayer.addTo(state.map);}action.textContent=state.mapLayer==='street'?'Uydu / Harita':'Harita / Uydu';}}
     else if(name==='region-refresh')renderRegion();
     else if(name==='csv')downloadCSV();
   }
@@ -759,7 +764,7 @@
   initMap();
   if (window.MutationObserver) {
     const view=document.getElementById('view-ground');
-    if(view){state.mapObserver=new MutationObserver(()=>{if(view.classList.contains('active')&&state.map){setTimeout(()=>state.map.invalidateSize(),80);}});state.mapObserver.observe(view,{attributes:true,attributeFilter:['class']});}
+    if(view){state.mapObserver=new MutationObserver(()=>{if(view.classList.contains('active')){setTimeout(()=>{if(state.map)state.map.invalidateSize();drawSimulation(state.simProgress);},80);}});state.mapObserver.observe(view,{attributes:true,attributeFilter:['class']});}
   }
   window.addEventListener('resize',()=>{if(state.map)state.map.invalidateSize();drawSimulation(state.simProgress);});
   window.addEventListener('beforeunload',()=>{if(state.simFrame)cancelAnimationFrame(state.simFrame);if(state.rotateFrame)cancelAnimationFrame(state.rotateFrame);});
