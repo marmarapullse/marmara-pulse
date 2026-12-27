@@ -1,0 +1,34 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const html = fs.readFileSync(new URL('./index.html', 'file://' + __filename), 'utf8');
+const js = fs.readFileSync(new URL('./pulse-v2.js', 'file://' + __filename), 'utf8');
+
+test('historical map exposes M4+ and M5+ magnitude filters', () => {
+  assert.match(html, /history-map-filter/);
+  assert.match(html, /Önemli olaylar · M≥4\.0/);
+  assert.match(html, /Büyük olaylar · M≥5\.0/);
+});
+
+test('historical map scales epicenter symbols with magnitude instead of a 7px cap', () => {
+  assert.match(js, /3\+\(mag-2\)\*3\.4/);
+  assert.match(js, /Math\.min\(19,/);
+  assert.match(js, /Number\(e\.magnitude\)>=minMag/);
+});
+
+test('sequence explorer labels temporal neighbours as candidates, not confirmed foreshocks', () => {
+  assert.match(html, /Öncü adayı/);
+  assert.match(html, /Artçı adayı/);
+  assert.match(html, /otomatik sınıflandırma bilimsel doğrulama değildir/);
+  assert.match(js, /distanceKm\(main,e\)/);
+  assert.match(js, /Öncü adayı/);
+  assert.match(js, /Artçı adayı/);
+});
+
+test('north/south branch comparison remains withheld until authoritative geometry is imported', () => {
+  assert.match(html, /MTA Türkiye Diri Fay Haritası 2026/);
+  assert.match(html, /Bu sürümde kuzey\/güney olay sayısı üretilmez/);
+  assert.match(js, /MTA sayısal fay geometrisi projeye aktarılıp uzman incelemesinden geçmeden/);
+});
