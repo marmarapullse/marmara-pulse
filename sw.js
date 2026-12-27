@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='marmara-pulse-shell-v34';
-const SHELL=['/','/pulse-v2.css','/pulse-v2.js','/interface.css','/pulse-redesign.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js',
+const CACHE='marmara-pulse-shell-v35';
+const SHELL=['/','/pulse-v2.css','/pulse-v2.js','/ground-module.css','/ground-engine.js','/ground-module.js','/interface.css','/pulse-redesign.css','/pulse-alert-ux.css','/pulse-alert-ux.js','/pulse-alert-detail.css','/pulse-alert-detail.js',
     '/research.html','/research.css','/research.js','/research-core.js','/ui-performance.css','/product-shell.css','/province-research.html','/province-research.js','/research-data-four-provinces.json','/station.html','/station-dashboard.js','/assets/marmara-pulse-alarm.mp3','/research.html','/research.css','/research.js','/research-core.js','/mta-geometry-validation.json','/research-regions.json'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
