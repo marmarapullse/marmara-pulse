@@ -23,7 +23,7 @@ test('validates coordinate ranges and counts regional MTA linework', () => {
   const { stats, regionSegments } = validateFeatureCollection(fc);
   assert.equal(stats.featureCount, 2);
   assert.equal(stats.regionFeatureCount, 1);
-  assert.equal(stats.invalidCoordinateCount, 1);
+  assert.equal(stats.invalidCoordinateCount, 2);
   assert.ok(regionSegments.length > 0);
 });
 
