@@ -29,6 +29,11 @@ try {
     if (await chevron.count() && await chevron.isVisible().catch(() => false)) await chevron.click().catch(() => {});
   }
   await page.waitForTimeout(1800);
+  const exportButton = page.getByRole('button', { name: /Dışa aktar/i }).first();
+  if (await exportButton.count() && await exportButton.isVisible().catch(() => false)) {
+    await exportButton.click({ timeout: 10000 });
+    await page.waitForTimeout(900);
+  }
   const controls = await page.locator('button,[role="button"],a').evaluateAll(nodes => nodes.map((el, index) => ({
     index, tag: el.tagName, text: (el.innerText || el.textContent || '').trim().slice(0,120),
     title: el.getAttribute('title'), aria: el.getAttribute('aria-label'),
@@ -38,7 +43,14 @@ try {
   await fs.writeFile(path.join(outDir, 'mta-controls-diagnostic.json'), JSON.stringify(controls, null, 2));
 
   let downloadPromise = page.waitForEvent('download', { timeout: 25000 }).catch(() => null);
-  let clicked = await clickText(/GeoJSON\s*indir/i, 12000);
+  let clicked = await clickText(/GeoJSON/i, 12000);
+  if (!clicked) {
+    const geojsonButton = page.getByRole('button', { name: /GeoJSON/i }).first();
+    if (await geojsonButton.count() && await geojsonButton.isVisible().catch(() => false)) {
+      await geojsonButton.click({ timeout: 10000 });
+      clicked = true;
+    }
+  }
   if (!clicked) {
     await clickText(/İndirme/i);
     downloadPromise = page.waitForEvent('download', { timeout: 25000 }).catch(() => null);
