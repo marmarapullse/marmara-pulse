@@ -707,6 +707,9 @@ async function runProbe(providers = [
   { name: 'KOERI SeisComP3 SeedLink', url: 'tcp://sc3.koeri.boun.edu.tr:18000' },
   { name: 'KOERI EIDA SeedLink probe', url: 'tcp://eida-service.koeri.boun.edu.tr:18000' },
   { name: 'KOERI EIDA alternate SeedLink probe', url: 'tcp://eida.koeri.boun.edu.tr:18000' },
+  { name: 'KOERI SeisComP3 SeedLink TLS', url: 'seedlink+tls://sc3.koeri.boun.edu.tr:18500' },
+  { name: 'KOERI EIDA SeedLink TLS', url: 'seedlink+tls://eida-service.koeri.boun.edu.tr:18500' },
+  { name: 'KOERI EIDA alternate SeedLink TLS', url: 'seedlink+tls://eida.koeri.boun.edu.tr:18500' },
   { ...EXPERIMENTAL_TLS_ENDPOINT }
 ]) {
   const report = {
