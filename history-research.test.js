@@ -39,3 +39,11 @@ test('1999 Izmit case is separated from the 2011–2026 machine-readable archive
   assert.match(html, /M0,9–2,8/);
   assert.match(html, /949 kayıtlık 2011–2026 AFAD paketinde bulunmaz/);
 });
+
+test('the 2011–2026 archive contains the M5.9 Gölyaka event used as the default map example', () => {
+  const archive = JSON.parse(fs.readFileSync(new URL('./research-data-four-provinces.json', 'file://' + __filename), 'utf8'));
+  const largest = archive.events.reduce((a, b) => Number(b.magnitude) > Number(a.magnitude) ? b : a);
+  assert.equal(Number(largest.magnitude), 5.9);
+  assert.match(largest.location, /Gölyaka/);
+  assert.match(largest.time, /^2022-11-23/);
+});
