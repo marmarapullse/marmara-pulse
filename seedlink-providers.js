@@ -13,11 +13,19 @@ const EXPERIMENTAL_TLS_ENDPOINT = Object.freeze({
   url: 'seedlink+tls://rtserve.earthscope.org:18500'
 });
 
+// Official EarthScope client verifies TCP/18000 with real KO.MDUB MiniSEED.
+// Keep Node's plain-TCP adapter opt-in until its own three-component pipeline passes.
+const EXPERIMENTAL_TCP_ENDPOINT = Object.freeze({
+  name: 'EarthScope SeedLink TCP (experimental)',
+  url: 'seedlink+tcp://rtserve.earthscope.org:18000'
+});
+
 function labelForSeedLinkUrl(url) {
   let hostname = '';
   try { hostname = new URL(url).hostname.toLowerCase(); }
   catch { throw new Error('SeedLink endpoint URL geçersiz: ' + url); }
   if (hostname.includes('orfeus')) return 'ORFEUS public SeedLink';
+  if (url.startsWith('seedlink+tcp://') && (hostname.includes('earthscope') || hostname.includes('iris'))) return 'EarthScope SeedLink TCP';
   if (url.startsWith('seedlink+tls://') && (hostname.includes('earthscope') || hostname.includes('iris'))) return 'EarthScope SeedLink TLS';
   if (hostname.includes('earthscope') || hostname.includes('iris')) return 'EarthScope SeedLink WSS';
   return 'SeedLink · ' + hostname;
@@ -27,9 +35,11 @@ function resolveSeedLinkEndpoints(env = process.env) {
   const explicitList = String(env.SEEDLINK_URLS || '').split(',').map(value => value.trim()).filter(Boolean);
   const explicitPrimary = String(env.SEEDLINK_URL || '').trim();
   const includeExperimentalTls = String(env.SEEDLINK_ENABLE_EXPERIMENTAL_TLS || '').trim() === '1';
+  const includeExperimentalTcp = String(env.SEEDLINK_ENABLE_EXPERIMENTAL_TCP || '').trim() === '1';
   const defaultUrls = [
     ...DEFAULT_SEEDLINK_ENDPOINTS.map(item => item.url),
-    ...(includeExperimentalTls ? [EXPERIMENTAL_TLS_ENDPOINT.url] : [])
+    ...(includeExperimentalTls ? [EXPERIMENTAL_TLS_ENDPOINT.url] : []),
+    ...(includeExperimentalTcp ? [EXPERIMENTAL_TCP_ENDPOINT.url] : [])
   ];
   const candidates = explicitList.length
     ? explicitList
@@ -53,6 +63,7 @@ function nextSeedLinkEndpointIndex(index, count) {
 module.exports = {
   DEFAULT_SEEDLINK_ENDPOINTS,
   EXPERIMENTAL_TLS_ENDPOINT,
+  EXPERIMENTAL_TCP_ENDPOINT,
   resolveSeedLinkEndpoints,
   nextSeedLinkEndpointIndex
 };
