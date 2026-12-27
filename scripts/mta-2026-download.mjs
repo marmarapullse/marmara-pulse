@@ -44,6 +44,39 @@ try {
   await Promise.allSettled(pendingCaptures);
   await fs.writeFile(path.join(outDir, 'mta-network-responses.json'), JSON.stringify(networkMetadata, null, 2));
 
+  // Probe the documented public file and the exact GeoServer layer seen in MTA's WMS requests.
+  const probes = [
+    { name: 'official-geojson-file', url: 'https://tdfh.mta.gov.tr/2026files/geojson/TDFH_2026.geojson' },
+    { name: 'wfs-capabilities-ows', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/ows?service=WFS&version=2.0.0&request=GetCapabilities' },
+    { name: 'wfs-capabilities-wfs', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/wfs?service=WFS&version=2.0.0&request=GetCapabilities' },
+    { name: 'wfs-feature-ows-v2', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=mtayb%3Atdfh_24082026&outputFormat=application%2Fjson&count=20000&srsName=EPSG%3A4326' },
+    { name: 'wfs-feature-wfs-v2', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=mtayb%3Atdfh_24082026&outputFormat=application%2Fjson&count=20000&srsName=EPSG%3A4326' },
+    { name: 'wfs-feature-ows-v11', url: 'https://tdfh.mta.gov.tr/api/geoserver/mtayb/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=mtayb%3Atdfh_24082026&outputFormat=application%2Fjson&maxFeatures=20000&srsName=EPSG%3A4326' }
+  ];
+  const probeResults = [];
+  for (const probe of probes) {
+    try {
+      const response = await page.request.get(probe.url, { timeout: 45000 });
+      const body = await response.body();
+      const contentType = response.headers()['content-type'] || '';
+      const file = `probe-${probe.name}.dat`;
+      if (body.length < 100 * 1024 * 1024) await fs.writeFile(path.join(outDir, file), body);
+      let geojson = false, featureCount = null;
+      try {
+        const parsed = JSON.parse(body.toString('utf8').replace(/^\\uFEFF/, ''));
+        geojson = parsed?.type === 'FeatureCollection' && Array.isArray(parsed.features);
+        if (geojson) {
+          featureCount = parsed.features.length;
+          await fs.writeFile(path.join(outDir, 'TDFH_2026.geojson'), body);
+        }
+      } catch {}
+      probeResults.push({ name: probe.name, url: probe.url, status: response.status(), contentType, bytes: body.length, geojson, featureCount, preview: body.toString('utf8', 0, Math.min(body.length, 500)).replace(/\\s+/g, ' ') });
+    } catch (error) {
+      probeResults.push({ name: probe.name, url: probe.url, error: String(error) });
+    }
+  }
+  await fs.writeFile(path.join(outDir, 'mta-geoserver-probes.json'), JSON.stringify(probeResults, null, 2));
+
   async function clickText(pattern, timeout = 10000) {
     const locator = page.getByText(pattern).first();
     if (await locator.count() && await locator.isVisible().catch(() => false)) {
