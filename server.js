@@ -866,8 +866,17 @@ const server = http.createServer((req, res) => {
     const lastDataAt = Math.max(...liveMeasurements.stations.map(x => x.sampleEndAt), 0) || null;
     const activeStations = stationSummary.activeStations;
     const threeComponentResearch = seedLinkThreeComponentResearch.snapshot(now);
+    const {
+      rawChannelCounts: _rawChannelCounts,
+      channelDiagnostics: _channelDiagnostics,
+      ...publicSeedLinkState
+    } = seedLinkState;
+    const diagnosticFields = process.env.MARMARA_DIAGNOSTICS === '1'
+      ? { rawChannelCounts: _rawChannelCounts, channelDiagnostics: _channelDiagnostics }
+      : {};
     const seedLink = {
-      ...seedLinkState,
+      ...publicSeedLinkState,
+      ...diagnosticFields,
       dataAgeMs: seedLinkState.lastDataAt == null ? null : now - seedLinkState.lastDataAt,
       measurementCount: liveMeasurements.totalMeasurements,
       stationCountMeasured: liveMeasurements.stationCount,
