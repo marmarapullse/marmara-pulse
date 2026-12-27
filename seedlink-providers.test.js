@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  DEFAULT_SEEDLINK_ENDPOINTS, EXPERIMENTAL_TLS_ENDPOINT, resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex
+  DEFAULT_SEEDLINK_ENDPOINTS, EXPERIMENTAL_TLS_ENDPOINT, EXPERIMENTAL_TCP_ENDPOINT, resolveSeedLinkEndpoints, nextSeedLinkEndpointIndex
 } = require('./seedlink-providers');
 
 test('production default uses only the Node-verified EarthScope WSS provider', () => {
@@ -41,4 +41,17 @@ test('provider fallback index cycles safely', () => {
   assert.equal(nextSeedLinkEndpointIndex(0, 2), 1);
   assert.equal(nextSeedLinkEndpointIndex(1, 2), 0);
   assert.equal(nextSeedLinkEndpointIndex(12, 0), 0);
+});
+
+test('TCP/18000 remains opt-in until the Node adapter independently passes the live integration', () => {
+  const defaults=resolveSeedLinkEndpoints({});
+  const experimental=resolveSeedLinkEndpoints({SEEDLINK_ENABLE_EXPERIMENTAL_TCP:'1'});
+  assert.equal(defaults.some(item=>item.url===EXPERIMENTAL_TCP_ENDPOINT.url),false);
+  assert.equal(experimental.some(item=>item.url===EXPERIMENTAL_TCP_ENDPOINT.url),true);
+  assert.equal(experimental.at(-1).name,'EarthScope SeedLink TCP');
+});
+
+test('an explicit SeedLink TCP endpoint is labeled as TCP, not WebSocket', () => {
+  const endpoints=resolveSeedLinkEndpoints({SEEDLINK_URLS:'seedlink+tcp://rtserve.earthscope.org:18000'});
+  assert.deepEqual(endpoints.map(item=>item.name),['EarthScope SeedLink TCP']);
 });
