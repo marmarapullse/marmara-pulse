@@ -95,7 +95,7 @@ class PWavePicker {
         if (state.consecutive >= this.consecutiveSamples) {
           trigger = {
             stationId: id, lat, lon, arrivalTime: state.firstCrossAt,
-            confirmedAt: sampleAt, staLta: ratio, staRmsG, dataAgeMs: ageMs
+            confirmedAt: sampleAt, staLta: ratio, staRmsG: staRms, dataAgeMs: ageMs
           };
           state.lastTriggerAt = sampleAt;
           state.consecutive = 0;
