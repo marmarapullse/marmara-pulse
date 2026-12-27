@@ -26,19 +26,19 @@ try {
     const totalBytes = Number(match[1]);
     const first = await probe.body();
     if (first.length !== 1) throw new Error('MTA range probe returned an unexpected first-byte length.');
-    const chunkSize = 5 * 1024 * 1024;
+    const chunkSize = 1024 * 1024;
     const ranges = [];
     for (let start = 0; start < totalBytes; start += chunkSize) {
       ranges.push({ start, end: Math.min(totalBytes - 1, start + chunkSize - 1) });
     }
     const chunks = new Array(ranges.length);
     // Keep concurrency modest to avoid overloading the official source.
-    for (let offset = 0; offset < ranges.length; offset += 3) {
-      const batch = ranges.slice(offset, offset + 3);
+    for (let offset = 0; offset < ranges.length; offset += 4) {
+      const batch = ranges.slice(offset, offset + 4);
       const results = await Promise.all(batch.map(async (range) => {
         const response = await context.get(sourceUrl, {
           headers: { Range: `bytes=${range.start}-${range.end}`, 'Accept-Encoding': 'identity' },
-          timeout: 60000
+          timeout: 45000
         });
         if (response.status() !== 206) throw new Error(`Range ${range.start}-${range.end} returned HTTP ${response.status()}.`);
         const contentRange = response.headers()['content-range'] || '';
