@@ -141,7 +141,13 @@ class SeedLinkThreeComponentResearch {
       this.alignedWindows++;
       this.lastAlignedAt = now;
       const operationalFresh = Number(result.dataAgeMs) <= this.operationalFreshMs;
-      state.latestResult = { ...result, operationalFresh, delayed: !operationalFresh, warningEligible: false };
+      const enrichedResult = {
+        ...result,
+        operationalFresh,
+        delayed: !operationalFresh,
+        warningEligible: false
+      };
+      state.latestResult = enrichedResult;
       if (result.accepted) {
         if (state.lastCandidateCountedAt == null || Math.abs(result.timestamp - state.lastCandidateCountedAt) >= 1000) {
           this.onsetCandidates++;
@@ -150,7 +156,7 @@ class SeedLinkThreeComponentResearch {
         }
         this.lastError = null;
       }
-      return { accepted: true, aligned: true, result };
+      return { accepted: true, aligned: true, result: enrichedResult };
     } catch (error) {
       this.lastError = error.message;
       return { accepted: true, aligned: false, error: error.message };
