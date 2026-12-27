@@ -27,3 +27,6 @@
 @media(max-width:560px){.station-map,.history-map{height:290px}.history-filter{grid-template-columns:1fr}.history-filter .primary-button{grid-column:auto}}
 
 .secondary-dot-legend{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#e6b85c;box-shadow:0 0 0 3px #e6b85c22}
+
+/* Keep the navigation drawer and its backdrop above every Leaflet pane, popup and chart. */
+body.menu-open{overflow:hidden!important}.sidebar{z-index:10000!important}.sidebar-backdrop{z-index:9999!important}.sidebar-backdrop.open{display:block!important}
