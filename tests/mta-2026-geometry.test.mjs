@@ -11,6 +11,16 @@ test('reads LineString, MultiLineString and GeometryCollection linework', () => 
   assert.equal(lines.length, 3);
 });
 
+test('counts null geometries separately from valid non-line features', () => {
+  const fc = { type: 'FeatureCollection', features: [
+    { type: 'Feature', properties: { FAY_ADI: 'Missing' }, geometry: null },
+    { type: 'Feature', properties: { FAY_ADI: 'Point' }, geometry: { type: 'Point', coordinates: [30,40] } }
+  ]};
+  const { stats } = validateFeatureCollection(fc);
+  assert.equal(stats.nullGeometryCount, 1);
+  assert.equal(stats.invalidCoordinateCount, 0);
+});
+
 test('nearest point to a segment is measured in kilometres', () => {
   const d = pointToSegmentKm({ lat: 40, lon: 30.5 }, [30,40], [31,40]);
   assert.ok(d < 0.1);
