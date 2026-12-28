@@ -40,3 +40,20 @@ test('only Sakarya, Düzce and Bolu events enter the geometry comparison', () =>
   assert.equal(report.eventProximity.eventCount, 2);
   assert.equal(report.interpretation.branchAssignment, 'not_auto_assigned');
 });
+
+test('ground module exposes the official MTA 2026 geometry report and liquefaction source', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../ground-module.js', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../ground-module.css', import.meta.url), 'utf8');
+  const report = JSON.parse(fs.readFileSync(new URL('../mta-geometry-validation.json', import.meta.url), 'utf8'));
+  assert.match(html, /soil-fault-analysis/);
+  assert.match(html, /Türkiye Diri Fay Haritası 2026/);
+  assert.match(html, /Sıvılaşmaya yatkınlık/);
+  assert.match(js, /loadMtaGeometryReport/);
+  assert.match(js, /regionSegmentCount/);
+  assert.match(css, /soil-fault-panel/);
+  assert.equal(report.source.title, 'Türkiye Diri Fay Haritası 2026');
+  assert.equal(report.geometryQuality.invalidCoordinateCount, 0);
+  assert.equal(report.geometryQuality.nullGeometryCount, 1);
+  assert.equal(report.studyArea.provinces.includes('Bilecik'), false);
+});
