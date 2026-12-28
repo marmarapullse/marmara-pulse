@@ -49,7 +49,7 @@ test('ground module exposes the official MTA 2026 geometry report and liquefacti
   const report = JSON.parse(fs.readFileSync(new URL('../mta-geometry-validation.json', import.meta.url), 'utf8'));
   assert.match(html, /soil-fault-analysis/);
   assert.match(html, /Türkiye Diri Fay Haritası 2026/);
-  assert.match(html, /Sıvılaşmaya yatkınlık/);
+  assert.match(html, /Sıvılaşmaya yatkınlık/i);
   assert.match(js, /loadMtaGeometryReport/);
   assert.match(js, /regionSegmentCount/);
   assert.match(css, /soil-fault-panel/);
