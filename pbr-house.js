@@ -9,7 +9,7 @@ function makeHouse(target,isPreview){
  const scene=new THREE.Scene();scene.background=new THREE.Color('#dce7ec');scene.fog=new THREE.Fog('#dce7ec',32,75);
  const camera=new THREE.PerspectiveCamera(34,1,.1,150);camera.position.set(13,10,17);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.domElement.className='soil-pbr-canvas';renderer.setClearColor('#dce7ec',1);
- target.appendChild(renderer.domElement);
+ target.insertBefore(renderer.domElement,target.firstChild);
  scene.add(new THREE.HemisphereLight('#e9f5ff','#8c7860',2.05));
  const sun=new THREE.DirectionalLight('#fff0d9',3.1);sun.position.set(-12,20,14);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-16;sun.shadow.bias=-.00025;scene.add(sun);
  const fill=new THREE.DirectionalLight('#9fc9e5',1.1);fill.position.set(12,8,-12);scene.add(fill);
@@ -22,11 +22,17 @@ function makeHouse(target,isPreview){
  for(let k=-2;k<=2;k++)box(root,.18,.04,.5,k*2.2,-.015,10.2,mat('#e5dfbf',.9),false,false);
  box(root,10,.22,8,-10,-.1,-2,mat('#b9c5c0',1),false,true);
  box(root,10,.22,8,10,-.1,-2,mat('#b9c5c0',1),false,true);
- // soil strata, exposed front cutaway
+ // soil strata: split around the front cutaway so the footing system remains visible
  const soilDepth=5.2,band=soilDepth/4;
- for(let i=0;i<4;i++)box(root,24,band,13,0,-.4-band*(i+.5),-1,soilMats[i],false,true);
- // clean cutaway face and strata seams
- for(let i=1;i<4;i++)box(root,24,.035,13,0,-.4-band*i,-1,mat('#d2c1a5',.95),false,false);
+ for(let i=0;i<4;i++){
+  const y=-.4-band*(i+.5);
+  box(root,8.5,band,13,-7.5,y,-1,soilMats[i],false,true);
+  box(root,8.5,band,13,7.5,y,-1,soilMats[i],false,true);
+  box(root,24,band,3.2,0,y,-5.9,soilMats[i],false,true);
+  box(root,9,.12,.42,0,-.4-band*(i+1),5.35,soilMats[i],false,true);
+ }
+ // narrow strata seams at the exposed cutaway edge
+ for(let i=1;i<4;i++)box(root,9,.035,.44,0,-.4-band*i,5.35,mat('#d2c1a5',.95),false,false);
  // footing pads and reinforced concrete grade beams
  box(root,8,.38,6.2,0,-.22,0,concrete,false,true);
  for(let x of [-2.75,0,2.75])for(let z of [-2,2]){box(root,.8,.55,.8,x,-.65,z,concreteDark);box(root,.38,2.25,.38,x,-1.95,z,concrete)}
@@ -80,7 +86,7 @@ function makeHouse(target,isPreview){
  const targetPoint=new THREE.Vector3(0,H*.48,0);camera.lookAt(targetPoint);
  let azimuth=.65,polar=.95,distance=isPreview?22:26,drag=null;
  const resize=()=>{const r=target.getBoundingClientRect();if(r.width<20||r.height<20)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()};
- const update=(v={})=>{state={...state,...v};const now=clamp(Number(state.floors)||floors,1,12),p=clamp(Number(state.amp)||0,0,10),t=Math.max(0,Number(state.t)||0);if(now!==floors){renderer.dispose();target.removeChild(renderer.domElement);return false}const drift=Math.sin(t*7.2)*p*.006,tilt=Math.sin(t*5.4)*p*.0008;rig.position.set(drift, -Math.min(1,t/20*p*.012),0);rig.rotation.z=tilt;rig.rotation.y=0;return true};
+ const update=(v={})=>{state={...state,...v};const now=clamp(Number(state.floors)||floors,1,12),p=clamp(Number(state.amp)||0,0,10),t=Math.max(0,Number(state.t)||0);if(now!==floors)return false;const drift=Math.sin(t*7.2)*p*.006,tilt=Math.sin(t*5.4)*p*.0008;rig.position.set(drift, -Math.min(1,t/20*p*.012),0);rig.rotation.z=tilt;rig.rotation.y=0;return true};
  const pointerDown=e=>{drag={x:e.clientX,y:e.clientY,azimuth,polar};renderer.domElement.setPointerCapture?.(e.pointerId)};
  const pointerMove=e=>{if(!drag)return;azimuth=drag.azimuth-(e.clientX-drag.x)*.008;polar=clamp(drag.polar+(e.clientY-drag.y)*.006,.35,1.38)};
  const pointerUp=()=>drag=null;
@@ -88,15 +94,15 @@ function makeHouse(target,isPreview){
  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*(e.deltaY>0?1.08:.92),isPreview?13:15,42)},{passive:false});
  const render=(ts)=>{if(!renderer.domElement.isConnected)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(state.auto&&isPreview)azimuth+=dt*.035;const r=clamp(distance*Number(state.zoom||1),12,48);camera.position.set(Math.sin(azimuth)*Math.sin(polar)*r,H*.42+Math.cos(polar)*r,Math.cos(azimuth)*Math.sin(polar)*r);camera.lookAt(targetPoint);update();renderer.render(scene,camera);requestAnimationFrame(render)};
  const ro=new ResizeObserver(resize);ro.observe(target);resize();requestAnimationFrame(render);
- return {update,renderer,scene,camera,target};
+ return {update,renderer,scene,camera,target,ro,isPreview};
 }
 function boot(){
- if(!window.THREE)return;
+ if(!window.THREE)return;THREE=window.THREE;
  const p=$('soil-building-canvas'),s=$('soil-canvas');
  if(p){const host=p.parentElement;preview=makeHouse(host,true);p.style.display='none';host.classList.add('soil-pbr-ready')}
  if(s){const host=s.parentElement;stage=makeHouse(host,false);s.style.display='none';host.classList.add('soil-pbr-ready')}
  window.MarmaraPulsePBR={
-  update(v={}){state={...state,...v};if(preview)preview.update({...v,auto:true});if(stage)stage.update({...v,auto:false})},
+  update(v={}){state={...state,...v};if(preview&&!preview.update({...v,auto:true})){const host=preview.target;preview.ro.disconnect();preview.renderer.dispose();preview.renderer.domElement.remove();preview=makeHouse(host,true)}if(stage&&!stage.update({...v,auto:false})){const host=stage.target;stage.ro.disconnect();stage.renderer.dispose();stage.renderer.domElement.remove();stage=makeHouse(host,false)}},
   mode(v){if(!stage)return;stage.target.querySelector('canvas')?.style.setProperty('display',v==='3d'?'block':'none');const fallback=$('soil-canvas');if(fallback)fallback.style.display=v==='2d'?'block':'none'},
   available:true
  };
