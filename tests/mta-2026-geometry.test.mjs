@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { buildReport, lineStrings, pointToSegmentKm, validateFeatureCollection } from '../scripts/mta-2026-geometry.mjs';
 
 test('reads LineString, MultiLineString and GeometryCollection linework', () => {
