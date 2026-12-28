@@ -29,7 +29,7 @@ export function validateFeatureCollection(collection) {
   if (!collection || collection.type !== 'FeatureCollection' || !Array.isArray(collection.features)) {
     throw new Error('MTA file is not a GeoJSON FeatureCollection.');
   }
-  const stats = { featureCount: collection.features.length, lineFeatureCount: 0, coordinateCount: 0, invalidCoordinateCount: 0, degenerateLineCount: 0, duplicateAdjacentVertexCount: 0, emptyNameCount: 0, typeCounts: {}, activityCounts: {}, regionFeatureCount: 0, regionLineCount: 0, regionNames: {} };
+  const stats = { featureCount: collection.features.length, lineFeatureCount: 0, coordinateCount: 0, invalidCoordinateCount: 0, degenerateLineCount: 0, duplicateAdjacentVertexCount: 0, nullGeometryCount: 0, emptyNameCount: 0, typeCounts: {}, activityCounts: {}, regionFeatureCount: 0, regionLineCount: 0, regionNames: {} };
   const regionSegments = [];
   const regionFeatures = [];
   let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
@@ -41,7 +41,8 @@ export function validateFeatureCollection(collection) {
     stats.typeCounts[type] = (stats.typeCounts[type] || 0) + 1;
     stats.activityCounts[activity] = (stats.activityCounts[activity] || 0) + 1;
     if (!name) stats.emptyNameCount++;
-    const lines = lineStrings(feature?.geometry);
+    if (feature?.geometry == null) { stats.nullGeometryCount++; continue; }
+    const lines = lineStrings(feature.geometry);
     if (!lines.length) continue;
     stats.lineFeatureCount++;
     let intersectsRegion = false;
