@@ -198,7 +198,7 @@ function drawModel(ctx,w,h,opts={}){
  ctx.fillStyle='#344b55';ctx.fillText('Zemin katı · temel kesiti · tabakalı zemin',14,h-13);
  if(t>0){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#2089b0';ctx.lineWidth=3;for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(bx+bw*.52,base+35,55+t*15+k*35,10+t*4+k*7,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
 }
-function init(){if(!has('soil-map'))return;loadHome();fillDistricts();loadBuilding();loadSoil();initMap();sceneCanvas=$('soil-canvas');previewCanvas=$('soil-building-canvas');renderSourceCards();renderSoilNote();drawBuildingPreview();resizeCanvas();bind();loadArchive();renderGeoAnalysis();loadMtaGeometryReport();text('soil-phase','HAZIR · Deprem öncesi');if(!home||!Number.isFinite(home.lat))requestAutoLocation();}
+function init(){if(!has('soil-map'))return;loadHome();fillDistricts();loadBuilding();loadSoil();initMap();sceneCanvas=$('soil-canvas');previewCanvas=$('soil-building-canvas');renderSourceCards();renderSoilNote();drawBuildingPreview();resizeCanvas();bind();loadArchive();renderGeoAnalysis();loadMtaGeometryReport();text('soil-phase','HAZIR · Deprem öncesi');const locationAge=home?.savedAt?Date.now()-Date.parse(home.savedAt):Infinity;if(!home||!Number.isFinite(home.lat)||!Number.isFinite(locationAge)||locationAge>24*60*60*1000)requestAutoLocation();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.MarmaraPulseGround={getHome:()=>home,getArchive:()=>archive,selectEvent,drawSimulation,resize:resizeCanvas,getSceneMode:()=>sceneMode};
 })();
