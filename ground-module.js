@@ -147,56 +147,78 @@ function renderGeoAnalysis(){
 }
 
 function drawModel(ctx,w,h,opts={}){
- const floors=Math.max(1,Math.min(12,Number(opts.floors)||4)),t=opts.t||0,amp=opts.amp||0,angle=opts.yaw??-.32;
+ const floors=Math.max(1,Math.min(12,Number(opts.floors)||4)),t=Math.max(0,opts.t||0),amp=Math.max(0,Math.min(10,opts.amp||0)),duration=Math.max(1,opts.duration||20);
+ const progress=Math.min(1,t/duration),motion=amp/10,phase=t*7.2;
  ctx.clearRect(0,0,w,h);
- const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#dceaf2');sky.addColorStop(.62,'#f2f0e9');sky.addColorStop(1,'#d5d2c8');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
- const poly=(pts,fill,stroke='#657585',lw=1)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
- const line=(a,b,color,width=1)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()};
- const base=h*.69,scale=Math.min(w/520,h/560),bw=w*.43,dep=w*.16,fh=Math.min(43,h*.078),bx=w*.39,shake=Math.sin(t*12)*amp*.8;
- // distant neighborhood silhouettes
- for(let i=0;i<6;i++){const x=i*w/5-20,hh=h*(.12+(i%3)*.035);ctx.fillStyle='#b8c8cc';ctx.fillRect(x,base-hh,w*.12,hh);ctx.fillStyle='#e8eee9';for(let k=0;k<3;k++)ctx.fillRect(x+8+k*13,base-hh+12,6,9)}
- // ground and geology cutaway
- ctx.fillStyle='#8b775f';ctx.fillRect(0,base,w,h-base);
- const layers=[['#b59b78',.22],['#927f68',.25],['#78877e',.25],['#63756f',.28]];let yy=base;
- layers.forEach(([col,part])=>{const hh=(h-base)*part;ctx.fillStyle=col;ctx.fillRect(0,yy,w,hh);for(let k=0;k<Math.floor(w/26);k++){ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(k*26+(k%3)*4,yy+8,8,2)}yy+=hh});
- // water table
- ctx.save();ctx.setLineDash([8,6]);line([0,base+26],[w,base+26],'#57a9c9',2);ctx.restore();ctx.fillStyle='#245d78';ctx.font='12px system-ui';ctx.fillText('Yeraltı suyu seviyesi · şematik',12,base+20);
- // building cast shadow
- ctx.fillStyle='rgba(30,43,51,.18)';ctx.beginPath();ctx.ellipse(bx+bw*.52,base+7,bw*.72,dep*.36,-.08,0,Math.PI*2);ctx.fill();
- const left=bx,front=bx+bw,back=bx+dep*.58,top=base-floors*fh;
- const drift=shake;
- // side face and front face
- poly([[front,base],[front+dep,base-dep*.35],[front+dep,top-dep*.35],[front,top]],'#aebfca','#637987',2);
- poly([[left,base],[front,base],[front,top],[left,top]],'#e8e7df','#637987',2);
- // side floor lines
- for(let f=1;f<floors;f++){const y=base-f*fh;line([front,y],[front+dep,y-dep*.35],'#8a9ba4',2);line([front+dep,y-dep*.35],[front+dep,y-dep*.35-2],'#8a9ba4',1)}
- // front floor bands, windows and balconies
- for(let f=0;f<floors;f++){
-  const y=base-(f+1)*fh;
-  line([left,y],[front,y],'#b2b9b8',2);
-  for(let k=0;k<3;k++){
-   const x=left+bw*(.12+k*.29),ww=bw*.17,wh=fh*.52,wy=y+fh*.22;
-   ctx.fillStyle='#526f80';ctx.fillRect(x,wy,ww,wh);ctx.fillStyle='#b8d6e1';ctx.fillRect(x+3,wy+3,ww*.43,wh-6);ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(x+5,wy+4,ww*.12,wh*.6);ctx.strokeStyle='#e7eceb';ctx.lineWidth=2;ctx.strokeRect(x,wy,ww,wh);line([x+ww*.5,wy],[x+ww*.5,wy+wh],'#d6e2e3',1);
-   // balcony slab, rail and side returns
-   const by=wy+wh+4;poly([[x-5,by],[x+ww+5,by],[x+ww+8,by+5],[x-2,by+5]],'#9caeb6','#667c86',1);
-   line([x-2,by-12],[x+ww+5,by-12],'#526b78',2);for(let q=0;q<5;q++)line([x+q*ww/4,by-12],[x+q*ww/4,by+1],'#718792',1);
+ const sx=w/520,sy=h/560,S=Math.min(sx,sy);
+ const poly=(pts,fill,stroke='#657785',lw=1)=>{ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw*S;ctx.stroke()}};
+ const line=(a,b,color,width=1)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=width*S;ctx.stroke()};
+ const txt=(s,x,y,size=12,color='#304858',weight='400')=>{ctx.font=weight+' '+(size*S)+'px system-ui';ctx.fillStyle=color;ctx.fillText(s,x,y)};
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#dceaf2');sky.addColorStop(.58,'#f4f1e9');sky.addColorStop(1,'#d8d5ca');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ // Soft city context
+ for(let i=0;i<7;i++){const x=(i*91-22)*sx,hh=(68+(i%3)*19)*sy;ctx.fillStyle=i%2?'#bdcbd0':'#c8d3d3';ctx.fillRect(x,h*.66-hh,w*.105,hh);for(let j=0;j<3;j++){ctx.fillStyle='#e7eee9';ctx.fillRect(x+7*sx+j*12*sx,h*.66-hh+13*sy,5*sx,8*sy)}}
+ const ground=h*.665, baseY=ground, left=w*.285, front=w*.63, depth=w*.19, floorH=Math.min(h*.073,h*.36/floors), top=baseY-floors*floorH;
+ const sway=Math.sin(phase)*motion*8*S, upper=Math.sin(phase-.35)*motion*16*S, driftAt=y=>upper*Math.pow(Math.max(0,Math.min(1,(baseY-y)/(floors*floorH))),1.25);
+ // Soil cutaway, clearly separated layers
+ ctx.fillStyle='#7f6b55';ctx.fillRect(0,ground,w,h-ground);
+ const layers=[['#b9a17e',.23,'Dolgu / üst zemin'],['#9b866b',.25,'Alüvyon'],['#7f8a7c',.24,'Sıkı zemin'],['#687a73',.28,'Daha sağlam tabaka']];
+ let yy=ground;
+ layers.forEach(([color,part],i)=>{const hh=(h-ground)*part;ctx.fillStyle=color;ctx.fillRect(0,yy,w,hh);ctx.fillStyle='rgba(255,255,255,.13)';for(let k=0;k<Math.ceil(w/(26*S));k++)ctx.fillRect(k*26*S+(i%2)*8*S,yy+8*S,12*S,2*S);yy+=hh});
+ // Ground surface and groundwater line
+ ctx.fillStyle='#718d70';ctx.fillRect(0,ground-5*S,w,7*S);
+ ctx.save();ctx.setLineDash([8*S,6*S]);line([0,ground+31*S],[w,ground+31*S],'#318fb4',2);ctx.restore();
+ txt('YER ALTI SUYU · ŞEMATİK',12*S,ground+24*S,10,'#194e67','600');
+ // Foundation slab and footing visible in cutaway
+ const slabTop=ground+2*S;
+ poly([[left-15*S,slabTop],[front+13*S,slabTop],[front+depth+15*S,slabTop-depth*.28],[left+depth*.56-15*S,slabTop-depth*.28]],'#d8dedf','#667984',2);
+ poly([[left+12*S,slabTop+4*S],[front-8*S,slabTop+4*S],[front-8*S,slabTop+19*S],[left+12*S,slabTop+19*S]],'#aebbc0','#71828a',1);
+ for(let k=0;k<4;k++){const x=left+22*S+k*(front-left-44*S)/3;ctx.fillStyle='#929fa2';ctx.fillRect(x,slabTop+18*S,8*S,Math.max(12*S,(h-ground)*.11))}
+ // Building shadow
+ ctx.fillStyle='rgba(34,49,54,.18)';ctx.beginPath();ctx.ellipse((left+front+depth*.35)/2,ground+8*S,(front-left)*.75,depth*.35,-.08,0,Math.PI*2);ctx.fill();
+ const dx=driftAt(top),frontTop=front+dx,leftTop=left+dx*.55;
+ // Main front and side elevations
+ poly([[left,baseY],[front,baseY],[frontTop,top],[leftTop,top]],'#e9e7df','#617783',2);
+ poly([[front,baseY],[front+depth,baseY-depth*.32],[front+depth+dx,top-depth*.32],[frontTop,top]],'#b5c5cb','#657d89',2);
+ // Floor bands + structural frame; columns sway continuously with height
+ for(let f=0;f<=floors;f++){
+  const y=baseY-f*floorH,d=driftAt(y),x1=left+d*.55,x2=front+d;
+  line([x1,y],[x2,y],'#aab5b5',2);
+  if(f<floors){
+   for(let c=0;c<4;c++){const x=left+(front-left)*(.08+c*.28),bottomD=driftAt(y),topD=driftAt(y-floorH);line([x+bottomD*.55,y],[x+topD*.55,y-floorH],'#536b78',5)}
+   line([front+d,y],[front+depth+d*.9,y-depth*.32],'#81949c',2);
   }
  }
- // ground floor entrance, canopy, shop/door
- ctx.fillStyle='#526a78';ctx.fillRect(left+bw*.40,base-fh*.78,bw*.20,fh*.78);ctx.fillStyle='#b8d4df';ctx.fillRect(left+bw*.42,base-fh*.72,bw*.16,fh*.46);ctx.fillStyle='#435a67';ctx.fillRect(left+bw*.68,base-fh*.78,bw*.18,fh*.78);
- // roof parapet and rooftop
- poly([[left-3,top],[front+3,top],[front+dep+2,top-dep*.35],[left+dep*.58,top-dep*.35]],'#d2d8d7','#667985',2);
- ctx.fillStyle='#c5cece';ctx.fillRect(left,top-8,bw,8);ctx.fillStyle='#879ba3';ctx.fillRect(left+bw*.68,top-28,bw*.18,20);
- // roof water tank
- ctx.fillStyle='#e7eeee';ctx.fillRect(left+bw*.16,top-29,bw*.12,21);ctx.strokeStyle='#84959a';ctx.strokeRect(left+bw*.16,top-29,bw*.12,21);
- // foundation slab, footings, columns cutaway
- const slabY=base+3;poly([[left-16,slabY],[front+18,slabY],[front+dep+22,slabY-dep*.28],[left+dep*.58-16,slabY-dep*.28]],'#c9d0d1','#596c75',2);
- ctx.fillStyle='#aeb9b9';ctx.fillRect(left+bw*.12,base+4,bw*.76,13);ctx.fillStyle='#737f7d';ctx.fillRect(left+bw*.18,base+17,bw*.64,10);
- // landscaping
- ctx.fillStyle='#6e8c72';ctx.fillRect(0,base-4,w,5);for(let i=0;i<5;i++){const x=18+i*w*.19;ctx.fillStyle='#6d8c69';ctx.beginPath();ctx.arc(x,base-20,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8b7256';ctx.fillRect(x-2,base-15,4,13)}
- ctx.fillStyle='#263e4b';ctx.font='bold 15px system-ui';ctx.fillText('KONUT KÜTLESİ · TEMSİLİ MİMARİ MODEL',14,24);ctx.font='12px system-ui';ctx.fillStyle='#425b68';ctx.fillText(floors+' kat · balkonlu betonarme apartman görünümü · statik proje değildir',14,43);
- ctx.fillStyle='#344b55';ctx.fillText('Zemin katı · temel kesiti · tabakalı zemin',14,h-13);
- if(t>0){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#2089b0';ctx.lineWidth=3;for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(bx+bw*.52,base+35,55+t*15+k*35,10+t*4+k*7,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+ // Windows, mullions, balconies
+ for(let f=0;f<floors;f++){
+  const y=baseY-(f+1)*floorH,d=driftAt(y+floorH*.1);
+  for(let k=0;k<3;k++){
+   const x=left+(front-left)*(.12+k*.29)+d*.55,ww=(front-left)*.17,wy=y+floorH*.22,wh=floorH*.49;
+   ctx.fillStyle='#526f80';ctx.fillRect(x,wy,ww,wh);ctx.fillStyle='#a9d0df';ctx.fillRect(x+3*S,wy+3*S,ww*.44,wh-6*S);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x+5*S,wy+4*S,ww*.1,wh*.65);
+   ctx.strokeStyle='#edf2ef';ctx.lineWidth=1.5*S;ctx.strokeRect(x,wy,ww,wh);line([x+ww*.5,wy],[x+ww*.5,wy+wh],'#d9e6e7',1);
+   const by=wy+wh+3*S;poly([[x-4*S,by],[x+ww+4*S,by],[x+ww+6*S,by+4*S],[x-2*S,by+4*S]],'#a7b6ba','#73858c',1);
+   line([x-2*S,by-9*S],[x+ww+4*S,by-9*S],'#536b78',2);for(let q=0;q<5;q++)line([x+q*ww/4,by-9*S],[x+q*ww/4,by+1*S],'#718792',1);
+  }
+ }
+ // Ground-floor entrance and shop frontage
+ const entranceX=left+(front-left)*.40+driftAt(baseY-floorH)*.55;
+ ctx.fillStyle='#465f6c';ctx.fillRect(entranceX,baseY-floorH*.78,(front-left)*.19,floorH*.78);
+ ctx.fillStyle='#a8cfdd';ctx.fillRect(entranceX+4*S,baseY-floorH*.72,(front-left)*.19-8*S,floorH*.43);
+ ctx.fillStyle='#d8d8cf';ctx.fillRect(left+(front-left)*.68,baseY-floorH*.78,(front-left)*.18,floorH*.78);
+ // Roof parapet, rooftop room and water tank
+ poly([[leftTop-3*S,top],[frontTop+3*S,top],[front+depth+dx,top-depth*.32],[left+depth*.56+dx*.55,top-depth*.32]],'#d5dcda','#647985',2);
+ ctx.fillStyle='#c4cece';ctx.fillRect(leftTop,top-8*S,front-left,8*S);
+ ctx.fillStyle='#879ba3';ctx.fillRect(leftTop+(front-left)*.69,top-27*S,(front-left)*.17,19*S);
+ ctx.fillStyle='#edf1ef';ctx.fillRect(leftTop+(front-left)*.15,top-27*S,(front-left)*.11,19*S);ctx.strokeStyle='#87979b';ctx.strokeRect(leftTop+(front-left)*.15,top-27*S,(front-left)*.11,19*S);
+ // Motion waves in ground and a subtle structural sway cue
+ if(t>0){ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle='#258bb3';ctx.lineWidth=2*S;for(let k=0;k<3;k++){const r=(t*19*S+k*43*S)%(w*.72);ctx.beginPath();ctx.ellipse(w*.48,ground+25*S,r,7*S+k*3*S,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+ // Callout labels and legend
+ txt('TEMSiLİ KONUT MODELİ',14*S,23*S,14,'#263f4d','700');
+ txt(floors+' kat · cephe, balkon, taşıyıcı çerçeve ve temel kesiti',14*S,42*S,10,'#425d69');
+ txt('BİNA',w*.73,ground-26*S,10,'#314e5d','700');line([w*.70,ground-22*S],[front+depth*.55,ground-42*S],'#526c79',1);
+ txt('TEMEL',w*.73,ground+58*S,10,'#314e5d','700');line([w*.70,ground+53*S],[front+depth*.35,ground+13*S],'#526c79',1);
+ txt('ZEMİN KATMANLARI',12*S,h-14*S,10,'#f3eee5','700');
+ txt(t>0?'Görsel sarsıntı animasyonu · fiziksel hasar hesabı değildir':'Deprem öncesi görünüm · şematik eğitim çizimi',12*S,h-31*S,9,'#f3eee5');
+ if(t>0){txt('Animasyon: '+Math.min(100,Math.round(progress*100))+'% · Görsel genlik '+amp.toFixed(1)+'/10',w*.54,h-14*S,9,'#fff1dc','600')}
 }
 function init(){if(!has('soil-map'))return;loadHome();fillDistricts();loadBuilding();loadSoil();initMap();sceneCanvas=$('soil-canvas');previewCanvas=$('soil-building-canvas');renderSourceCards();renderSoilNote();drawBuildingPreview();resizeCanvas();bind();loadArchive();renderGeoAnalysis();loadMtaGeometryReport();text('soil-phase','HAZIR · Deprem öncesi');const locationAge=home?.savedAt?Date.now()-Date.parse(home.savedAt):Infinity;if(!home||!Number.isFinite(home.lat)||!Number.isFinite(locationAge)||locationAge>24*60*60*1000)requestAutoLocation();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
