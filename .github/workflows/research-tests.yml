@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: 20
       - name: Run research catalog parser tests
-        run: node --test tests/research-core.test.js
+        run: node --test tests/research-core.test.js tests/mta-2026-geometry.test.mjs
