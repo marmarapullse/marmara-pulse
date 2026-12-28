@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://unpkg.com"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/pulse-v2.css?v=6">
 <title>Marmara Pulse · Deprem İzleme Merkezi</title>
-<link rel="stylesheet" href="/ground-module.css?v=6">
+<link rel="stylesheet" href="/ground-module.css?v=7">
 </head>
 <body>
 <div class="app-shell">
@@ -115,7 +115,7 @@
    </div>
    <label class="soil-wide-label">Ek bilgi / gözlem<textarea id="soil-building-notes" rows="3" placeholder="Bildiğin tadilat, çatlak, yumuşak kat, zemin kat dükkânı vb. bilgileri yaz."></textarea></label>
    <div class="soil-action-row"><button id="soil-building-save" class="primary-button">Bina bilgilerimi kaydet</button><span id="soil-building-saved" class="soil-muted">Bilgiler bu cihazda saklanır.</span></div><div id="soil-building-check" class="soil-building-check"></div>
-  </div><div class="soil-building-preview"><canvas id="soil-building-canvas" width="520" height="560" aria-label="Girilen kat sayısına göre örnek 3 boyutlu bina görünümü"></canvas><div class="soil-preview-caption"><b>Binanın görsel modeli</b><span>Kat sayısı ve genel form girdilerine göre çizilir; gerçek binanın mimari veya statik modeli değildir.</span></div></div></div>
+  </div><div class="soil-building-preview"><canvas id="soil-building-canvas" width="520" height="560" aria-label="PBR malzemeli, döndürülebilir üç boyutlu apartman ve zemin kesiti"></canvas><div class="soil-preview-caption"><b>Gerçek zamanlı PBR · 3B apartman modeli</b><span>Parmağınla sürükleyerek döndür, yakınlaştırmak için iki parmakla veya tekerlekle kullan. Kat sayısı seçimine göre model yenilenir. Mimari görselleştirmedir; gerçek binanın ölçülü dijital ikizi veya statik hesabı değildir.</span></div></div></div>
  </section>
  <section class="panel soil-section" id="soil-quake"><div class="soil-heading"><span>03</span><div><h2>Deprem senaryonu oluştur</h2><p>İstersen büyüklüğü kendin ayarla, istersen arşivden gerçek bir olayı seç.</p></div></div>
   <div class="soil-quake-controls"><label class="soil-range-label">Deprem büyüklüğü <strong id="soil-mw-label">Mw 6,5</strong><input id="soil-mw" type="range" min="0" max="10" step=".1" value="6.5"><span class="soil-range-scale"><span>0</span><span>5</span><span>10</span></span></label>
@@ -167,5 +167,7 @@
 </div>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script defer src="/pulse-v2.js?v=6"></script>
-<script defer src="/ground-module.js?v=6"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script defer src="/pbr-house.js?v=1"></script>
+<script defer src="/ground-module.js?v=7"></script>
 </body></html>
