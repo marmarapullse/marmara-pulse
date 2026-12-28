@@ -88,6 +88,17 @@ test('server serves compressed cached static files, ETag 304, config and SSE hea
   const geometryReport = await get(`${base}/mta-geometry-validation.json`);
   assert.equal(geometryReport.status, 200);
   assert.equal(JSON.parse(geometryReport.body.toString()).geometryQuality.featureCount, 12966);
+  const groundHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(groundHtml, /soil-fault-analysis/);
+  assert.match(groundHtml, /Türkiye Diri Fay Haritası 2026/);
+  assert.match(groundHtml, /Sıvılaşmaya yatkınlık/);
+  const groundJs = await get(`${base}/ground-module.js?v=5`);
+  assert.equal(groundJs.status, 200);
+  assert.match(groundJs.body.toString(), /loadMtaGeometryReport/);
+  assert.match(groundJs.body.toString(), /regionSegmentCount/);
+  const groundCss = await get(`${base}/ground-module.css?v=6`);
+  assert.equal(groundCss.status, 200);
+  assert.match(groundCss.body.toString(), /soil-fault-panel/);
   const regionDefinitions = await get(`${base}/research-regions.json`);
   assert.equal(regionDefinitions.status, 200);
   assert.match(regionDefinitions.body.toString(), /awaiting_segment_level_scientific_review/);
