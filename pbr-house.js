@@ -84,15 +84,15 @@ function makeHouse(target,isPreview){
  const labelGroup=new THREE.Group();root.add(labelGroup);
  const rig=new THREE.Group();rig.add(root);scene.add(rig);
  const targetPoint=new THREE.Vector3(0,H*.48,0);camera.lookAt(targetPoint);
- let azimuth=.65,polar=.95,distance=isPreview?22:26,drag=null;
+ let azimuth=.65,polar=.95,distance=isPreview?22:26,drag=null,autoRotate=isPreview;
  const resize=()=>{const r=target.getBoundingClientRect();if(r.width<20||r.height<20)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()};
- const update=(v={})=>{state={...state,...v};const now=clamp(Number(state.floors)||floors,1,12),p=clamp(Number(state.amp)||0,0,10),t=Math.max(0,Number(state.t)||0);if(now!==floors)return false;const drift=Math.sin(t*7.2)*p*.006,tilt=Math.sin(t*5.4)*p*.0008;rig.position.set(drift, -Math.min(1,t/20*p*.012),0);rig.rotation.z=tilt;rig.rotation.y=0;return true};
- const pointerDown=e=>{drag={x:e.clientX,y:e.clientY,azimuth,polar};renderer.domElement.setPointerCapture?.(e.pointerId)};
- const pointerMove=e=>{if(!drag)return;azimuth=drag.azimuth-(e.clientX-drag.x)*.008;polar=clamp(drag.polar+(e.clientY-drag.y)*.006,.35,1.38)};
- const pointerUp=()=>drag=null;
+ const update=(v={})=>{state={...state,...v};if(v.auto!==undefined)autoRotate=!!v.auto;const now=clamp(Number(state.floors)||floors,1,12),p=clamp(Number(state.amp)||0,0,10),t=Math.max(0,Number(state.t)||0);if(now!==floors)return false;const drift=Math.sin(t*7.2)*p*.006,tilt=Math.sin(t*5.4)*p*.0008;rig.position.set(drift, -Math.min(1,t/20*p*.012),0);rig.rotation.z=tilt;rig.rotation.y=0;return true};
+ const pointerDown=e=>{e.stopPropagation();drag={x:e.clientX,y:e.clientY,azimuth,polar};renderer.domElement.setPointerCapture?.(e.pointerId)};
+ const pointerMove=e=>{if(!drag)return;e.stopPropagation();azimuth=drag.azimuth-(e.clientX-drag.x)*.008;polar=clamp(drag.polar+(e.clientY-drag.y)*.006,.35,1.38)};
+ const pointerUp=e=>{e.stopPropagation();drag=null};
  renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);renderer.domElement.addEventListener('pointerup',pointerUp);renderer.domElement.addEventListener('pointercancel',pointerUp);
  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*(e.deltaY>0?1.08:.92),isPreview?13:15,42)},{passive:false});
- const render=(ts)=>{if(!renderer.domElement.isConnected)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(state.auto&&isPreview)azimuth+=dt*.035;const r=clamp(distance*Number(state.zoom||1),12,48);camera.position.set(Math.sin(azimuth)*Math.sin(polar)*r,H*.42+Math.cos(polar)*r,Math.cos(azimuth)*Math.sin(polar)*r);camera.lookAt(targetPoint);update();renderer.render(scene,camera);requestAnimationFrame(render)};
+ const render=(ts)=>{if(!renderer.domElement.isConnected)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(autoRotate)azimuth+=dt*.035;const r=clamp(distance*Number(state.zoom||1),12,48);camera.position.set(Math.sin(azimuth)*Math.sin(polar)*r,H*.42+Math.cos(polar)*r,Math.cos(azimuth)*Math.sin(polar)*r);camera.lookAt(targetPoint);update();renderer.render(scene,camera);requestAnimationFrame(render)};
  const ro=new ResizeObserver(resize);ro.observe(target);resize();requestAnimationFrame(render);
  return {update,renderer,scene,camera,target,ro,isPreview};
 }
