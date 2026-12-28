@@ -236,3 +236,21 @@
 .soil-fault-disclaimer{padding-top:10px;border-top:1px solid #29465b}
 .soil-fault-loading{padding:13px;border:1px dashed #42647b;border-radius:10px;color:#b9cbd9;font-size:12px;line-height:1.6}
 @media(max-width:620px){.soil-fault-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.soil-fault-bottom{grid-template-columns:1fr}.soil-fault-head{display:grid}.soil-fault-status{justify-self:start}}
+
+
+/* True WebGL PBR apartment model */
+#view-ground .soil-building-preview.soil-pbr-ready{background:#dce7ec}
+#view-ground .soil-pbr-canvas{display:block;width:100%;height:clamp(320px,42vw,470px);touch-action:pan-y;cursor:grab}
+#view-ground .soil-pbr-canvas:active{cursor:grabbing}
+#view-ground .soil-sim-stage.soil-pbr-ready{height:clamp(340px,58vw,680px);background:#dce7ec}
+#view-ground .soil-sim-stage.soil-pbr-ready>.soil-pbr-canvas{height:100%;min-height:0}
+#view-ground .soil-building-preview.soil-pbr-ready>.soil-pbr-canvas{aspect-ratio:1/1.05}
+@media(max-width:760px){
+ #view-ground .soil-building-preview.soil-pbr-ready{max-width:440px}
+ #view-ground .soil-building-preview.soil-pbr-ready>.soil-pbr-canvas{height:370px}
+ #view-ground .soil-sim-stage.soil-pbr-ready{height:420px}
+}
+@media(max-width:420px){
+ #view-ground .soil-building-preview.soil-pbr-ready>.soil-pbr-canvas{height:340px}
+ #view-ground .soil-sim-stage.soil-pbr-ready{height:360px}
+}
